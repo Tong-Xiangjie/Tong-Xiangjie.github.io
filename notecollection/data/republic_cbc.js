@@ -630,7 +630,12 @@ const republic_cbcData = {
                             krause: "270",
                             remark: "抗战胜利后，中央印制厂于民国三十四年（1945年）九月接收原敌伪上海中央储备银行印刷厂，设立上海厂，承担货币与有价证券的印制任务。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171405-1.jpg",
-                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171405-2.jpg"
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171405-2.jpg",
+                            imgExtra: {
+                                sideLight: ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171405-3.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171405-4.jpg"],
+                                transmit:  ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171405-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171405-6.jpg"],
+                                uv:        ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171405-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171405-8.jpg"]
+                            },
                         }
                     ]
                 }
@@ -717,7 +722,12 @@ const republic_cbcData = {
                             krause: "387",
                             remark: "双字轨 | 该纸币双字轨冠号共505种，发行量5.05亿张。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-1.jpg",
-                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-2.jpg"
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-2.jpg",
+                            imgExtra: {
+                                sideLight: ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-3.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-4.jpg"],
+                                transmit:  ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-6.jpg"],
+                                uv:        ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-8.jpg"]
+                            },
                         }
                     ]
                 }

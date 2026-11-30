@@ -32,8 +32,13 @@ const mpcData = {
                     krause: "M41",
                     wmk: "无水印/Without watermark",
                     remark: "中国人民银行受中国人民解放军中央军委委托，于1965年4月24日印发军用代金券一套六张。",
-                    img1: "https://tong-xiangjie.github.io/notecollection/image/fec/27171411-1.jpg",
-                    img2: "https://tong-xiangjie.github.io/notecollection/image/fec/27171411-2.jpg"
+                    img1: "https://tong-xiangjie.github.io/notecollection/image/mpc/27171411-1.jpg",
+                    img2: "https://tong-xiangjie.github.io/notecollection/image/mpc/27171411-2.jpg",
+                    imgExtra: {
+                        sideLight: ["https://tong-xiangjie.github.io/notecollection/image/mpc/27171411-3.jpg", "https://tong-xiangjie.github.io/notecollection/image/mpc/27171411-4.jpg"],
+                        transmit:  ["https://tong-xiangjie.github.io/notecollection/image/mpc/27171411-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/mpc/27171411-6.jpg"],
+                        uv:        ["https://tong-xiangjie.github.io/notecollection/image/mpc/27171411-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/mpc/27171411-8.jpg"]
+                    },
                 }
             ]
         }

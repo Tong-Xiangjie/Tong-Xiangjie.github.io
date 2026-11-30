@@ -45,7 +45,12 @@ const republic_cibcData = {
                             krause: "S253r",
                             remark: "库存票（Remainder），无签名、印章以及加盖地名。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cibc/27171407-1.jpg",
-                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cibc/27171407-2.jpg"
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cibc/27171407-2.jpg",
+                            imgExtra: {
+                                sideLight: ["https://tong-xiangjie.github.io/notecollection/image/republic_cibc/27171407-3.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cibc/27171407-4.jpg"],
+                                transmit:  ["https://tong-xiangjie.github.io/notecollection/image/republic_cibc/27171407-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cibc/27171407-6.jpg"],
+                                uv:        ["https://tong-xiangjie.github.io/notecollection/image/republic_cibc/27171407-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cibc/27171407-8.jpg"]
+                            },
                         }
                     ]
                 },{

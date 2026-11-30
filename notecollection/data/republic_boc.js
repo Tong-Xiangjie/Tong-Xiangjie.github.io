@@ -114,7 +114,12 @@ const republic_bocData = {
                             krause: "84",
                             remark: "正背面双字轨",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_boc/27171410-1.jpg",
-                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_boc/27171410-2.jpg"
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_boc/27171410-2.jpg",
+                            imgExtra: {
+                                sideLight: ["https://tong-xiangjie.github.io/notecollection/image/republic_boc/27171410-3.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_boc/27171410-4.jpg"],
+                                transmit:  ["https://tong-xiangjie.github.io/notecollection/image/republic_boc/27171410-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_boc/27171410-6.jpg"],
+                                uv:        ["https://tong-xiangjie.github.io/notecollection/image/republic_boc/27171410-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_boc/27171410-8.jpg"]
+                            },
                         }
                     ]
                 },{
