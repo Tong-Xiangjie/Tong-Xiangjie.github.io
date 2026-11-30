@@ -24,6 +24,20 @@ const venezuelaData = {
                     varietyName: "2玻利瓦尔（Bolivares）",
                     copies: [
                         {
+                            copyId: 11764770,
+                            year: 2007,
+                            version: "F25252026",
+                            bank: "委内瑞拉中央银行/Central Bank of Venezuela",
+                            condition: "ACG 68E",
+                            price: "13元",
+                            purchaseDate: "2026年11月30日",
+                            krause: "88b",
+                            size: "",
+                            watermark: "",
+                            remark: "2007年版，冠号：F/G/H。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/11764770-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/11764770-2.jpg"
+                        },{
                             copyId: 0,
                             year: 2012,
                             version: "M53740053",
@@ -81,6 +95,20 @@ const venezuelaData = {
                     varietyName: "20玻利瓦尔（Bolivares）",
                     copies: [
                         {
+                            copyId: 22782204,
+                            year: 2013,
+                            version: "W06295460",
+                            bank: "委内瑞拉中央银行/Central Bank of Venezuela",
+                            condition: "ACG 68E",
+                            price: "13元",
+                            purchaseDate: "2026年11月30日",
+                            krause: "91f",
+                            size: "",
+                            watermark: "",
+                            remark: "2013年版，冠号：U/V/W/X/Y。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/22782204-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/22782204-2.jpg"
+                        },{
                             copyId: 0,
                             year: 2014,
                             version: "AA83696354",
@@ -195,19 +223,19 @@ const venezuelaData = {
                     varietyName: "5000玻利瓦尔（Bolivares）",
                     copies: [
                         {
-                            copyId: 0,
+                            copyId: 22782205,
                             year: 2016,
-                            version: "B06003893",
+                            version: "B02953642",
                             bank: "委内瑞拉中央银行/Central Bank of Venezuela",
-                            condition: "暂未评级",
-                            price: "2元",
-                            purchaseDate: "2026年3月17日",
+                            condition: "ACG 68E",
+                            price: "12元",
+                            purchaseDate: "2026年11月30日",
                             krause: "97a.2",
                             size: "",
                             watermark: "",
                             remark: "2016年版，冠号：B。",
-                            img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/B06003893-1.jpg",
-                            img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/B06003893-2.jpg"
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/22782205-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/22782205-2.jpg"
                         }
                     ]
                 },{
@@ -291,19 +319,19 @@ const venezuelaData = {
                     varietyName: "2玻利瓦尔（Bolivares）",
                     copies: [
                         {
-                            copyId: 0,
+                            copyId: 22782203,
                             year: 2018,
-                            version: "N15592106",
+                            version: "N80211859",
                             bank: "委内瑞拉中央银行/Central Bank of Venezuela",
-                            condition: "暂未评级",
-                            price: "2元",
-                            purchaseDate: "2026年3月17日",
+                            condition: "ACG 68E★",
+                            price: "13元",
+                            purchaseDate: "2026年11月30日",
                             krause: "101a",
                             size: "",
                             watermark: "",
                             remark: "2018年版，冠号：A/B/C/D/E/F/G/H/J/K/L/M/N/P。",
-                            img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/N15592106-1.jpg",
-                            img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/N15592106-2.jpg"
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/22782203-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/22782203-2.jpg"
                         }
                     ]
                 },{
