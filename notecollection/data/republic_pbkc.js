@@ -27,6 +27,22 @@ const republic_pbkcData = {
                     varietyName: "1949年 1分",
                     copies: [
                         {
+                            copyId: 16204290,
+                            year: 1949,
+                            version: "A180906",
+                            bank: "贵州省银行",
+                            print: "中央印制厂重庆厂/CPF",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "",
+                            condition: "ACG 65E",
+                            price: "196元",
+                            purchaseDate: "2026年11月30日",
+                            krause: "S2461",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_pbkc/16204290-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_pbkc/16204290-2.jpg"
+                        },{
                             copyId: 10259025,
                             year: 1949,
                             version: "A338842",
@@ -42,6 +58,48 @@ const republic_pbkcData = {
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_pbkc/A338842-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_pbkc/A338842-2.jpg"
+                        }
+                    ]
+                },{
+                    varietyName: "1949年 5分",
+                    copies: [
+                        {
+                            copyId: 16204291,
+                            year: 1949,
+                            version: "A266410",
+                            bank: "贵州省银行",
+                            print: "中央印制厂重庆厂/CPF",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "",
+                            condition: "ACG 65E",
+                            price: "196元",
+                            purchaseDate: "2026年11月30日",
+                            krause: "S2462",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_pbkc/16204291-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_pbkc/16204291-2.jpg"
+                        }
+                    ]
+                },{
+                    varietyName: "1949年 1角",
+                    copies: [
+                        {
+                            copyId: 16204292,
+                            year: 1949,
+                            version: "A180906",
+                            bank: "贵州省银行",
+                            print: "中央印制厂重庆厂/CPF",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "",
+                            condition: "ACG 62E",
+                            price: "196元",
+                            purchaseDate: "2026年11月30日",
+                            krause: "S2463",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_pbkc/16204292-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_pbkc/16204292-2.jpg"
                         }
                     ]
                 }

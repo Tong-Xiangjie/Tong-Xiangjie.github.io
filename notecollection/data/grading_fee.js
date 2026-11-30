@@ -355,7 +355,7 @@ const gradingFeeData = {
             //   路径是**从 collection/ 页面出发的相对路径**（../ 上一级 = 仓库根）。
             listUrl: "../notecollection/readmes/image/grading_fee/PJ20261109268425.xlsx",
             sentDate: "2026-11-09",        // 送评日期（取自文件名，只留档）
-            paidDate: "2026-12-01",        // ★ 付款日期（用户口径：准备付款日）：支出口径按它落位
+            paidDate: "2026-11-30",        // ★ 付款日期：支出口径按它落位
             // ★ 支出（= 未售出行之和）；★ listFee 的口径与 paidFee 不同：它是**留在 items 里**
             //   那些行的折前原价之和（已售/退回的行不在其中），batch 5 就是这么记的。
             itemCount: 13,
@@ -388,7 +388,8 @@ const gradingFeeData = {
                 { cert: "27171411", listFee: "50元", paidFee: "45元" }
             ]
         }
-    ],
+    ]
+,
     // ★★ 清单原文的**照抄副本**（用户 2026-11 要求："把表格里面的东西手动搞出来放进小窗"）
     //   为什么抄下来而不是每次去 fetch + 解压 xlsx：小窗要的是"看一眼内容"，
     //   而运行时解压既慢又有一堆失败面（file:// 打开、浏览器没有 DecompressionStream 等）。
