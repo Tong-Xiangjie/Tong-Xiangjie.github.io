@@ -87,7 +87,7 @@ const republic_pbkcData = {
                         {
                             copyId: 16204292,
                             year: 1949,
-                            version: "A180906",
+                            version: "A271101",
                             bank: "贵州省银行",
                             print: "中央印制厂重庆厂/CPF",
                             issueDate: "",

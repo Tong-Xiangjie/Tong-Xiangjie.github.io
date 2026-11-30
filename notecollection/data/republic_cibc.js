@@ -40,7 +40,7 @@ const republic_cibcData = {
                             withdrawnDate: "实际未发行",
                             size: "",
                             condition: "ACG 60E",
-                            price: "650元",
+                            price: "695元",
                             purchaseDate: "2026年11月1日",
                             krause: "S253r",
                             remark: "库存票（Remainder），无签名、印章以及加盖地名。",
