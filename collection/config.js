@@ -115,7 +115,8 @@ const categoryTree = [
             // —— 特殊/其他 ——
             { id: 'republic_cibc', name: '震义银行', dataKey: 'republic_cibcData', dataFile: '../notecollection/data/republic_cibc.js' },
             { id: 'republic_spb', name: '南方人民银行', dataKey: 'republic_spbData', dataFile: '../notecollection/data/republic_spb.js' },
-            { id: 'republic_mfrc', name: '中华民国财政部', dataKey: 'republic_mfrcData', dataFile: '../notecollection/data/republic_mfrc.js' }
+            { id: 'republic_mfrc', name: '中华民国财政部', dataKey: 'republic_mfrcData', dataFile: '../notecollection/data/republic_mfrc.js' },
+            { id: 'republic_mscb', name: '财政部平市官钱局', dataKey: 'republic_mscbData', dataFile: '../notecollection/data/republic_mscb.js' }
         ]
     },
     {

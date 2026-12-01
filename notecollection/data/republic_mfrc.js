@@ -21,7 +21,7 @@ const republic_mfrcData = {
     series: [
         {
             seriesName: "中华民国八年（1919年） 财政部定期有利国库券",
-            year: "1949",
+            year: "1919",
             readme: {
                 title: "定期有利国库券章程",
                 content: "file:readmes/mfrc_ibtn.html"

@@ -241,6 +241,24 @@ const republic_cbcData = {
                     varietyName: "1936年 5元 曲阜孔庙大成殿",
                     copies: [
                         {
+                            copyId: 85535954,
+                            year: 1936,
+                            version: "A/F 684596V",
+                            bank: "中央银行",
+                            print: "英国华德路公司/W&S",
+                            signature1: "总经理（General Manager）：李觉（D.L. Lichia）",
+                            signature2: "协理（Asst. Gen. Manager）：黄秀峰（Siufeng Huang）",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "",
+                            condition: "ACG 64E",
+                            price: "84.4元",
+                            purchaseDate: "2026年11月30日",
+                            krause: "217a",
+                            remark: "Sign. #5，圆体号码 | 冠号的后缀字母“V”实际上代表罗马数字“Ⅴ”，与该纸币的面额“5”相对应。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/85535954-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/85535954-2.jpg"
+                        },{
                             copyId: 10701916,
                             year: 1936,
                             version: "B/D 893165V",
@@ -255,7 +273,7 @@ const republic_cbcData = {
                             price: "88元",
                             purchaseDate: "2026年10月14日",
                             krause: "217a",
-                            remark: "Sign. #5 | 冠号的后缀字母“V”实际上代表罗马数字“Ⅴ”，与该纸币的面额“5”相对应。",
+                            remark: "Sign. #5",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/10701916-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/10701916-2.jpg"
                         }
