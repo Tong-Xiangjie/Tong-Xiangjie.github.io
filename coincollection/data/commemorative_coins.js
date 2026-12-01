@@ -25,7 +25,7 @@ const coincommData = {
     series: [
         // ==================== 建国35周年（5层） ====================
         {
-            seriesName: "中华人民共和国成立三十五周年纪念币",
+            seriesName: "1984年 中华人民共和国成立三十五周年纪念币",
             year: 1984,
             varieties: [
                 {
@@ -59,7 +59,7 @@ const coincommData = {
         },
         // ==================== 国际和平年（4层） ====================
         {
-            seriesName: "国际和平年纪念币",
+            seriesName: "1986年 国际和平年纪念币",
             year: 1986,
             copies: [
                 {
@@ -87,7 +87,7 @@ const coincommData = {
         },
         // ==================== 内蒙古40周年 ====================
         {
-            seriesName: "内蒙古自治区成立四十周年纪念币",
+            seriesName: "1987年 内蒙古自治区成立四十周年纪念币",
             year: 1987,
             copies: [
                 {
@@ -115,7 +115,7 @@ const coincommData = {
         },
         // ==================== 建国40周年（4层） ====================
         {
-            seriesName: "中华人民共和国成立四十周年纪念币",
+            seriesName: "1989年 中华人民共和国成立四十周年纪念币",
             year: 1989,
             copies: [
                 {
@@ -143,7 +143,7 @@ const coincommData = {
         },
         // ==================== 亚运会系列（5层，有多品种） ====================
         {
-            seriesName: "第十一届亚洲运动会纪念币",
+            seriesName: "1990年 第十一届亚洲运动会纪念币",
             year: 1990,
             varieties: [
                 {
@@ -199,9 +199,37 @@ const coincommData = {
                 }
             ]
         },
+        // ==================== 宪法颁布十周年（4层） ====================
+        {
+            seriesName: "1992年 宪法颁布十周年纪念币",
+            year: 1992,
+            copies: [
+                {
+                    copyId: 22680572,
+                    country: "中华人民共和国",
+                    year: 1992,
+                    issueDate: "1992年11月27日",
+                    denomination: "1元",
+                    mint: "上海造币厂",
+                    material: "钢芯镀镍",
+                    diameter: "25mm",
+                    weight: "6.05g",
+                    edge: "-",
+                    mintage: "1000万",
+                    grade: "MS67",
+                    gradingCompany: "ACG",
+                    price: "30元",
+                    purchaseDate: "2026年12月1日",
+                    catalogNumber: "Sun-",
+                    remark: "",
+                    img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/22680572-1.jpg",
+                    img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/22680572-2.jpg"
+                }
+            ]
+        },
         // ==================== 珍稀动物系列（5层，有多品种） ====================
         {
-            seriesName: "中国珍稀野生动物纪念币",
+            seriesName: "1993～1999年 中国珍稀野生动物纪念币",
             year: "1993～1999",
             varieties: [
                 {
@@ -357,9 +385,37 @@ const coincommData = {
                 }
             ]
         },
+        // ==================== 希望工程（4层） ====================
+        {
+            seriesName: "1994年 希望工程纪念币",
+            year: 1994,
+            copies: [
+                {
+                    copyId: 18870871,
+                    country: "中华人民共和国",
+                    year: 1994,
+                    issueDate: "1994年10月26日",
+                    denomination: "1元",
+                    mint: "上海造币厂",
+                    material: "钢芯镀镍",
+                    diameter: "25mm",
+                    weight: "6.05g",
+                    edge: "-",
+                    mintage: "2000万",
+                    grade: "MS67",
+                    gradingCompany: "ACG",
+                    price: "15元",
+                    purchaseDate: "2026年12月1日",
+                    catalogNumber: "Sun-",
+                    remark: "",
+                    img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/18870871-1.jpg",
+                    img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/18870871-2.jpg"
+                }
+            ]
+        },
         // ==================== 抗战胜利50周年（4层） ====================
         {
-            seriesName: "中国抗日战争和世界反法西斯战争胜利五十周年纪念币",
+            seriesName: "1995年 中国抗日战争和世界反法西斯战争胜利五十周年纪念币",
             year: 1995,
             copies: [
                 {
@@ -387,7 +443,7 @@ const coincommData = {
         },
         // ==================== 朱德诞辰110周年 ====================
         {
-            seriesName: "朱德诞辰110周年纪念币",
+            seriesName: "1996年 朱德诞辰110周年纪念币",
             year: 1996,
             copies: [
                 {
@@ -415,7 +471,7 @@ const coincommData = {
         },
         // ==================== 迎接新世纪（4层） ====================
         {
-            seriesName: "迎接新世纪纪念币",
+            seriesName: "2000年 迎接新世纪纪念币",
             year: 2000,
             copies: [
                 {
@@ -444,7 +500,7 @@ const coincommData = {
         },
         // ==================== 世界文化遗产系列（5层，有多品种） ====================
         {
-            seriesName: "世界文化和自然遗产纪念币",
+            seriesName: "2019～2023年 世界文化和自然遗产纪念币",
             year: 2022,
             varieties: [
                 {
@@ -503,7 +559,7 @@ const coincommData = {
         },
         // ==================== 国家公园系列（5层，有多品种） ====================
         {
-            seriesName: "中国国家公园纪念币",
+            seriesName: "2023～2026年 中国国家公园纪念币",
             year: 2023,
             varieties: [
                 {
@@ -594,7 +650,7 @@ const coincommData = {
         },
         // ==================== 京剧系列（5层，有多品种） ====================
         {
-            seriesName: "中国京剧艺术纪念币",
+            seriesName: "2023～2026年 中国京剧艺术纪念币",
             year: "2023～2026",
             varieties: [
                 {

@@ -66,6 +66,22 @@ const russiaData = {
                     year: "2015",
                     copies: [
                         {
+                            copyId: 22725904,
+                            year: 2015,
+                            version: "СК0696010",
+                            bank: "俄罗斯银行/Bank of Russia",
+                            condition: "ACG 67E",
+                            price: "55元",
+                            purchaseDate: "2026年12月1日",
+                            krause: "275a",
+                            size: "65mm*150mm",
+                            watermark: "凯瑟琳大帝（俄国女皇叶卡捷琳娜二世）/Catherine Ⅱ",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/russia/22725904-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/russia/22725904-2.jpg",
+                            issueDate: "",
+                            issueQuantity: ""
+                        },{
                             copyId: 21979951,
                             year: 2015,
                             version: "КС9688098",
