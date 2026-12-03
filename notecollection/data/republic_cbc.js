@@ -752,7 +752,7 @@ const republic_cbcData = {
             ]
         },{
             seriesName: "中华民国三十五至三十八年（1946～1949年） 德纳罗版 金圆券",
-            year: "1945～1948",
+            year: "1946～1949",
             varieties: [
                 {
                     varietyName: "1946年 1角 安庆振风塔",
@@ -775,6 +775,35 @@ const republic_cbcData = {
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/6D838457-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/6D838457-2.jpg"
+                        }
+                    ]
+                }
+            ]
+        },{
+            seriesName: "中华民国三十七年（1948年） 中央版 海关金单位兑换券（关金券）",
+            year: "1948",
+            varieties: [
+                {
+                    varietyName: "1948年 25000元 上海海关大楼",
+                    copies: [
+                        {
+                            copyId: 22112059,
+                            year: 1948,
+                            version: "NM406560",
+                            bank: "中央银行",
+                            print: "中央印制厂/CPF",
+                            signature1: "总经理（General Manager）：梁平（Ping Liang）",
+                            signature2: "协理（Asst. General Manager）：田亦民（Y.M. Dien）",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "",
+                            condition: "ACG 64E",
+                            price: "243元",
+                            purchaseDate: "2026年12月3日",
+                            krause: "366",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/22112059-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/22112059-2.jpg"
                         }
                     ]
                 }

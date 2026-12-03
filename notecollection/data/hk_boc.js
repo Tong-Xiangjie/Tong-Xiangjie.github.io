@@ -264,6 +264,20 @@ const hk_bocData = {
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/hk_boc/BR046520-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/hk_boc/BR046520-2.jpg"
+                        },{
+                            copyId: 25513134,
+                            year: 2023,
+                            version: "CG818861",
+                            bank: "中国银行（香港）",
+                            condition: "ACG 66E",
+                            price: "68元",
+                            purchaseDate: "2026年3月7日",
+                            krause: "349",
+                            signature: "总裁：孙煜",
+                            faceDate: "2023年1月1日",
+                            remark: "这张其实是复品，本来想着不入库了，可最后还是决定自己留着罢┐(´-｀)┌",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/hk_boc/25513134-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/hk_boc/25513134-2.jpg"
                         }
                     ]
                 },
