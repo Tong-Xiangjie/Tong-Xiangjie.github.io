@@ -275,7 +275,7 @@ const hk_bocData = {
                             krause: "349",
                             signature: "总裁：孙煜",
                             faceDate: "2023年1月1日",
-                            remark: "这张其实是复品，本来想着不入库了，可最后还是决定自己留着罢┐(´-｀)┌",
+                            remark: "这张其实是复品，拍卖的时候没发现已经买过一张同版本的裸币了。本来想着不入库了，可最后还是决定自己留着罢┐(´-｀)┌",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/hk_boc/25513134-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/hk_boc/25513134-2.jpg"
                         }
