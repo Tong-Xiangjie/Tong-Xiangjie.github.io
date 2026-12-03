@@ -24,6 +24,20 @@ const venezuelaData = {
                     varietyName: "2玻利瓦尔（Bolivares）",
                     copies: [
                         {
+                            copyId: 0,
+                            year: 2007,
+                            version: "A5175****",
+                            bank: "委内瑞拉中央银行/Central Bank of Venezuela",
+                            condition: "暂未评级",
+                            price: "18元",
+                            purchaseDate: "2026年12月3日",
+                            krause: "88a",
+                            size: "",
+                            watermark: "",
+                            remark: "2007年版，冠号：A/B/C。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/0-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/0-2.jpg"
+                        },{
                             copyId: 11764770,
                             year: 2007,
                             version: "F25252026",
@@ -95,6 +109,20 @@ const venezuelaData = {
                     varietyName: "20玻利瓦尔（Bolivares）",
                     copies: [
                         {
+                            copyId: 0,
+                            year: 2007,
+                            version: "A17892484",
+                            bank: "委内瑞拉中央银行/Central Bank of Venezuela",
+                            condition: "暂未评级",
+                            price: "30元",
+                            purchaseDate: "2026年12月3日",
+                            krause: "91a",
+                            size: "",
+                            watermark: "",
+                            remark: "2007年版，冠号：A/B/C/D/E。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/0-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/0-2.jpg"
+                        },{
                             copyId: 22782204,
                             year: 2013,
                             version: "W06295460",
@@ -269,6 +297,20 @@ const venezuelaData = {
                             remark: "2017年版，冠号：A/B/C。简化的3毫米宽开窗安全线，带有“BCV”字样；正面的面额数字（深色）并非使用光变油墨（OVI）印刷。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/B91918681-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/B91918681-2.jpg"
+                        },{
+                            copyId: 0,
+                            year: 2017,
+                            version: "Z01845718",
+                            bank: "委内瑞拉中央银行/Central Bank of Venezuela",
+                            condition: "暂未评级",
+                            price: "15元",
+                            purchaseDate: "2026年12月3日",
+                            krause: "98br",
+                            size: "",
+                            watermark: "",
+                            remark: "2017年版补号，冠号：Z。简化的3毫米宽开窗安全线，带有“BCV”字样；正面的面额数字（深色）并非使用光变油墨（OVI）印刷。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/0-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/0-2.jpg"
                         }
                     ]
                 },{
@@ -408,6 +450,20 @@ const venezuelaData = {
                             remark: "2018年版，冠号：A/B/C/D/E。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/D16911198-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/D16911198-2.jpg"
+                        },{
+                            copyId: 0,
+                            year: 2018,
+                            version: "A00000000 1312",
+                            bank: "委内瑞拉中央银行/Central Bank of Venezuela",
+                            condition: "暂未评级",
+                            price: "138.8元",
+                            purchaseDate: "2026年12月3日",
+                            krause: "105as",
+                            size: "",
+                            watermark: "",
+                            remark: "2018年版票样，加盖“MUESTRA SIN VALOR”以及以“MUESTRA NR.”开头的四位编号。未打孔。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/venezuela/0-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/venezuela/0-2.jpg"
                         }
                     ]
                 },{
