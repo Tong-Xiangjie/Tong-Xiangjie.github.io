@@ -469,9 +469,19 @@
 
     // ★ 离开主页（hash 变了且不是主页）时务必解开搜索条的行内锁，否则 border-color:transparent
     //   会一直留着 ⇒ 搜索栏下面的分割线消失（用户 2026-12 报的）。
-    window.addEventListener('hashchange', function () {
-        if (!active) { try { lockSearchBar(false); } catch (e) { } }
-    });
+    // ★ 一次性把"主页态"的副作用全部撤销：行内锁 + 三个类。
+    //   之前只解行内锁，漏了 html.dsh-home，于是"纸币 → 主页 → 纸币"这条路上
+    //   html 上的类没被摘掉 ⇒ html.dsh-home 的 max-height:0 继续生效 ⇒ 搜索栏消失（用户 2026-12）。
+    function unlockChrome() {
+        try { lockSearchBar(false); } catch (e) { }
+        try { document.documentElement.classList.remove('dsh-home'); } catch (e) { }
+        try { document.documentElement.classList.remove('dsh-boot'); } catch (e) { }
+        try {
+            document.body.classList.remove('dsh-home-active');
+            document.body.classList.remove('tabbar-gone');
+        } catch (e) { }
+    }
+    window.dshUnlockHome = unlockChrome;
 
     // ★ 站点在启动收尾时会**整体重写 className**（站里注释："不能用 <html> 上的 class，
     //   站点会整体重写 className"）。于是我们挂的 dsh-home / dsh-home-active 会被抹掉，
@@ -480,7 +490,7 @@
     var classGuard = null;
     function startClassGuard() {
         stopClassGuard();
-        lockSearchBar(false);
+        unlockChrome();
         if (typeof MutationObserver !== 'function') return;
         var fix = function () {
             try {
