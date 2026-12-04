@@ -334,7 +334,9 @@
                 if (el < SHRINK) {
                     w = barFrom * (1 - el / SHRINK);              // 缩回 0（缓出感靠线性+短时长）
                 } else {
-                    w = Math.min(100, 100 * (el - SHRINK) / DWELL); // 重新填满
+                    // ★ 填满的时长必须是 (DWELL − SHRINK)：回缩占掉前 320ms，剩下这段走完时
+                    //   正好到 DWELL 那一刻切图。之前按 DWELL 算，等于永远差 320ms（约 94% 就切）。
+                    w = Math.min(100, 100 * (el - SHRINK) / (DWELL - SHRINK));
                 }
                 fill.style.transform = 'scaleX(' + (w / 100).toFixed(4) + ')';
             }
