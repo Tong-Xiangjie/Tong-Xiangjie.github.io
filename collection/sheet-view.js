@@ -60,9 +60,16 @@
             //   ⇒ 改由滚动容器**外面**的一条不透明挡条（.sheet-topgap）承担 ——
             //     它在滚动区之外，任何东西都滚不到它后面；表头自身的尺寸与位置一点不动。
             //   用户原话："表头的大小和位置不应该动，你应该只要上面部分的效果是'挡住下面'。"
-            '.sheet-topgap{flex:0 0 auto;height:10px;',
+            // ★ 视觉顺序用 order 排（DOM 里滚动区在前、表头在后，见 ensureModal 里的说明）：
+            //   抬头(0) → 表头表(1) → 不透明挡条(2) → 滚动区(3)
+            '.sheet-topgap{flex:0 0 auto;order:2;height:10px;',
             'background-color:#0f0f12;background-image:linear-gradient(var(--bg-light,#1a1a1e),var(--bg-light,#1a1a1e));}',
-            '.sheet-body{flex:1 1 auto;min-height:60px;overflow:auto;padding:0 14px 8px;}',
+            // ★★ 表头独立成表、放在**滚动区外面**（纵向不滚、也不 sticky）：
+            //   左右内边距必须与 .sheet-body 完全一致，两张表的可用宽度才会相同，
+            //   共用一套 colgroup 之后列宽与竖线位置逐像素一致 —— 这就是用户要的"共享一条竖线"。
+            '.sheet-headwrap{flex:0 0 auto;order:1;overflow:hidden;padding:0 14px;}',
+            '.sheet-headwrap .sheet-table{margin:0;}',
+            '.sheet-body{flex:1 1 auto;order:3;min-height:60px;overflow:auto;padding:0 14px 8px;}',
             '.sheet-msg{padding:18px 4px;font-size:13px;color:var(--text-secondary,#9aa0a6);line-height:1.7;text-align:center;}',
             // ★ 表头（列名行）：与窗口抬头拉开距离（.sheet-body 的上内边距）、
             //   **上下都有框线**、背景用面板同色（不是更深的 var(--bg)，否则会出现一条色带）。
@@ -77,7 +84,7 @@
             '.sheet-table th,.sheet-table td{border:0;box-sizing:border-box;border-right:1px solid var(--border,rgba(255,255,255,.14));',
             'border-bottom:1px solid var(--border,rgba(255,255,255,.14));padding:4px 7px;vertical-align:middle;text-align:center;}',
             '.sheet-table th:first-child,.sheet-table td:first-child{border-left:1px solid var(--border,rgba(255,255,255,.14));}',
-            '.sheet-table thead th{position:sticky;top:0;z-index:2;font-weight:600;text-align:center;padding-top:4px;',
+            '.sheet-table thead th{font-weight:600;text-align:center;',
             // ★ 与面板同一套"不透明底 + 主题色叠层"：这样表头既不透明，颜色又与面板一致（无色带）。
             'background-color:#0f0f12;background-image:linear-gradient(var(--bg-light,#1a1a1e),var(--bg-light,#1a1a1e));',
             // 表头自己的上下框线（比格线略重）：滚起来它仍是一条完整的"表头带"
@@ -287,27 +294,18 @@
     //   （用户 2026-11 反复看到的现象）。取整之后每一列的 left/right 都是同一个整数，天然对齐。
     //   做法：先按内容量出表头各列宽度 → 取整 → 差值补到最后一列（总宽 = 表格宽，避免 fixed
     //   布局把余量再摊成小数）→ 写成 colgroup 再切 table-layout: fixed。
-    function fixColumnWidths(table) {
+    // 把**同一套**整数列宽写进一张表（表头表与表体表各调一次 ⇒ 两张表列宽逐像素相同）
+    function applyColgroup(table, widths) {
         try {
-            if (!table) return;
-            var ths = table.querySelectorAll('thead th');
-            if (!ths.length) return;
-            var widths = [], total = 0;
-            for (var i = 0; i < ths.length; i++) {
-                var w = Math.round(ths[i].getBoundingClientRect().width);
-                if (!(w > 0)) return;                  // 还没布局（隐藏状态）就别做，等下次
-                widths.push(w); total += w;
-            }
-            var avail = Math.round(table.getBoundingClientRect().width);
-            if (avail > total) widths[widths.length - 1] += (avail - total);
+            if (!table || !widths || !widths.length) return;
+            var old = table.querySelector('colgroup');
+            if (old) old.remove();
             var cg = document.createElement('colgroup');
             for (var j = 0; j < widths.length; j++) {
                 var col = document.createElement('col');
                 col.style.width = widths[j] + 'px';
                 cg.appendChild(col);
             }
-            var old = table.querySelector('colgroup');
-            if (old) old.remove();
             table.insertBefore(cg, table.firstChild);
             table.style.tableLayout = 'fixed';
         } catch (e) { }
@@ -334,10 +332,14 @@
             '<a class="sheet-dl" href="#" target="_blank" rel="noopener">下载清单</a>' +
             '<button class="sheet-close" type="button" aria-label="关闭">×</button>' +
             '</div>' +
-            // ★ 不透明挡条：位置在滚动区**外面**，所以滚动的行永远到不了它后面。
-            //   抬头与表格之间那 10px 留白由它承担，表头自身的尺寸/位置完全不动。
-            '<div class="sheet-topgap"></div>' +
+            // ★ 顺序说明：**滚动区写在前面、表头容器写在后面**（DOM 顺序），视觉顺序靠 CSS 的 order。
+            //   这样 `querySelector('.sheet-table')` 拿到的始终是**数据表**（表头那张表只在 draw() 里生成），
+            //   站内其它代码与用例按老写法取表也不会取错。
             '<div class="sheet-body cscroll-host"><div class="sheet-msg">正在读取清单…</div><div class="sheet-scroll" hidden></div></div>' +
+            // ★ 不透明挡条：在滚动区**外面**，滚动的行永远到不了它后面（承担抬头与表格间那 10px 留白）
+            '<div class="sheet-topgap"></div>' +
+            // ★ 表头表的外层容器：由 draw() 把表体的 thead 克隆进来
+            '<div class="sheet-headwrap"></div>' +
             '</div>';
         document.body.appendChild(modal);
         modal.querySelector('.sheet-mask').addEventListener('click', close);
@@ -386,23 +388,63 @@
             scroll.innerHTML = r.html;
             scroll.hidden = false;
             msg.hidden = true;
-            // ★ 列宽取整并固定（表头/表体共用同一套整数列宽 ⇒ 竖线是同一条；见 fixColumnWidths）
-            var tbl = m.querySelector('.sheet-table');
-            fixColumnWidths(tbl);
-            // 宽度随窗口变化时重新取整（只在这个小窗开着的时候做事）
+            // ★★ 表头从表体里**搬出去**，做成滚动区外面的一张独立表（用户 2026-11："共享一条竖线"）：
+            //   ① 先量出表体首行各列的实际宽度（此刻还是 auto 布局，量的是内容决定的宽度）；
+            //   ② 取整，把差值补到最后一列，得到一套整数列宽；
+            //   ③ 克隆 thead 建成独立表放进 .sheet-headwrap，并把**同一套** colgroup 写进两张表；
+            //   ④ 删掉表体里原来的 thead（否则滚动区里还会再出现一次表头）。
+            //   两张表列宽完全相同 ⇒ 竖线落在同一个像素上；表头根本不参与滚动，也就不存在"贴住时错位"。
+            var headWrap = m.querySelector('.sheet-headwrap');
+            var bodyTbl = scroll.querySelector('.sheet-table');
+            if (headWrap && bodyTbl) {
+                var widths = [], total = 0;
+                var fr = bodyTbl.querySelector('tbody tr');
+                if (fr) {
+                    for (var c = 0; c < fr.children.length; c++) {
+                        var w = Math.round(fr.children[c].getBoundingClientRect().width);
+                        w = w > 0 ? w : 0;
+                        widths.push(w); total += w;
+                    }
+                }
+                var avail = Math.round(bodyTbl.getBoundingClientRect().width);
+                if (widths.length && avail > total) widths[widths.length - 1] += (avail - total);
+                var thead = bodyTbl.querySelector('thead');
+                headWrap.innerHTML = '';
+                if (thead && widths.length) {
+                    var ht = document.createElement('table');
+                    ht.className = 'sheet-table sheet-table--head';
+                    ht.appendChild(thead.cloneNode(true));
+                    headWrap.appendChild(ht);
+                    applyColgroup(ht, widths);
+                    applyColgroup(bodyTbl, widths);
+                    if (thead.parentNode) thead.parentNode.removeChild(thead);
+                    // 横向滚动时表头跟着横移（纵向它本来就在滚动区外面，不动）
+                    var bodySync = m.querySelector('.sheet-body');
+                    if (bodySync && !bodySync.__sheetSyncX) {
+                        bodySync.__sheetSyncX = true;
+                        bodySync.addEventListener('scroll', function () {
+                            var h = headWrap.querySelector('table');
+                            if (h) h.style.transform = 'translateX(' + (-bodySync.scrollLeft) + 'px)';
+                        });
+                    }
+                }
+            }
+            // 窗口尺寸变了要重新量列宽
+            m.__sheetGrid = grid;
             if (!m.__sheetResizeBound) {
                 m.__sheetResizeBound = true;
                 window.addEventListener('resize', function () {
-                    if (!m.hidden && tbl) { tbl.style.tableLayout = 'auto'; fixColumnWidths(tbl); }
+                    if (!m.hidden && m.__sheetGrid && typeof m.__sheetRedraw === 'function') m.__sheetRedraw(m.__sheetGrid);
                 });
             }
-            // ★ 每次打开把滚动位置归零（表头不再任何情况下改变尺寸/位置，这里只清残留的滚动位置）。
+            // ★ 每次打开把滚动位置归零（表头不参与滚动，这里只清残留位置）。
             var body = m.querySelector('.sheet-body');
-            if (body) body.scrollTop = 0;
+            if (body) { body.scrollTop = 0; body.scrollLeft = 0; }
             // ★ 滚动条用站里**自绘**的那套（scrollbar.js）：挂上 cscroll-host 后让它重新扫一遍，
             //   横向溢出也走同一个滑块 —— 原生条又粗又不跟主题（用户 2026-11 要求移植）。
             try { if (typeof window.refreshCustomScrollbars === 'function') window.refreshCustomScrollbars(); } catch (e) { }
         };
+        m.__sheetRedraw = draw;
         if (known) { draw(known); return; }
         sheetGrid(opts.url).then(draw).catch(function (err) {
             msg.textContent = '这一批还没有抄录清单内容，且这个环境下也无法在站内解压 xlsx（' + (err && err.message ? err.message : err) + '）。请点右上角「下载清单」查看原件。';

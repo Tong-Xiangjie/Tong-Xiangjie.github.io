@@ -160,8 +160,12 @@ const opened = await J(`var el = document.querySelector('.timeline-fee-view[data
   // ★ 值取自**整张小窗**（合计现在在下面那张小表里，只取第一张表会漏）
   var cells = m ? [].map.call(m.querySelectorAll('td,th'), c => (c.innerText||'').replace(/\\s+/g,' ').trim()).filter(Boolean) : [];
   // ★ 还要拿到**二维**表格：只查"值在不在"抓不住错位（用户 2026-11 就是这么发现我抄错列的）。
-  var grid2d = tbl ? [].map.call(tbl.querySelectorAll('tr'), tr =>
-      [].map.call(tr.querySelectorAll('th,td'), c => (c.innerText||'').replace(/\\s+/g,' ').trim())) : [];
+  // ★ 表头与表体现在是两张表：把表头那张的行拼到前面，才是完整的二维数据
+  var headTrs = m ? [].slice.call(m.querySelectorAll('.sheet-headwrap tr')) : [];
+  var bodyTrs = tbl ? [].slice.call(tbl.querySelectorAll('tbody tr')) : [];
+  var grid2d = headTrs.concat(bodyTrs).map(function (tr) {
+      return [].map.call(tr.querySelectorAll('th,td'), function (c) { return (c.innerText||'').replace(/\\s+/g,' ').trim(); });
+  });
   var a = m ? m.querySelector('a[href$=".xlsx"]') : null;
   var tEl = m ? m.querySelector('.sheet-title') : null, sEl = m ? m.querySelector('.sheet-sub') : null;
   return { clicked:true, hashBefore: before, hashAfter: location.hash, visible: vis,
@@ -220,7 +224,7 @@ const sumProbe = await J(`var m = document.querySelector('.sheet-modal');
   var trs = tbl ? tbl.querySelectorAll('tbody tr') : [];
   var lastTr = trs.length ? trs[trs.length - 1] : null;
   var sumBox = m.querySelector('.sheet-sum');
-  var th = tbl ? tbl.querySelector('thead th') : null;
+  var th = m ? m.querySelector('.sheet-headwrap thead th') : null;
   var head = m.querySelector('.sheet-head');
   var thCs = th ? getComputedStyle(th) : null;
   var thRect = th ? th.getBoundingClientRect() : null;
@@ -248,7 +252,7 @@ const sumProbe = await J(`var m = document.querySelector('.sheet-modal');
     anim: getComputedStyle(m).animationName,
     soldCount: soldRows.length, soldDeco: soldCs ? soldCs.textDecorationLine : '', soldColor: soldCs ? soldCs.color : '',
     dataRows: trs.length };`);
-ok(sumProbe.open && sumProbe.tables === 1 && sumProbe.lastRowIsTotal,
+ok(sumProbe.open && sumProbe.tables === 2 && sumProbe.lastRowIsTotal,
     `③c「合计」回到明细表最后一行（表数 ${sumProbe.tables}、末行是合计=${sumProbe.lastRowIsTotal}）`);
 ok(sumProbe.tailLines >= 2 && sumProbe.tailTitle >= 1 && /评级费原价/.test(sumProbe.sumText),
     `③c 其余汇总行仍是不带表格的文字（文字行 ${sumProbe.tailLines}、小标题 ${sumProbe.tailTitle}）`);
@@ -274,12 +278,27 @@ ok(sumProbe.gapH >= 8 && gapAlpha === 1,
     `⑧ 上方有一条**不透明**挡条承担那 10px 留白（高 ${sumProbe.gapH}px、backgroundColor=${sumProbe.gapBg}、alpha=${gapAlpha}）`);
 ok(sumProbe.bodyPadTop === '0px',
     `⑧ 滚动容器自己**没有**上内边距（否则那段就是"窗口"；实际 ${sumProbe.bodyPadTop}）`);
-ok(sumProbe.thTop === '0px' && parseFloat(sumProbe.thPadTop) === 4,
-    `⑧ 表头尺寸/位置不动（computed top=${sumProbe.thTop}、padding-top=${sumProbe.thPadTop}px）`);
+// ★★ 结构判据（用户 2026-11 最终要求的"共享一条竖线"）：表头是**滚动区外面**的一张独立表，
+//   与表体共用同一套 colgroup 列宽；表体里不再有 thead；表头不 sticky（不参与滚动 ⇒ 不会错位）。
+const archProbe = await J(`var m = document.querySelector('.sheet-modal');
+  var wrap = m.querySelector('.sheet-headwrap'), body = m.querySelector('.sheet-body');
+  var ht = wrap ? wrap.querySelector('table') : null;
+  var bt = body ? body.querySelector('.sheet-table') : null;
+  var th = ht ? ht.querySelector('thead th') : null;
+  return { wrap: !!wrap, headOutside: !!(wrap && body && !body.contains(wrap)),
+    headTbl: !!ht, bodyTbl: !!bt, bodyHasThead: !!(bt && bt.querySelector('thead')),
+    thPos: th ? getComputedStyle(th).position : '',
+    hCols: ht ? ht.querySelectorAll('colgroup col').length : 0,
+    bCols: bt ? bt.querySelectorAll('colgroup col').length : 0 };`);
+ok(archProbe.wrap && archProbe.headOutside && archProbe.headTbl && archProbe.bodyTbl
+    && !archProbe.bodyHasThead && archProbe.thPos !== 'sticky',
+    `⑧ 表头是滚动区**外面**的独立表（wrap=${archProbe.wrap}、outside=${archProbe.headOutside}、表体有 thead=${archProbe.bodyHasThead}、position=${archProbe.thPos}）`);
+ok(archProbe.hCols > 0 && archProbe.hCols === archProbe.bCols,
+    `⑧ 两张表共用同一套列宽（colgroup 列数 ${archProbe.hCols} / ${archProbe.bCols}）`);
 const scrolledProbe = await J(`var m = document.querySelector('.sheet-modal');
   var b = m && m.querySelector('.sheet-body');
   if (!b) return { ok:false };
-  var th = m.querySelector('.sheet-table thead th');
+  var th = m.querySelector('.sheet-headwrap thead th');
   var h0 = th ? Math.round(th.getBoundingClientRect().height) : null;
   var p0 = th ? getComputedStyle(th).paddingTop : null;
   b.scrollTop = 160;
@@ -304,7 +323,7 @@ const alignProbe = await J(`var m = document.querySelector('.sheet-modal');
   if (!b || !tbl) return { ok:false };
   b.scrollTop = 200;
   await new Promise(r => setTimeout(r, 350));
-  var ths = tbl.querySelectorAll('thead th');
+  var ths = m.querySelectorAll('.sheet-headwrap thead th');
   var rows = tbl.querySelectorAll('tbody tr');
   var maxDiff = 0, checked = 0, widths = [];
   for (var i = 0; i < ths.length; i++) {
