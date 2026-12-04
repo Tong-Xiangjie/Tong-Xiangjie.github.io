@@ -905,10 +905,8 @@ function switchViewContainer(key) {
 //   往往复用同一个容器，只走 applyRoute，所以 router.js 里也要调一次（用户 2026-12 报"点进卡片没动画"）。
 function dshChromeAnim() {
     try {
-        // ★ 不在主页时顺手撤销主页态的全部副作用（行内锁 + 类）：有些离开主页的路径走 replaceState，
-        //   不触发 hashchange，会留下 html.dsh-home 把搜索栏一直压在 max-height:0
-        //   （用户 2026-12：纸币 → 主页 → 纸币，搜索栏消失）。
-        if (!window.__homeActive && typeof window.dshUnlockHome === 'function') window.dshUnlockHome();
+        // ★ 这里**不要**调用 dshUnlockHome：进主页时 __homeActive 还没置位前它会先把主页态解掉，
+        //   框架先露一下再被收起 = 闪（用户 2026-12）。解锁只放在 home.js 的 exit() 与 hashchange 里。
         // ① 侧边栏：借用它自己的「收起 → 展开」过渡（和"我的 → 纸币/硬币"那一下同一套）
         var sb = document.querySelector('.sidebar');
         if (sb && !sb.classList.contains('collapsed')) {
