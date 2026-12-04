@@ -100,9 +100,11 @@
             //   现在：宽 1120 ⇒ 图版 2.5、方块 4.2，高度还是 222 / 87。
             // ★ 居中方式必须和 .home-stage 一致（margin-left:50% + translateX(-50%)）：
             //   版心只有 760px，而这两排是 1120px，用 margin:auto 居中会退化成 0 ⇒ 整块偏右、和轮播对不齐。
-            '.home-plates{display:flex;gap:14px;width:min(1120px,98vw);margin:clamp(30px,5vh,52px) 0 0 50%;',
+            '.home-plates{display:flex;gap:14px;width:min(920px,96vw);margin:clamp(30px,5vh,52px) 0 0 50%;',
             'transform:translateX(-50%);}',
-            '.home-plate{position:relative;flex:1 1 0;aspect-ratio:2.5;overflow:hidden;display:block;text-decoration:none;',
+            '.home-plate{position:relative;flex:1 1 0;aspect-ratio:2.5;overflow:hidden;display:block;',
+            // ★ <button> 的默认外观要清掉（背景/边框我们自己给，字体在下面单独设）
+            'padding:0;font:inherit;color:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;',
             'background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:3px;',
             'transition:border-color .2s ease;}',
             // 悬浮：描边高亮
@@ -119,19 +121,21 @@
             'transition:font-size .25s ease,letter-spacing .3s ease;}',
             '.home-plate:hover .home-plate-label{font-size:52px;letter-spacing:.18em;}',
             // ★ 下排三个小方块
-            '.home-quick{display:flex;gap:14px;width:min(1120px,98vw);margin:14px 0 0 50%;transform:translateX(-50%);}',
-            '.home-quick a{flex:1 1 0;aspect-ratio:4.2;display:flex;align-items:center;justify-content:center;',
-            'text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:3px;',
+            '.home-quick{display:flex;gap:14px;width:min(920px,96vw);margin:14px 0 0 50%;transform:translateX(-50%);}',
+            '.home-quick button{flex:1 1 0;aspect-ratio:4.2;display:flex;align-items:center;justify-content:center;',
+            // ★ 同样是 <button>：清掉默认外观，边框/背景/字体都自己给
+            'padding:0;font:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;',
+            'background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:3px;',
             'font-family:var(--serif,Georgia,"Songti SC",serif);font-weight:700;',
             // ★ 字号 1.5 倍（21 → 32），悬浮再放大
             'color:var(--text,#f4f4f7);font-size:32px;letter-spacing:.18em;opacity:.82;',
             'transition:opacity .2s ease,background .2s ease,border-color .2s ease,font-size .25s ease;}',
-            '.home-quick a:hover{opacity:1;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.45);font-size:35px;}',
+            '.home-quick button:hover{opacity:1;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.45);font-size:35px;}',
             // 窄屏必须收：48/32px 在小屏会把字挤出卡片
             '@media (max-width:1000px){.home-plate-label{font-size:34px;}.home-plate:hover .home-plate-label{font-size:37px;}',
-            '.home-quick a{font-size:24px;}.home-quick a:hover{font-size:26px;}}',
+            '.home-quick button{font-size:24px;}.home-quick button:hover{font-size:26px;}}',
             '@media (max-width:600px){.home-plate-label{font-size:24px;}.home-plate:hover .home-plate-label{font-size:26px;}',
-            '.home-quick a{font-size:17px;}.home-quick a:hover{font-size:18px;}}',
+            '.home-quick button{font-size:17px;}.home-quick button:hover{font-size:18px;}}',
             // ★ 底部 tab 栏：主页期间**落下去**（离开主页再升起来），带过渡而不是硬藏
             '.bottom-tabbar{transition:transform .34s cubic-bezier(.22,.61,.36,1),opacity .28s ease;}',
             'body.dsh-home-active .bottom-tabbar{transform:translateY(100%);opacity:0;pointer-events:none;}',
@@ -424,18 +428,20 @@
         }
         function one(mode, label, ids) {
             var src = pick(ids);
-            return '<a class="home-plate" href="javascript:void(0)" data-plate="' + mode + '">'
+            // ★ 用 <button> 而不是 <a href="javascript:void(0)">：后者鼠标悬停时状态栏会显示
+            //   "javascript:void(0)"（用户 2026-12 看到的那行），语义也不对。
+            return '<button class="home-plate" type="button" data-plate="' + mode + '">'
                 + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '')
-                + '<span class="home-plate-label">' + label + '</span></a>';
+                + '<span class="home-plate-label">' + label + '</span></button>';
         }
         return '<div class="home-plates">'
             + one('notes', '纸币', cfg.notes)
             + one('coins', '硬币', cfg.coins)
             + '</div>'
             + '<div class="home-quick">'
-            + '<a href="javascript:void(0)" data-jump="special">专题</a>'
-            + '<a href="javascript:void(0)" data-jump="articles">文章</a>'
-            + '<a href="javascript:void(0)" data-jump="settings">我的</a>'
+            + '<button type="button" data-jump="special">专题</button>'
+            + '<button type="button" data-jump="articles">文章</button>'
+            + '<button type="button" data-jump="settings">我的</button>'
             + '</div>';
     }
 
