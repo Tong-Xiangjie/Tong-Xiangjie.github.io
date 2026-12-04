@@ -4356,25 +4356,25 @@ html[data-ui-style="glass"] .glass-blur-host::before { opacity: 1; }
    · 内容本身的入场动画仍然是 .content-enter（这里不重复管）。
    ============================================================ */
 body.mode-switching .sidebar {
-    animation: chromeSidebarIn var(--dur-2) var(--ease-out);
+    animation: chromeSidebarIn 240ms var(--ease-out);
 }
 body.mode-switching .top-search-container {
-    animation: chromeTopIn 160ms var(--ease-out);
+    animation: chromeTopIn 220ms var(--ease-out);
 }
 body.mode-switching .bottom-tabbar {
-    /* 只用透明度：tab 栏在主页有 transform 升降过渡，碰 transform 会互相覆盖 */
-    animation: chromeBarIn 160ms var(--ease-out);
+    animation: chromeBarIn 220ms var(--ease-out);
 }
 @keyframes chromeSidebarIn {
-    from { opacity: 0.55; transform: translateX(-4px); }
+    from { opacity: 0.25; transform: translateX(-12px); }
     to   { opacity: 1; transform: none; }
 }
 @keyframes chromeTopIn {
-    from { opacity: 0.6; transform: translateY(-2px); }
+    from { opacity: 0.3; transform: translateY(-6px); }
     to   { opacity: 1; transform: none; }
 }
 @keyframes chromeBarIn {
-    from { opacity: 0.6; }
+    /* 只做透明度：tab 栏在主页有 transform 升降过渡，这里动 transform 会把"升起"覆盖成一次小跳 */
+    from { opacity: 0.25; }
     to   { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {

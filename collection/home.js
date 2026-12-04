@@ -678,4 +678,13 @@
         leave: leave,
         remember: remember
     };
+
+    // ★ 刷新时如果落地就是主页（空 hash），**首帧前**就把框架藏好，别让 tab 栏先露一下再落下去
+    //   （用户 2026-12："刷新后下方的栏目会闪现一下"）。这里直接挂两个类，不走 380ms 的延时。
+    try {
+        if (!location.hash) {
+            document.body.classList.add('dsh-home-active');
+            document.body.classList.add('tabbar-gone');
+        }
+    } catch (e) { }
 })();
