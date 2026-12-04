@@ -98,11 +98,14 @@
             '.home-plates{display:flex;gap:14px;width:min(680px,92vw);margin:clamp(30px,5vh,52px) auto 0;}',
             '.home-plate{position:relative;flex:1 1 0;aspect-ratio:3/2;overflow:hidden;display:block;text-decoration:none;',
             'background:rgba(255,255,255,.04);}',
+            // ★ 取景再放大一些（用户 2026-12："现在把评级标签都露出来了"）：
+            //   在图版内部把图放大 1.45 倍、原点放在中线偏下，于是上方的评级标签被裁掉，
+            //   画面聚焦到票面/币面本身。overflow:hidden 负责硬裁，不改图片本身。
             '.home-plate img{width:100%;height:100%;object-fit:cover;object-position:50% 58%;display:block;',
-            'filter:blur(2.5px) brightness(.86);transform:scale(1.06);}',
+            'filter:none;transform:scale(1.45);transform-origin:50% 60%;}',
             '.home-plate::after{content:"";position:absolute;inset:0;pointer-events:none;',
-            'background:rgba(0,0,0,.16);transition:background .3s ease;}',
-            '.home-plate:hover::after{background:rgba(0,0,0,.06);}',
+            'background:rgba(18,18,20,.45);transition:background .3s ease;}',
+            '.home-plate:hover::after{background:rgba(18,18,20,.28);}',
             '.home-plate-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;',
             'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:19px;letter-spacing:.22em;color:#fff;',
             'text-shadow:0 1px 12px rgba(0,0,0,.55);transition:letter-spacing .3s ease;}',
