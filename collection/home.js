@@ -458,7 +458,11 @@
                       ['opacity', '0'], ['border-color', 'transparent'],
                       ['transition', 'max-height .22s ease, padding .22s ease, opacity .2s ease, border-color .2s ease']]],
         ['.bottom-tabbar', [['transform', 'translateY(100%)'], ['opacity', '0'], ['pointer-events', 'none'],
-                      ['transition', 'transform .34s cubic-bezier(.22,.61,.36,1), opacity .28s ease']]]
+                      ['transition', 'transform .34s cubic-bezier(.22,.61,.36,1), opacity .28s ease']]],
+        // ★ 侧栏那条"☰"折叠按钮也要一起锁：之前它是靠 body.dsh-home-active 这个类隐藏的，
+        //   类被站点重写抹掉的一瞬间就会露一下（用户 2026-12："可以点击打开关闭的那一列还是闪"）。
+        ['.sidebar-toggle', [['opacity', '0'], ['pointer-events', 'none'], ['visibility', 'hidden'],
+                      ['transition', 'opacity .18s ease']]]
     ];
     function lockSearchBar(on) {
         for (var s = 0; s < CHROME_LOCK.length; s++) {
