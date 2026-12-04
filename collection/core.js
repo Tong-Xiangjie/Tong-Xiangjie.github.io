@@ -929,9 +929,29 @@ function dshChromeAnim() {
         window.__modeSwitchTimer = setTimeout(function () {
             document.body.classList.remove('mode-switching');
         }, 260);
+
+        // ④ 顺手把地址栏补齐：站点只在切 tab 时写 hash，同板块内下钻（列表 → 卡片）
+        //    从来不写 ⇒ 刷新就回概览（用户 2026-12 反复报的"深链没变"）。
+        //    用 replaceState（不产生历史项，保持"后退 = 离开站点"的约定），延后 80ms 避开
+        //    applyRoute 自己的收尾；applyRoute 成功后 hash 已正确时这里什么也不做。
+        if (window.__hashSyncTimer) clearTimeout(window.__hashSyncTimer);
+        window.__hashSyncTimer = setTimeout(dshEnsureHash, 80);
     } catch (e) { }
 }
 window.dshChromeAnim = dshChromeAnim;
+
+// 把当前视图状态补写进地址栏（主页不写；与 buildRoute 一致时不动）
+function dshEnsureHash() {
+    try {
+        if (window.__homeActive) return;
+        if (typeof buildRoute !== 'function') return;
+        var r = String(buildRoute() || '');
+        if (!r) return;
+        if (location.hash === '#' + r) return;
+        history.replaceState({ route: r }, '', '#' + r);
+    } catch (e) { }
+}
+window.dshEnsureHash = dshEnsureHash;
 
 function getRenderContainer() {
     const key = getContainerKey();
