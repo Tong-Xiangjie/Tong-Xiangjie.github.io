@@ -53,6 +53,41 @@ const republic_kpbData = {
             ]
         },*/
         {
+            seriesName: "中华民国二十三年（1934年） 新华版 银毫券",
+            year: "1934",
+            varieties: [
+                {
+                    varietyName: "1934年 1毫",
+                    copies: [
+                        {
+                            copyId: 26835261,
+                            year: 1934,
+                            version: "A9579299",
+                            bank: "广东省银行/The Kuangtung Provincial Bank",
+                            print: "新华雕刻公司/HHEC",
+                            signature1: "行长：沈载和",
+                            signature2: "副行长：霍宝材",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "",
+                            condition: "ACG 64E",
+                            price: "188.8元",
+                            purchaseDate: "2026年12月4日",
+                            krause: "S2431a",
+                            remark: "这张原价是233元，收藏了有一段时间。购买日当天15点22分乱刷闲鱼突然发现当天14点39分推送的“收藏宝贝降价提醒”，起初还担心是有其他买家砍价售出导致的降价，结果点进去一看是卖家主动降了44.2元！原本还犹犹豫豫（因为还有一张PMG 64E的售260元），这下我不犹豫了，毕竟犹豫就会败北——直接拿下！（另外，这张是不是还能算是2579这几个数字组成的我的生日号？）",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_kpb/26835261-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_kpb/26835261-2.jpg",
+                            imgExtra: {
+                                sideLight: ["https://tong-xiangjie.github.io/notecollection/image/republic_kpb/26835261-3.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_kpb/26835261-4.jpg"],
+                                transmit:  ["https://tong-xiangjie.github.io/notecollection/image/republic_kpb/26835261-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_kpb/26835261-6.jpg"],
+                                uv:        ["https://tong-xiangjie.github.io/notecollection/image/republic_kpb/26835261-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_kpb/26835261-8.jpg"]
+                            },
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             seriesName: "中华民国三十八年（1949年） 中华书局版 大洋票",
             year: "1949",
             varieties: [
