@@ -543,6 +543,9 @@
         var fix = function () {
             try {
                 if (!active) return;
+                // ★ 节点被插入/替换时也立刻上锁：MutationObserver 回调是**微任务**，在绘制前跑完，
+                //   所以站点重建搜索栏/侧栏的那一刻就已经是隐藏态，不存在"先露一帧"。
+                lockSearchBar(true);
                 if (!document.documentElement.classList.contains('dsh-home')) document.documentElement.classList.add('dsh-home');
                 if (!document.body.classList.contains('dsh-home-active')) document.body.classList.add('dsh-home-active');
                 if (!document.body.classList.contains('tabbar-gone')) document.body.classList.add('tabbar-gone');
@@ -552,6 +555,9 @@
         try {
             classGuard.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
             classGuard.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            // ★ 关键：盯住节点增删。站点重渲染框架时（innerHTML 替换）节点是"新"的，
+            //   行内锁随旧节点一起消失 ⇒ 新节点会带着默认样式露一帧。这里在微任务里补上。
+            classGuard.observe(document.body, { childList: true, subtree: true });
         } catch (e) { }
     }
     function stopClassGuard() { if (classGuard) { try { classGuard.disconnect(); } catch (e) { } classGuard = null; } }
