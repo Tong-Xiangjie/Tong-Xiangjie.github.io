@@ -162,26 +162,25 @@
     }
 
     // ---------- 数据：copyId → 藏品（含分类名 / 品种名） ----------
-    // 分类名取"该 dataKey 在分类树里所属的**顶层**板块名"（例：民国纸币），与侧栏一致。
+    // 分类路径：dataKey → [父专题, 子专题, …]（与侧栏层级一致）
+    //   图注只要"父专题 + 子专题"，不要数据节点名（那是"民国中央银行"这种内部叫法）。
     function catLabels() {
         var map = {};
-        var walk = function (nodes, top) {
+        var walk = function (nodes, path) {
             if (!nodes) return;
             for (var i = 0; i < nodes.length; i++) {
                 var n = nodes[i];
-                var t = top || n.name || '';
+                var p = path.concat(n.name ? [n.name] : []);
                 if (n.dataFile) {
                     var base = String(n.dataFile).split('/').pop().replace(/\.js$/i, '');
-                    if (!map[base]) map[base] = t;
+                    if (!map[base]) map[base] = p;
                 }
-                // ★ 分类树里 dataKey 与文件名不是一个口径（例：dataKey 'commemorativeData' ↔ 文件 commemorative.js），
-                //   而 DATA_MAP 是按 dataKey 索引的 ⇒ 两种键都登记一份，查的时候才不会落空。
-                if (n.dataKey && !map[n.dataKey]) map[n.dataKey] = t;
-                if (n.children) walk(n.children, t);
+                if (n.dataKey && !map[n.dataKey]) map[n.dataKey] = p;
+                if (n.children) walk(n.children, p);
             }
         };
-        try { if (typeof categoryTree !== 'undefined' && categoryTree) walk(categoryTree, ''); } catch (e) { }
-        try { if (typeof coinCategoryTree !== 'undefined' && coinCategoryTree) walk(coinCategoryTree, ''); } catch (e) { }
+        try { if (typeof categoryTree !== 'undefined' && categoryTree) walk(categoryTree, []); } catch (e) { }
+        try { if (typeof coinCategoryTree !== 'undefined' && coinCategoryTree) walk(coinCategoryTree, []); } catch (e) { }
         return map;
     }
 
@@ -195,7 +194,6 @@
             for (var key in map) {
                 var data = map[key];
                 if (!data || !data.series) continue;
-                var cat = labels[key] || '';
                 for (var i = 0; i < data.series.length; i++) {
                     var series = data.series[i];
                     var groups = series.varieties
@@ -208,11 +206,8 @@
                             var idk = String(copy.copyId);
                             if (!idx[idk]) {
                                 idx[idk] = {
-                                    copy: copy, cat: cat, type: type, dataKey: key,
-                                    // ★ 数据节点自己的名字（如 票证 → 国库券）：图注里必须带上，
-                                    //   否则"票证 1991年 100元 桂林山水"会丢掉"国库券"这一层
-                                    //   （gkq.js 的 seriesName 只有一个年份，接不住这个信息）。
-                                    dataName: String(data.name || ''),
+                                    copy: copy, type: type, dataKey: key,
+                                    catPath: labels[key] || [],
                                     seriesName: series.seriesName || '',
                                     varietyName: groups[g].varietyName || ''
                                 };
@@ -231,14 +226,23 @@
         if (!it) return '';
         var cp = it.copy || {};
         var parts = [];
-        // ★ 用户 2026-12 口径：**不去重、不剥年份，纯拼接**。
-        //   "民国纸币 1921年 震义银行 中华民国十年（1921年） 美钞版 兑换券 1元 知春亭" 这种重复是允许的，
-        //   统一按 分类 → 年份 → 数据节点名 → 机构 → 系列名 → 品种 拼即可。
-        if (it.cat) parts.push(it.cat);
+        // ★ 结构（用户 2026-12 定的）：
+        //   父专题 → 年份 → 子专题（有才写）→ 具体名称（系列名 + 品种名，原文照拼、不去重）
+        //   例：民国纸币 1936年 中央银行 中华民国二十五年（1936年） 华德路版 法币券 1936年 100元 曲阜孔庙大成殿
+        //   不再混入"数据节点名"和"机构"两个来源 —— 它们会产出"民国中央银行 中央银行"这种冗余。
+        var path = it.catPath || [];
+        if (path[0]) parts.push(path[0]);
         var y = parseInt(String(cp.year || '').replace(/[^0-9]/g, ''), 10);
         if (y > 1000) parts.push(y + '年');
-        if (it.dataName) parts.push(it.dataName);
-        if (cp.bank) parts.push(String(cp.bank));
+        // 子专题：若分类树那一层本身就是"年份"（例：纪念钞 → 1999年），年份已经单独写过，跳过
+        function pushTopic(name) {
+            var s = String(name || '').trim();
+            if (!s) return;
+            if (/^\d{3,4}\s*年?$/.test(s)) return;
+            parts.push(s);
+        }
+        if (path[1]) pushTopic(path[1]);
+        for (var pi = 2; pi < path.length; pi++) pushTopic(path[pi]);
         if (it.seriesName) parts.push(String(it.seriesName));
         if (it.varietyName) parts.push(String(it.varietyName));
         return parts.filter(Boolean).join(' ');
