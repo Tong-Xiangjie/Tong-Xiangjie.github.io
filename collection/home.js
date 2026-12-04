@@ -54,15 +54,14 @@
             '.home-nav:hover{opacity:1;}',
             '.home-prev{left:4px;}',
             '.home-next{right:4px;}',
-            // ★ 进度条（用户 2026-12）：**短**一条，像初始化加载那样，位置在图片下面、图注上面。
-            //   之前做成整幅宽的长线，又长又抢戏。
-            '.home-prog{width:96px;height:2px;margin:20px auto 0;background:var(--border,rgba(255,255,255,.14));',
-            'border-radius:1px;overflow:hidden;}',
-            '.home-prog i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);',
-            'background:var(--text-secondary,#9aa0a6);}',
-            '.home-prog.is-run i{animation:homeProg ' + DWELL + 'ms linear forwards;}',
-            '.home-wrap.is-hover .home-prog.is-run i,.home-wrap.is-paused .home-prog.is-run i{animation-play-state:paused;}',
-            '@keyframes homeProg{from{transform:scaleX(0)}to{transform:scaleX(1)}}',
+            // ★ 进度条：完全照搬初始化加载那条（220×6px、圆角 3px、主题色），
+            //   只是把"由 JS 推宽度"换成"按停留时长匀速填满"，这样悬停/看图时能整体冻结。
+            '.home-prog{width:220px;height:6px;border-radius:3px;background:rgba(0,0,0,.08);overflow:hidden;',
+            'margin:22px auto 0;}',
+            '.home-prog .data-loading-fill{height:100%;width:0;border-radius:3px;background:var(--theme);transition:none;}',
+            '.home-prog.is-run .data-loading-fill{animation:homeProg ' + DWELL + 'ms linear forwards;}',
+            '.home-wrap.is-hover .home-prog.is-run .data-loading-fill,.home-wrap.is-paused .home-prog.is-run .data-loading-fill{animation-play-state:paused;}',
+            '@keyframes homeProg{from{width:0}to{width:100%}}',
             /* 图注：一行 */
             // 图注：一行、不换行（用户 2026-12："这行字最好不换行"）——给它和轮播一样宽的居中行，
             // 这样长一点的条目也不会在中间断开。
@@ -303,7 +302,10 @@
             + '<div class="home-stage">' + slots
             + '<button class="home-nav home-prev" type="button" aria-label="上一张">‹</button>'
             + '<button class="home-nav home-next" type="button" aria-label="下一张">›</button>'
-            + '<div class="home-prog"><i></i></div>'
+            + '</div>'
+            // ★ 进度条：**照搬初始化加载那一条**（复用它自己的两个类 data-loading-bar / data-loading-fill），
+            //   位置在图片下方、图注上方。上一版误放进了 .home-stage 里，被 overflow:hidden 裁掉还压到了图上。
+            + '<div class="data-loading-bar home-prog"><div class="data-loading-fill"></div></div>'
             + '<div class="home-cap"></div>'
             + '</div>';
 
