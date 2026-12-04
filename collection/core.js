@@ -909,19 +909,17 @@ function dshChromeAnim() {
         //   框架先露一下再被收起 = 闪（用户 2026-12）。解锁只放在 home.js 的 exit() 与 hashchange 里。
         // ① 侧边栏：借用它自己的「收起 → 展开」过渡（和"我的 → 纸币/硬币"那一下同一套）
         var sb = document.querySelector('.sidebar');
-        if (sb && !sb.classList.contains('collapsed')) {
-            sb.classList.add('collapsed');       // 先瞬间落到收起态（宽度 0 / 全透明）
-            void sb.offsetWidth;                 // 强制重排，让过渡有起点
-            sb.classList.remove('collapsed');    // 再展开 ⇒ 走 .sidebar 自己的 .22s 过渡
-        }
-
-        // ② 底部 tab 栏：上面那条的**反过程**（先落下去，再升回来）
         var bar = document.querySelector('.bottom-tabbar');
-        if (bar) {
-            bar.classList.add('chrome-hidden');
-            void bar.offsetWidth;
-            bar.classList.remove('chrome-hidden');
-        }
+        var sbTouched = false, barTouched = false;
+        if (sb && !sb.classList.contains('collapsed')) { sb.classList.add('collapsed'); sbTouched = true; }
+        if (bar) { bar.classList.add('chrome-hidden'); barTouched = true; }
+
+        // ★ 只强制**一次**重排：之前侧栏和 tab 栏各 void 一次 offsetWidth，
+        //   等于同一帧连做两次同步布局，切板块那一下就会顿（用户 2026-12："主页到其他板块有点卡"）。
+        if (sbTouched || barTouched) void document.body.offsetWidth;
+
+        if (sbTouched) sb.classList.remove('collapsed');      // 展开 ⇒ 走 .sidebar 自己的过渡
+        if (barTouched) bar.classList.remove('chrome-hidden'); // 升起 ⇒ 走 tab 栏的过渡
 
         // ③ 顶部搜索条：没有折叠态，给一条轻微下落淡入
         document.body.classList.remove('mode-switching');

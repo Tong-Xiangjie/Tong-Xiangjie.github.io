@@ -475,7 +475,7 @@
     //   纸币 → 主页 → 纸币 就漏过一次，导致侧栏/搜索条/tab 栏被永久锁死。
     //   现在每 200ms 校准一次，锁多了解锁、该锁没锁补上，任何路径都不会永久错。
     var reconcileTimer = 0, lastLocked = null;
-    function startReconcile() {
+    function startReconcile() {
         lastLocked = null;                 // 强制第一次执行
         reconcileTimer = setInterval(reconcileChrome, 400);
         reconcileChrome();
@@ -519,7 +519,7 @@
     //   侧栏、搜索条、tab 栏就在刷新后"过一会儿闪出来"（用户 2026-12 复现）。
     //   这里用 MutationObserver 在 class 被改的同一批里立刻补回，肉眼看不到中间帧。
     var classGuard = null;
-    function startClassGuard() {
+    function startClassGuard() {
         stopReconcile();
         // ★ 解锁延后到下一帧：exit() 是在切换视图**之前**被调用的，立刻解锁会让框架先动、
         //   内容后换（用户 2026-12："先切换内容然后才有动画"）。放到 rAF 里，与新内容首帧同帧开始。
@@ -642,8 +642,12 @@
         var el = container();
         if (!el) return false;
         ensureStyle();
-        el.innerHTML = '';
-        el.appendChild(render());
+        // ★ 回到主页不要重建 DOM：每次 innerHTML 重置会让 12 张图重新解码/布局，那正是"回来时卡一下"
+        //   的主因（用户 2026-12）。已有内容就只重排 + 重新计时。
+        if (!el.querySelector('.home-wrap')) {
+            el.innerHTML = '';
+            el.appendChild(render());
+        }
         active = true;
         window.__homeActive = true;
         document.body.classList.add('dsh-home-active');
@@ -756,7 +760,7 @@
         restartProg();            // 进入主页时从头开始走第一轮
         lastSwitchAt = Date.now();   // 第一轮的计时起点，避免预算算出负数
         startTimer();
-        startWatch();             // 看门狗：盯弹窗可见性，自动停/续
+        startWatch();             // 看门狗：盯弹窗可见性，自动停/续
         lockSearchBar(true);      // 搜索条用行内 !important 锁死，重写类也动不到
         requestAnimationFrame(barLoop);   // 进度条：每帧按时钟画
         return true;
