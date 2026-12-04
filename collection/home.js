@@ -118,6 +118,10 @@
                             if (!idx[idk]) {
                                 idx[idk] = {
                                     copy: copy, cat: cat, type: type, dataKey: key,
+                                    // ★ 数据节点自己的名字（如 票证 → 国库券）：图注里必须带上，
+                                    //   否则"票证 1991年 100元 桂林山水"会丢掉"国库券"这一层
+                                    //   （gkq.js 的 seriesName 只有一个年份，接不住这个信息）。
+                                    dataName: String(data.name || ''),
                                     seriesName: series.seriesName || '',
                                     varietyName: groups[g].varietyName || ''
                                 };
@@ -136,7 +140,11 @@
         if (!it) return '';
         var cp = it.copy || {};
         var parts = [];
-        if (it.cat) parts.push(it.cat);
+        // 分类段：顶层板块 + 数据节点名（去重，避免"纪念钞 纪念钞"）
+        var cats = [];
+        if (it.cat) cats.push(it.cat);
+        if (it.dataName && cats.indexOf(it.dataName) < 0) cats.push(it.dataName);
+        for (var ci = 0; ci < cats.length; ci++) parts.push(cats[ci]);
         var y = parseInt(String(cp.year || '').replace(/[^0-9]/g, ''), 10);
         // ★ 口径统一（用户 2026-12）：**总是**在分类后写「N年」，同时把系列名开头重复的年份去掉。
         //   不能"有的补、有的不补"，否则同一行里一会儿有年份一会儿没有，看起来不统一。
