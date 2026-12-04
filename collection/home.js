@@ -747,29 +747,18 @@
         [].slice.call(el.querySelectorAll('[data-plate]')).forEach(function (a) {
             a.addEventListener('click', function () {
                 var mode = a.getAttribute('data-plate');
-                // ★ 先把地址栏定到目标板块，再退出主页：实测"先 exit 再 applyRoute"会被站点
-                //   随后的 syncRoute 用**陈旧路由**（#settings）写回去，视图就停在设置页
-                //   （用户 2026-12 的 console：hash=#settings / mode=notes / 可见容器 view-settings_container）。
-                try { if (location.hash !== '#' + mode) location.hash = mode; } catch (e) { }
-                // ★ 校验兜底提到分支**之前**：有记忆时走 leave() 会提前 return，
-                //   原来兜底写在后面，那条分支根本得不到保护（用户复现的正是这条）。
-                setTimeout(function () {
-                    try {
-                        var target = document.getElementById('view-' + mode + '_container');
-                        var visible = !!target && getComputedStyle(target).display !== 'none';
-                        if (visible) return;
-                        try { if (typeof currentMode === 'string') currentMode = 'settings'; } catch (e) { }
-                        var tab = document.querySelector('.tab-item[data-target="' + mode + '"]');
-                        if (tab) tab.click();
-                    } catch (e) { }
-                }, 600);
-                if (leave(mode)) return;          // 有记忆：leave 内部已经 applyRoute（会写 hash）
-                // ★ 可靠路径：applyRoute 落地后**校验**一次；400ms 还没切过去就点那枚 tab 兜底。
-                //   主页 → 纸币 → 我的 → 主页 → 纸币 这条路上，applyRoute 有时会被"正在应用路由"
-                //   或旧 tab 状态吞掉，页面就停在"我的"（用户 2026-12 连报三次）。
-                if (typeof applyRoute === 'function') {
+                // ★ 不再自己拼路由：先退出主页，然后**完全照着用户手动点底部 tab 的路径**走一遍。
+                //   实测"手动点 tab"永远是正确的（用户 2026-12："再点一次底部纸币才真正进入"），
+                //   所以图版直接复用那条已验证的路，就不会先错再自愈。
+                exit();
+                try { if (typeof currentMode === 'string') currentMode = 'settings'; } catch (e) { }
+                var tabEl = document.querySelector('.tab-item[data-target="' + mode + '"]');
+                if (tabEl) {
+                    tabEl.click();
+                } else if (typeof applyRoute === 'function') {
                     try { applyRoute('#' + mode).catch(function () { }); } catch (e) { }
                 }
+                syncLater();
                                 syncLater();
             });
         });
