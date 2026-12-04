@@ -531,6 +531,20 @@
         if (location.hash && active) { try { exit(); } catch (e) { } }
     });
 
+    // ★ 切到别的标签页/窗口 = 暂停；回来重新给满一个停留周期。
+    //   不这么做的话：后台期间节拍照走（还被浏览器节流），切回来会"跳一格 + 进度条瞬间满格"。
+    //   用户在看的是一屏封面，看不到的时候不该消耗它。
+    document.addEventListener('visibilitychange', function () {
+        if (!active) return;
+        if (document.hidden) {
+            stopTimer();
+        } else {
+            lastSwitchAt = Date.now();
+            restartProg();
+            startTimer();
+        }
+    });
+
     // ★ 站点在启动收尾时会**整体重写 className**（站里注释："不能用 <html> 上的 class，
     //   站点会整体重写 className"）。于是我们挂的 dsh-home / dsh-home-active 会被抹掉，
     //   侧栏、搜索条、tab 栏就在刷新后"过一会儿闪出来"（用户 2026-12 复现）。
