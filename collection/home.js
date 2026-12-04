@@ -314,7 +314,7 @@
                 lastSwitchAt = now;
                 elapsed = 0;
             }
-            var budget = Math.max(800, DWELL - elapsed);
+            var budget = Math.max(2500, DWELL - elapsed);   // 下限 2.5s：绝不允许"飞速满格"
             fill.style.animationDuration = budget + 'ms';
             fill.style.width = '';
             void fill.offsetWidth;
@@ -427,6 +427,28 @@
         }, DWELL);
     }
     function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = 0; } }
+
+    // ★ 看门狗：直接盯 #imageModal 的可见性来决定"停/续"。
+    //   为什么不能只靠包装 closeModal：第二次关图可能走 Esc / 点遮罩等其它路径，
+    //   定时器就一直停着、进度条沿用旧预算 ⇒ 表现为"飞速满格然后卡住"（用户 2026-12 复现两次）。
+    var watchTimer = 0;
+    function startWatch() {
+        stopWatch();
+        watchTimer = setInterval(function () {
+            if (!active) return;
+            var m = document.getElementById('imageModal');
+            var open = !!m && getComputedStyle(m).display !== 'none';
+            var w = document.querySelector('.home-wrap');
+            if (open) {
+                if (state.timer) stopTimer();
+                if (w) w.classList.add('is-paused');
+            } else {
+                if (w) w.classList.remove('is-paused');
+                if (!state.timer) { lastSwitchAt = Date.now(); restartProg(); startTimer(); }
+            }
+        }, 400);
+    }
+    function stopWatch() { if (watchTimer) { clearInterval(watchTimer); watchTimer = 0; } }
 
     // ---------- 渲染 ----------
     function esc(s) {
@@ -635,6 +657,7 @@
         restartProg();            // 进入主页时从头开始走第一轮
         lastSwitchAt = Date.now();   // 第一轮的计时起点，避免预算算出负数
         startTimer();
+        startWatch();             // 看门狗：盯弹窗可见性，自动停/续
         return true;
     }
 
@@ -646,6 +669,7 @@
         document.body.classList.remove('tabbar-gone');
         document.body.classList.remove('dsh-home-active');
         stopTimer();
+        stopWatch();
     }
 
     function leave(target) {
