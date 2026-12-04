@@ -319,8 +319,8 @@
         var p = document.querySelector('.home-prog');
         var fill = p ? p.querySelector('.data-loading-fill') : null;
         if (fill) {
-            var m = document.getElementById('imageModal');
-            var modalOpen = !!m && getComputedStyle(m).display !== 'none';
+            // ★ 用看门狗缓存的可见性，不要每帧 getComputedStyle（强制样式计算 = 卡顿）
+            var modalOpen = !!state.modalOpen;
             if (!modalOpen && state.timer) {
                 var el = Date.now() - barResetAt;
                 var w;
@@ -437,6 +437,7 @@
             if (!active) return;
             var m = document.getElementById('imageModal');
             var open = !!m && getComputedStyle(m).display !== 'none';
+            state.modalOpen = open;   // 缓存给每帧的进度条用，避免每帧强制样式计算
             var w = document.querySelector('.home-wrap');
             if (open) {
                 if (state.timer) stopTimer();
@@ -484,14 +485,19 @@
     //   教训（用户 2026-12 提了三次）：命令式的"进主页加锁、离开主页解锁"必然漏路径 ——
     //   纸币 → 主页 → 纸币 就漏过一次，导致侧栏/搜索条/tab 栏被永久锁死。
     //   现在每 200ms 校准一次，锁多了解锁、该锁没锁补上，任何路径都不会永久错。
-    var reconcileTimer = 0;
+    var reconcileTimer = 0, lastLocked = null;
     function startReconcile() {
         stopReconcile();
-        reconcileTimer = setInterval(reconcileChrome, 200);
+        lastLocked = null;                 // 强制第一次执行
+        reconcileTimer = setInterval(reconcileChrome, 400);
         reconcileChrome();
     }
     function stopReconcile() { if (reconcileTimer) { clearInterval(reconcileTimer); reconcileTimer = 0; } }
     function reconcileChrome() {
+        // ★ 只在状态**真的翻转**时动手：每 200ms 重复 setProperty/removeProperty 会不断触发样式重算，
+        //   整个页面（尤其轮播的 transform 过渡）就卡了（用户 2026-12："动画极其卡顿"）。
+        if (lastLocked === active) return;
+        lastLocked = active;
         try {
             if (active) {
                 lockSearchBar(true);
