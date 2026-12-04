@@ -68,8 +68,10 @@
             '.home-prog.is-run .data-loading-fill{animation:homeProg ' + (DWELL + SHRINK) + 'ms linear forwards;}',
             '.home-wrap.is-paused .home-prog.is-run .data-loading-fill{animation-play-state:paused;}',
             // 填满点按 DWELL/(DWELL+SHRINK) 换算成百分比，最后一段就是"丝滑缩回"
-            '@keyframes homeProg{0%{width:0}'
-            + Math.round(DWELL / (DWELL + SHRINK) * 10000) / 100 + '%{width:100%}'
+            // ★ 缩回那一段单独给**缓出**（keyframe 上的 animation-timing-function 只作用于它到下一帧的区间），
+            //   否则线性缩回看起来是"啪"地退回去，不丝滑。
+            '@keyframes homeProg{0%{width:0;animation-timing-function:linear}'
+            + Math.round(DWELL / (DWELL + SHRINK) * 10000) / 100 + '%{width:100%;animation-timing-function:cubic-bezier(.33,0,.2,1)}'
             + '100%{width:0}}',
             /* 图注：一行 */
             // 图注：一行、不换行（用户 2026-12："这行字最好不换行"）——给它和轮播一样宽的居中行，
@@ -279,10 +281,12 @@
 
     function startTimer() {
         stopTimer();
+        // ★ 一次完整的周期 = 填满(DWELL) + 缩回(SHRINK)：到点才切图。
+        //   上一版按 DWELL 切图，正好在"该缩回"的那一刻把进度条重置了 ⇒ 缩回永远播不出来。
         state.timer = setInterval(function () {
             if (document.hidden) return;   // 切到别的标签页时停（页面不可见，转了也没人看）
             step(state.dir);          // 方向由最近一次手动切换决定
-        }, DWELL);
+        }, DWELL + SHRINK);
     }
     function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = 0; } }
 
