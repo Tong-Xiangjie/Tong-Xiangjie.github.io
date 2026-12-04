@@ -457,6 +457,30 @@
     }
     function stopWatch() { if (watchTimer) { clearInterval(watchTimer); watchTimer = 0; } }
 
+    // ★ 站点在启动收尾时会**整体重写 className**（站里注释："不能用 <html> 上的 class，
+    //   站点会整体重写 className"）。于是我们挂的 dsh-home / dsh-home-active 会被抹掉，
+    //   侧栏、搜索条、tab 栏就在刷新后"过一会儿闪出来"（用户 2026-12 复现）。
+    //   这里用 MutationObserver 在 class 被改的同一批里立刻补回，肉眼看不到中间帧。
+    var classGuard = null;
+    function startClassGuard() {
+        stopClassGuard();
+        if (typeof MutationObserver !== 'function') return;
+        var fix = function () {
+            try {
+                if (!active) return;
+                if (!document.documentElement.classList.contains('dsh-home')) document.documentElement.classList.add('dsh-home');
+                if (!document.body.classList.contains('dsh-home-active')) document.body.classList.add('dsh-home-active');
+                if (!document.body.classList.contains('tabbar-gone')) document.body.classList.add('tabbar-gone');
+            } catch (e) { }
+        };
+        classGuard = new MutationObserver(fix);
+        try {
+            classGuard.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+            classGuard.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        } catch (e) { }
+    }
+    function stopClassGuard() { if (classGuard) { try { classGuard.disconnect(); } catch (e) { } classGuard = null; } }
+
     // ---------- 渲染 ----------
     function esc(s) {
         return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -667,6 +691,7 @@
         lastSwitchAt = Date.now();   // 第一轮的计时起点，避免预算算出负数
         startTimer();
         startWatch();             // 看门狗：盯弹窗可见性，自动停/续
+        startClassGuard();        // class 被站点重写时立刻补回，防止框架闪出来
         return true;
     }
 
@@ -682,6 +707,7 @@
         document.body.classList.remove('dsh-home-active');
         stopTimer();
         stopWatch();
+        stopClassGuard();
         try { document.documentElement.classList.remove('dsh-home'); } catch (e) { }
     }
 
