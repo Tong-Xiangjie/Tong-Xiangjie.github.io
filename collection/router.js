@@ -758,7 +758,14 @@ function applySpecialSubView(route) {
 //   历史上 replace=false 表示 pushState（"跳转"语义），那个语义已被废弃。
 function syncRoute(replace) {
     if (applyingRoute) return;     // 正在应用路由，不要回写
+    // ★★ 主页（空 hash）期间不许回写：否则任何一次 syncRoute 都会把 #notes 写回地址栏，
+    //   "主页 = 没有 hash" 这个约定立刻失效（主页会自己 replaceState 清空 hash）。
+    if (window.__homeActive) return;
     const route = buildRoute();
+    // ★ 记住"上次位置"（主页回来时用）：只记真实的板块路由，主页期间不记。
+    if (route && typeof window.dshHome === 'object' && window.dshHome && typeof window.dshHome.remember === 'function') {
+        try { window.dshHome.remember(route); } catch (e) { }
+    }
     // ★★ 判重必须比**地址栏里的真实内容**，不能比缓存的 lastRoute（用户报告："深链总是空的"）。
     //   lastRoute 只记"上一次由这里写进去的那串"，一旦地址栏被别的途径改过就和真实 URL 脱节：
     //   粘贴/分享链接打开、前进后退、用户手改 hash、applyRoute 里的 location.hash 赋值、
@@ -792,6 +799,8 @@ function initRouter() {
     // 用户手动改地址栏里的 hash（含点击页内锚点）
     window.addEventListener('hashchange', function () {
         if (applyingRoute) return;
+        // ★ 用户把 hash 清空 = 回主页
+        if (!location.hash) { if (window.dshHome && !window.dshHome.isActive) window.dshHome.enter(); return; }
         const parsed = parseRoute(location.hash);
         if (!parsed) return;             // 不是本站路由格式（页面锚点等）→ 忽略
         if (buildRoute() === location.hash.replace(/^#/, '')) return;  // 已经就是这个状态
@@ -800,13 +809,18 @@ function initRouter() {
 
     // ★ 首次进入：把初始状态写进地址栏，这样从"无 hash"打开也能得到可分享的 URL。
     //   有 hash 时由 main.js 在数据就绪后调用 applyInitialRoute()。
-    if (!location.hash) syncRoute();
+    //   ★ 例外：空 hash 现在表示**主页**（home.js 负责渲染），这里不要抢先写 #notes。
+    if (!location.hash && !window.dshHome) syncRoute();
 }
 
 // 数据加载完成、界面渲染好之后调用；把 URL 里的深链接状态应用上去。
 function applyInitialRoute() {
     const hash = location.hash;
-    if (!hash) { syncRoute(); return; }
+    if (!hash) {
+        // ★ 空 hash = 主页（home.js）。渲染失败才退回原来的"写 #notes"。
+        if (window.dshHome && window.dshHome.enter()) return;
+        syncRoute(); return;
+    }
     const parsed = parseRoute(hash);
     if (!parsed) return;                 // 认不出来就别动，保持默认首页
     lastRoute = null;                    // 强制本次同步一定写一次

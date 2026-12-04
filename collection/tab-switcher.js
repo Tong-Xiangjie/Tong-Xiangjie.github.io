@@ -131,9 +131,23 @@ function onTabClickInner(target) {
     // MODE.SETTINGS 那一支只能靠 isSettingsMode 判断：currentMode 永远不等于
     // 'settings'（全文件没有这个赋值，进设置页只翻 isSettingsMode、currentMode
     // 保持原样），拿 currentMode 去比会漏判，点「我的」就会重播动画。
-    const clickingCurrentTab = (isSettingsMode && target === MODE.SETTINGS)
-        || (!isSettingsMode && currentMode === target);
-    if (clickingCurrentTab) return;
+    // ★★ 主页（home.js，空 hash）相关的两个钩子（用户 2026-12 口径）：
+    //   · 正在主页时点任何一个 tab = 离开主页；若该板块有"上次位置"就回到那里（leave 返回 true），
+    //     没有记忆则继续往下走原本的入场逻辑（进概览）。
+    let justLeftHome = false;
+    if (window.dshHome && window.dshHome.isActive) {
+        if (window.dshHome.leave(target)) return;   // 有"上次位置"→ 已经切过去了
+        // ★ 没有记忆（比如从没进过该板块）：主页已经退出，这一下要当作**一次全新的点击**，
+        //   不能落进下面的"点的是当前 tab"分支 —— 否则会立刻被送回主页（自锁）。
+        justLeftHome = true;
+    }
+    const clickingCurrentTab = !justLeftHome && ((isSettingsMode && target === MODE.SETTINGS)
+        || (!isSettingsMode && currentMode === target));
+    if (clickingCurrentTab) {
+        // ★ 点**当前所在**的 tab 第二下 = 回主页（不新增一个"主页 tab"，用"再点一次取消选中"表达）。
+        if (window.dshHome && window.dshHome.enter()) return;
+        return;
+    }
 
     saveFullState();
 
