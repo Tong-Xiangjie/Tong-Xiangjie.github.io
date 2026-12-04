@@ -557,6 +557,8 @@
         active = true;
         window.__homeActive = true;
         document.body.classList.add('dsh-home-active');
+        // ★ 同步给 <html> 打 dsh-home：index.html 的内联样式靠它做"首帧即收起"
+        try { document.documentElement.classList.add('dsh-home'); } catch (e) { }
         // ★ 等"落下去"的动画播完（0.34s）再把 tab 栏的 display 收掉，避免它在原位占高度挡住内容
         if (window.__homeTabbarTimer) clearTimeout(window.__homeTabbarTimer);
         window.__homeTabbarTimer = setTimeout(function () {
@@ -680,6 +682,7 @@
         document.body.classList.remove('dsh-home-active');
         stopTimer();
         stopWatch();
+        try { document.documentElement.classList.remove('dsh-home'); } catch (e) { }
     }
 
     function leave(target) {

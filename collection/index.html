@@ -367,6 +367,10 @@
     // ★ 首帧就要隐好：光靠 JS 会在“外壳已解析、定时器还没跑到”的那一帧闪一下（实测 104 帧里有 1 帧）。
     //   用 data- 属性 + !important 样式表：属性不会被 className 重写抹掉，而这张表插在本文件内联 <style> 之后，能压住它。
     document.documentElement.setAttribute('data-booting', '');
+    // ★ 落地主页（空 hash）时，在**首帧之前**就在 <html> 上打标记：
+    //   下面那条内联样式据此把侧栏/搜索条直接摆成收起态。只靠 home.js 来不及 ——
+    //   它在 body 末尾，浏览器可能已经画过一帧，于是搜索栏会闪一下（用户 2026-12 复现）。
+    if (!location.hash) document.documentElement.classList.add('dsh-home');
     (function () {
         var st = document.createElement('style');
         st.id = 'boot-hide-style';
@@ -375,6 +379,10 @@
         //   这里改成站点自己“切换板块”用的那几个属性（参见 layout.css 的 .top-search-container/.hidden 与 .sidebar-hidden），
         //   就能直接复用站点的过渡：搜索栏高度展开、侧边栏淡入。
         st.textContent = 'html[data-booting] .top-search-container { max-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; opacity: 0 !important; border-color: transparent !important; }' +
+                          // ★ 落地主页：首帧就把侧栏 / 搜索条摆成收起态（与 .collapsed / .hidden 声明一致），
+                          //   避免"先露出来再收起"的闪烁。这块样式不随 data-booting 一起被移除。
+                          'html.dsh-home .sidebar { width: 0 !important; min-width: 0 !important; padding: 0 !important; opacity: 0 !important; border-right-color: transparent !important; }' +
+                          'html.dsh-home .top-search-container { max-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; opacity: 0 !important; border-color: transparent !important; }' +
                           'html[data-booting] .sidebar, html[data-booting] .sidebar-toggle { opacity: 0 !important; pointer-events: none !important; }' +
                           // Whole bottom bar is hidden while loading (the user's call): then the active-tab
                           // colour question disappears entirely, and it slides up when the data is ready.
