@@ -905,13 +905,30 @@ function switchViewContainer(key) {
 //   往往复用同一个容器，只走 applyRoute，所以 router.js 里也要调一次（用户 2026-12 报"点进卡片没动画"）。
 function dshChromeAnim() {
     try {
+        // ① 侧边栏：借用它自己的「收起 → 展开」过渡（和"我的 → 纸币/硬币"那一下同一套）
+        var sb = document.querySelector('.sidebar');
+        if (sb && !sb.classList.contains('collapsed')) {
+            sb.classList.add('collapsed');       // 先瞬间落到收起态（宽度 0 / 全透明）
+            void sb.offsetWidth;                 // 强制重排，让过渡有起点
+            sb.classList.remove('collapsed');    // 再展开 ⇒ 走 .sidebar 自己的 .22s 过渡
+        }
+
+        // ② 底部 tab 栏：上面那条的**反过程**（先落下去，再升回来）
+        var bar = document.querySelector('.bottom-tabbar');
+        if (bar) {
+            bar.classList.add('chrome-hidden');
+            void bar.offsetWidth;
+            bar.classList.remove('chrome-hidden');
+        }
+
+        // ③ 顶部搜索条：没有折叠态，给一条轻微下落淡入
         document.body.classList.remove('mode-switching');
-        void document.body.offsetWidth;      // 强制重排，动画才能重新播
+        void document.body.offsetWidth;
         document.body.classList.add('mode-switching');
         if (window.__modeSwitchTimer) clearTimeout(window.__modeSwitchTimer);
         window.__modeSwitchTimer = setTimeout(function () {
             document.body.classList.remove('mode-switching');
-        }, 240);
+        }, 260);
     } catch (e) { }
 }
 window.dshChromeAnim = dshChromeAnim;
