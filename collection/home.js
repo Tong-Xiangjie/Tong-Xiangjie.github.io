@@ -535,7 +535,12 @@
             window.closeModal = function () {
                 var r = orig.apply(this, arguments);
                 if (active) {
-                    if (wrapEl) wrapEl.classList.remove('is-paused');
+                    // ★ 这里必须**重新查** .home-wrap：这个包装只在首次进主页时装一次，
+                    //   闭包里的 wrapEl 指向的是第一次那份 DOM；重进主页后 DOM 已换，
+                    //   在旧节点上摘 is-paused 等于没摘 ⇒ 进度条永远停在暂停态
+                    //   （用户 2026-12 报的"两次点开大图后进度条失效"）。
+                    var w = document.querySelector('.home-wrap');
+                    if (w) w.classList.remove('is-paused');
                     restartProg();
                     startTimer();
                 }
