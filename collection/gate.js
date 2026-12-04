@@ -379,6 +379,10 @@
         //    留着会把 catId 读成 "rmb3&share=…"。
         if (fromHash.hit || fromSearch.hit || hashShare.hit) {
             var cleanHash = fromHash.hit ? fromHash.hash : location.hash;
+            // ★ 摘掉 k 之后可能只剩一个光秃秃的 '#'：它对 location.hash 来说是 truthy，
+            //   于是 router 的 `if (!location.hash) → 主页` 不成立，直接落到默认板块「纸币」
+            //   （用户 2026-12：打开 #k=… 会莫名跳进纸币）。这里把它归零成"没有 hash"。
+            if (!cleanHash || cleanHash === '#' || cleanHash === '#/') cleanHash = '';
             if (hashShare.hit) {
                 cleanHash = (typeof shareStripHash === 'function') ? shareStripHash(cleanHash).hash : cleanHash;
             }
