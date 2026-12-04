@@ -292,6 +292,12 @@
         active = true;
         window.__homeActive = true;
         document.body.classList.add('dsh-home-active');
+        // ★ 主页上**不允许任何 tab 处于选中态**（用户 2026-12："不要默认高亮选中纸币 —— 做一个主页出来
+        //   就是避开这个的"）。启动流程里会先按默认模式给纸币加上 .active，这里统一摘掉。
+        try {
+            var tabs = document.querySelectorAll('.tab-item.active');
+            for (var ti = 0; ti < tabs.length; ti++) tabs[ti].classList.remove('active');
+        } catch (e) { }
         switchViewContainer(HOME_KEY);
         try { history.replaceState({ route: '' }, '', location.pathname + location.search); } catch (e) { }
 
