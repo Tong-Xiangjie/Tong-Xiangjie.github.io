@@ -748,14 +748,19 @@
             a.addEventListener('click', function () {
                 var mode = a.getAttribute('data-plate');
                 if (leave(mode)) return;          // 有记忆：leave 内部已经 applyRoute（会写 hash）
-                // ★ 可靠路径：直接 applyRoute('#notes' / '#coins')。
-                //   之前退到 onTabClick(mode)，在"当前模式是设置（我的）"时它并不切换视图，
-                //   于是 主页 → 纸币 → 我的 → 主页 → 纸币 会停在"我的"（用户 2026-12）。
+                // ★ 可靠路径：applyRoute 落地后**校验**一次；400ms 还没切过去就点那枚 tab 兜底。
+                //   主页 → 纸币 → 我的 → 主页 → 纸币 这条路上，applyRoute 有时会被"正在应用路由"
+                //   或旧 tab 状态吞掉，页面就停在"我的"（用户 2026-12 连报三次）。
                 if (typeof applyRoute === 'function') {
-                    applyRoute('#' + mode).catch(function () { });
-                } else if (typeof onTabClick === 'function') {
-                    onTabClick(mode);
+                    try { applyRoute('#' + mode).catch(function () { }); } catch (e) { }
                 }
+                setTimeout(function () {
+                    try {
+                        if (typeof currentMode !== 'undefined' && currentMode === mode) return;
+                        var tab = document.querySelector('.tab-item[data-target="' + mode + '"]');
+                        if (tab && typeof window.onTabClick === 'function') tab.click();
+                    } catch (e) { }
+                }, 400);
                 syncLater();
             });
         });
