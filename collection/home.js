@@ -571,10 +571,19 @@
         if (prev) prev.addEventListener('click', function (e) { e.stopPropagation(); state.dir = -1; step(-1); startTimer(); });
         if (next) next.addEventListener('click', function (e) { e.stopPropagation(); state.dir = 1; step(1); startTimer(); });
         // ★ 图版（纸币 / 硬币）：有"上次位置"就回那里，没有就进概览；次入口直接切 tab
+        //   ★ 末尾那次 syncRoute 是保险：onTabClick 的入参形态（元素 vs 字符串）每个入口不完全一致，
+        //     万一没把路由写进地址栏，刷新就会回到主页（用户 2026-12 报的现象）。
+        function syncLater() {
+            setTimeout(function () {
+                if (typeof syncRoute === 'function') syncRoute();
+            }, 60);
+        }
         [].slice.call(el.querySelectorAll('[data-plate]')).forEach(function (a) {
             a.addEventListener('click', function () {
                 var mode = a.getAttribute('data-plate');
-                if (!leave(mode) && typeof onTabClick === 'function') onTabClick(mode);
+                if (leave(mode)) return;          // 有记忆：leave 内部已经 applyRoute（会写 hash）
+                if (typeof onTabClick === 'function') onTabClick(mode);
+                syncLater();
             });
         });
         [].slice.call(el.querySelectorAll('[data-jump]')).forEach(function (a) {
@@ -582,6 +591,7 @@
                 var t = a.getAttribute('data-jump');
                 exit();
                 if (typeof onTabClick === 'function') onTabClick(t);
+                syncLater();
             });
         });
 
