@@ -55,14 +55,7 @@
             '.home-cap{margin:22px 0 0;text-align:center;font-family:var(--serif,Georgia,"Songti SC",serif);',
             'font-size:13.5px;line-height:1.85;letter-spacing:.02em;color:var(--text,#f4f4f7);',
             'font-variant-numeric:tabular-nums;min-height:26px;}',
-            /* 底部唯一入口 */
-            '.home-foot{margin:clamp(34px,6vh,60px) 0 0;font-size:12px;letter-spacing:.08em;}',
-            '.home-enter{color:var(--text,#f4f4f7);text-decoration:none;',
-            'border-bottom:1px solid var(--border,rgba(255,255,255,.28));padding-bottom:2px;',
-            'transition:border-color .2s ease;}',
-            '.home-enter:hover{border-color:var(--text,#f4f4f7);}',
-            '.home-enter span{opacity:.35;margin-left:6px;display:inline-block;transition:opacity .2s ease,transform .2s ease;}',
-            '.home-enter:hover span{opacity:1;transform:translateX(2px);}',
+            // ★ 底部那个「进入档案」按用户要求删掉了（回板块只靠底部 tab 栏），相关样式一并移除
             // ★ 主页不显示任何"站点框架"（用户 2026-12："侧边栏和上面的那个东西都不应该有"）：
             //   顶部搜索条（含搜索框与提示行）、侧边栏、侧栏折叠按钮一律隐藏，主页就是一整幅封面。
             //   回板块靠底部的 tab 栏（点两下回主页 / 点一下进上次位置）。
@@ -169,14 +162,10 @@
             if (hit) picked.push(hit);            // 取不到的 id 静默跳过
         }
         if (!picked.length) return [];
-        // ★ 不够五张就循环补齐（用户口径："循环重复吧"）—— 补出来的是**独立节点**，
-        //   所以每张图仍然只是"挪位置"，不会出现同一槽位换图的形变。
-        var ring = [];
-        var guard = 0;
-        while (ring.length < 5 && guard++ < 50) {
-            for (var k = 0; k < picked.length && ring.length < 5; k++) ring.push(picked[k]);
-            if (picked.length === 0) break;
-        }
+        // ★ 全部入选的都要参与轮播（用户给了几张就转几张）。
+        //   只有**不足五张**时才循环补齐 —— 上一版把条件写成"凑够 5 就停"，10 张被砍成了 5 张。
+        var ring = picked.slice();
+        while (ring.length < 5) ring = ring.concat(picked);
         return ring;
     }
 
@@ -271,7 +260,6 @@
             + '<button class="home-nav home-next" type="button" aria-label="下一张">›</button>'
             + '</div>'
             + '<div class="home-cap"></div>'
-            + '<div class="home-foot"><a class="home-enter" href="javascript:void(0)" data-home-enter="1">进入档案<span>→</span></a></div>'
             + '</div>';
 
         var host = document.createElement('div');
@@ -324,7 +312,7 @@
         var prev = el.querySelector('.home-prev'), next = el.querySelector('.home-next');
         if (prev) prev.addEventListener('click', function (e) { e.stopPropagation(); state.dir = -1; step(-1); startTimer(); });
         if (next) next.addEventListener('click', function (e) { e.stopPropagation(); state.dir = 1; step(1); startTimer(); });
-        var btn = el.querySelector('[data-home-enter]');
+        var btn = null;   // 「进入档案」已按用户要求去掉：回板块只靠底部 tab 栏
         if (btn) btn.addEventListener('click', function () { leave('notes'); });
 
         layout();                 // 先按窗口高度定一次尺寸
