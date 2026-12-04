@@ -99,8 +99,9 @@
             // ★ 主页不显示任何"站点框架"（用户 2026-12："侧边栏和上面的那个东西都不应该有"）：
             //   顶部搜索条（含搜索框与提示行）、侧边栏、侧栏折叠按钮一律隐藏，主页就是一整幅封面。
             //   回板块靠底部的 tab 栏（点两下回主页 / 点一下进上次位置）。
-            'body.dsh-home-active .top-search-container{display:none;}',
-            'body.dsh-home-active .sidebar{display:none;}',
+            // ★ 主页期间侧栏与搜索条**不改用 display:none**，而是复用它们自己的"收起/隐藏"态
+            //   （.sidebar.collapsed / .top-search-container.hidden），这样进主页是"收起来"、
+            //   离主页是"展开"，和 纸币/硬币 → 我的 那一下同一套观感（用户 2026-12）。
             'body.dsh-home-active .sidebar-toggle{display:none;}',
             '@media (max-width:760px){.home-wrap{padding:34px 20px 52px;}.home-prev{left:-2px;}.home-next{right:-2px;}}',
             // ★ 上排两块**横版图版**（3:2），下排三个小方块（专题 / 文章 / 我的）—— 按用户 2026-12 的草图。
@@ -550,6 +551,15 @@
         active = true;
         window.__homeActive = true;
         document.body.classList.add('dsh-home-active');
+        // ★ 侧栏 / 搜索条改成"收起来"（不是瞬间消失）：记住原状态，离开主页时还原
+        try {
+            var sbEl = document.querySelector('.sidebar');
+            var tsEl = document.querySelector('.top-search-container');
+            state.sbWasCollapsed = !!(sbEl && sbEl.classList.contains('collapsed'));
+            state.tsWasHidden = !!(tsEl && tsEl.classList.contains('hidden'));
+            if (sbEl) sbEl.classList.add('collapsed');
+            if (tsEl) tsEl.classList.add('hidden');
+        } catch (e) { }
         // ★ 等"落下去"的动画播完（0.34s）再把 tab 栏的 display 收掉，避免它在原位占高度挡住内容
         if (window.__homeTabbarTimer) clearTimeout(window.__homeTabbarTimer);
         window.__homeTabbarTimer = setTimeout(function () {
@@ -664,9 +674,19 @@
     function exit() {
         active = false;
         window.__homeActive = false;
-        // ★ 先摘 tabbar-gone（恢复 display），再摘 dsh-home-active，这样"升起来"的过渡才有得播
+        // ★ 还原侧栏 / 搜索条：进主页时是把它们"收起"的，这里展开（原本就收起的就别动）
+        try {
+            var sbEl = document.querySelector('.sidebar');
+            var tsEl = document.querySelector('.top-search-container');
+            if (sbEl && !state.sbWasCollapsed) sbEl.classList.remove('collapsed');
+            if (tsEl && !state.tsWasHidden) tsEl.classList.remove('hidden');
+        } catch (e) { }
         if (window.__homeTabbarTimer) { clearTimeout(window.__homeTabbarTimer); window.__homeTabbarTimer = 0; }
+        // ★ 先把 display 恢复出来，并强制一次重排，再摘 dsh-home-active ——
+        //   否则同一帧内 display 与 transform 一起变，浏览器看不到中间态，tab 栏就成了"突变"
         document.body.classList.remove('tabbar-gone');
+        var barEl = document.querySelector('.bottom-tabbar');
+        if (barEl) void barEl.offsetHeight;
         document.body.classList.remove('dsh-home-active');
         stopTimer();
         stopWatch();
