@@ -198,9 +198,9 @@
         var stage = document.querySelector('.home-stage');
         if (!stage) return;
         var H = stage.clientHeight || 240;
-        // ★ 画框比例：固定 1.75（接近常见纸币 2:1 与硬币 1:1 的折中）。宽度按 H 算定值，
-        //   于是五格的尺寸与间距**不随当前展示的那张图变化** —— 换图时画面不重排。
-        var FRAME = 1.75;
+        // ★ 画框比例：固定 1.31（原 1.75 的 0.75 倍，用户 2026-12："改成现在的 0.75 倍"）。
+        //   宽度按 H 算定值，于是五格的尺寸与间距**不随当前展示的那张图变化** —— 换图时画面不重排。
+        var FRAME = 1.31;
         var slots = [].slice.call(document.querySelectorAll('.home-slot'));
         for (var i = 0; i < slots.length; i++) {
             var k0 = offsetOf(i);
