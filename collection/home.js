@@ -60,7 +60,12 @@
             '.home-enter:hover{border-color:var(--text,#f4f4f7);}',
             '.home-enter span{opacity:.35;margin-left:6px;display:inline-block;transition:opacity .2s ease,transform .2s ease;}',
             '.home-enter:hover span{opacity:1;transform:translateX(2px);}',
+            // ★ 主页不显示任何"站点框架"（用户 2026-12："侧边栏和上面的那个东西都不应该有"）：
+            //   顶部搜索条（含搜索框与提示行）、侧边栏、侧栏折叠按钮一律隐藏，主页就是一整幅封面。
+            //   回板块靠底部的 tab 栏（点两下回主页 / 点一下进上次位置）。
+            'body.dsh-home-active .top-search-container{display:none;}',
             'body.dsh-home-active .sidebar{display:none;}',
+            'body.dsh-home-active .sidebar-toggle{display:none;}',
             '@media (max-width:760px){.home-wrap{padding:34px 20px 52px;}.home-prev{left:-2px;}.home-next{right:-2px;}}',
             '@media (prefers-reduced-motion: reduce){.home-slot{transition:none;}}'
         ].join('');
