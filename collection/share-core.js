@@ -185,7 +185,10 @@ function shareScopeMatch(scope, hash, allowSel) {
         return String(s || '').replace(/^#/, '').split('&')[0].replace(/^\/+/, '').replace(/\/+$/, '');
     };
     var h = clean(hash), p = clean(scope);
-    if (!p) return false;
+    // ★ 空范围 = **只放行主页**（空 hash）。用户 2026-12："分享主页就只能看主页"。
+    //   注意别写成 return false —— 那样连主页都会被判越界（收件人一打开就是"暂无访问权限"）；
+    //   也别当成"不限范围"，那等于把整站都放出去。
+    if (!p) return h === '';
     var inPrefix = (h === p) || (h.slice(0, p.length + 1) === p + '/');
     // ★★ 范围的**祖先路由**（板块概览 notes、父分组 notes/rmb）也要放行。
     //   用户要求：「可以看概览页，但只显示部分数据」；还明确说「概览不展示 = 直接不显示，

@@ -180,6 +180,8 @@ function shareSelectedCount() {
 function shareScopeLabel() {
     var scope = shareCurrentScope();
     var n = shareSelectedCount();
+    // 空范围 = **仅主页**（主页分享走这一支）：窗口里要写清楚，不能留空白。
+    if (!scope) return '仅主页' + (n ? '，另含选定的几件藏品' : '');
     if (!n) return scope;
     return scope + '中选定的几件藏品';
 }
@@ -193,6 +195,9 @@ function shareCurrentHash() {
     return String(location.hash || '').replace(/^#/, '');
 }
 function shareCurrentScope() {
+    // ★ 主页（空 hash）＝ 整站分享：范围为**空**（用户 2026-12："可见范围没改过来"）。
+    //   之前这里走 buildRoute()，而它按 currentMode 算，进主页并不会改 currentMode ⇒ 仍旧吐 notes。
+    if (window.__homeActive) return '';
     try {
         if (typeof parseRoute === 'function' && typeof buildRoute === 'function') {
             return shareScopeOf(parseRoute('#' + buildRoute()));
