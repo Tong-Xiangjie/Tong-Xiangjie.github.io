@@ -105,6 +105,10 @@
             'body.dsh-home-active .sidebar{width:0;min-width:0;padding:0;opacity:0;border-right-color:transparent;}',
             'body.dsh-home-active .top-search-container{max-height:0;padding-top:0;padding-bottom:0;opacity:0;border-color:transparent;}',
             'body.dsh-home-active .sidebar-toggle{display:none;}',
+            // ★ 刷新落地主页时，侧栏/搜索条"收起"这件事要**瞬间到位**，不能走过渡：
+            //   启动时它们的状态本来就在变（data-booting 那套 opacity 收尾），两者叠在一起
+            //   就会看到侧栏先闪出来再收（用户 2026-12 实测）。.dsh-boot 只存在 500ms。
+            'html.dsh-boot .sidebar,html.dsh-boot .top-search-container{transition:none !important;}',
             '@media (max-width:760px){.home-wrap{padding:34px 20px 52px;}.home-prev{left:-2px;}.home-next{right:-2px;}}',
             // ★ 上排两块**横版图版**（3:2），下排三个小方块（专题 / 文章 / 我的）—— 按用户 2026-12 的草图。
             //   图做**虚化**（blur 2.5px + 轻微提暗），这样压在上面的字才立得住；
@@ -715,6 +719,9 @@
         if (!location.hash) {
             document.body.classList.add('dsh-home-active');
             document.body.classList.add('tabbar-gone');
+            // 首屏这几百毫秒内禁止过渡：让"收起"一步到位，避免启动收尾与收起动画叠加出闪烁
+            document.documentElement.classList.add('dsh-boot');
+            setTimeout(function () { document.documentElement.classList.remove('dsh-boot'); }, 500);
         }
     } catch (e) { }
 })();
