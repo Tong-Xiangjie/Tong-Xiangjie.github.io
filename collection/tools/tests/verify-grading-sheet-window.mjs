@@ -294,6 +294,40 @@ ok(scrolledProbe.ok && scrolledProbe.scrolled && scrolledProbe.h0 === scrolledPr
     `⑧ 滚动后表头**高度与内边距一点没变**（${scrolledProbe.h0}px→${scrolledProbe.h1}px、padding ${scrolledProbe.p0}→${scrolledProbe.p1}）`);
 ok(scrolledProbe.covers,
     `⑧ 滚动后表头仍贴住滚动口顶部（表头顶 ${scrolledProbe.thTop} ≤ 容器顶 ${scrolledProbe.bodyTop}），上面不漏字`);
+
+// ★★ 表头与表体**共用同一条竖线**（用户 2026-11："看看能不能表头和下面的表格共享一条竖线"）。
+//   判据：滚动状态下，逐列比较"表头列"与"表体同一列"的 left/right —— 偏差必须 ≤ 0.5px，
+//   并且列宽是 colgroup 固定的整数（table-layout: fixed）。
+const alignProbe = await J(`var m = document.querySelector('.sheet-modal');
+  var b = m && m.querySelector('.sheet-body');
+  var tbl = m && m.querySelector('.sheet-table');
+  if (!b || !tbl) return { ok:false };
+  b.scrollTop = 200;
+  await new Promise(r => setTimeout(r, 350));
+  var ths = tbl.querySelectorAll('thead th');
+  var rows = tbl.querySelectorAll('tbody tr');
+  var maxDiff = 0, checked = 0, widths = [];
+  for (var i = 0; i < ths.length; i++) {
+    var a = ths[i].getBoundingClientRect();
+    if (!a.width) continue;
+    widths.push(Math.round(a.width));
+    for (var r = 0; r < Math.min(3, rows.length); r++) {
+      var cell = rows[r].children[i];
+      if (!cell) continue;
+      var c = cell.getBoundingClientRect();
+      maxDiff = Math.max(maxDiff, Math.abs(c.left - a.left), Math.abs(c.right - a.right));
+      checked++;
+    }
+  }
+  return { ok:true, checked: checked, maxDiff: Math.round(maxDiff * 10) / 10,
+    layout: getComputedStyle(tbl).tableLayout, thsCount: ths.length,
+    cols: tbl.querySelectorAll('colgroup col').length, widths: widths.slice(0, 6),
+    colWidths: [].map.call(tbl.querySelectorAll('colgroup col'), c => c.style.width) };`);
+ok(alignProbe.ok && alignProbe.checked > 0 && alignProbe.maxDiff <= 0.5,
+    `⑧ 表头与表体竖线重合（比了 ${alignProbe.checked} 个格子，最大偏差 ${alignProbe.maxDiff}px）`);
+ok(alignProbe.layout === 'fixed' && alignProbe.cols === alignProbe.thsCount
+    && alignProbe.colWidths.length > 0 && alignProbe.colWidths.every(w => /^\d+px$/.test(w)),
+    `⑧ 列宽由 colgroup 固定为整数（table-layout=${alignProbe.layout}、${alignProbe.cols}/${alignProbe.thsCount} 列都有 col，前几列 ${JSON.stringify(alignProbe.colWidths.slice(0, 6))}）`);
 ok(sumProbe.soldTitle === '该藏品已售出，未入库',
     `⑨b 已售出行提示语 = "该藏品已售出，未入库"（实际 ${JSON.stringify(sumProbe.soldTitle)}）`);
 ok(sumProbe.soldCount >= 1 && sumProbe.soldCount < sumProbe.dataRows && sumProbe.soldDeco === 'line-through',

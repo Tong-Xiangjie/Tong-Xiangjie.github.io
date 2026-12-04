@@ -74,7 +74,7 @@
             //   每行首格补左边、末格补右边、表头补上边、末行补下边 ⇒ 表头自己也带完整外框，
             //   滚到哪儿都对得齐。
             '.sheet-table{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%;border:0;}',
-            '.sheet-table th,.sheet-table td{border:0;border-right:1px solid var(--border,rgba(255,255,255,.14));',
+            '.sheet-table th,.sheet-table td{border:0;box-sizing:border-box;border-right:1px solid var(--border,rgba(255,255,255,.14));',
             'border-bottom:1px solid var(--border,rgba(255,255,255,.14));padding:4px 7px;vertical-align:middle;text-align:center;}',
             '.sheet-table th:first-child,.sheet-table td:first-child{border-left:1px solid var(--border,rgba(255,255,255,.14));}',
             '.sheet-table thead th{position:sticky;top:0;z-index:2;font-weight:600;text-align:center;padding-top:4px;',
@@ -281,6 +281,38 @@
         }
         return { html: html, rowCount: keep.filter(Boolean).length };
     }
+    // ★★ 把列宽**固定成整数像素**，让表头和表体共用同一套列宽 —— 竖线于是是同一条。
+    //   为什么必须这么做：sticky 表头是**独立绘制**的一层，列宽只要带小数（auto 布局按内容算出来的
+    //   往往是 73.4px 这种），它的边框就会和滚动中的表体差半个像素，看起来就是"竖线没对齐"
+    //   （用户 2026-11 反复看到的现象）。取整之后每一列的 left/right 都是同一个整数，天然对齐。
+    //   做法：先按内容量出表头各列宽度 → 取整 → 差值补到最后一列（总宽 = 表格宽，避免 fixed
+    //   布局把余量再摊成小数）→ 写成 colgroup 再切 table-layout: fixed。
+    function fixColumnWidths(table) {
+        try {
+            if (!table) return;
+            var ths = table.querySelectorAll('thead th');
+            if (!ths.length) return;
+            var widths = [], total = 0;
+            for (var i = 0; i < ths.length; i++) {
+                var w = Math.round(ths[i].getBoundingClientRect().width);
+                if (!(w > 0)) return;                  // 还没布局（隐藏状态）就别做，等下次
+                widths.push(w); total += w;
+            }
+            var avail = Math.round(table.getBoundingClientRect().width);
+            if (avail > total) widths[widths.length - 1] += (avail - total);
+            var cg = document.createElement('colgroup');
+            for (var j = 0; j < widths.length; j++) {
+                var col = document.createElement('col');
+                col.style.width = widths[j] + 'px';
+                cg.appendChild(col);
+            }
+            var old = table.querySelector('colgroup');
+            if (old) old.remove();
+            table.insertBefore(cg, table.firstChild);
+            table.style.tableLayout = 'fixed';
+        } catch (e) { }
+    }
+
     function esc(s) {
         return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -354,6 +386,16 @@
             scroll.innerHTML = r.html;
             scroll.hidden = false;
             msg.hidden = true;
+            // ★ 列宽取整并固定（表头/表体共用同一套整数列宽 ⇒ 竖线是同一条；见 fixColumnWidths）
+            var tbl = m.querySelector('.sheet-table');
+            fixColumnWidths(tbl);
+            // 宽度随窗口变化时重新取整（只在这个小窗开着的时候做事）
+            if (!m.__sheetResizeBound) {
+                m.__sheetResizeBound = true;
+                window.addEventListener('resize', function () {
+                    if (!m.hidden && tbl) { tbl.style.tableLayout = 'auto'; fixColumnWidths(tbl); }
+                });
+            }
             // ★ 每次打开把滚动位置归零（表头不再任何情况下改变尺寸/位置，这里只清残留的滚动位置）。
             var body = m.querySelector('.sheet-body');
             if (body) body.scrollTop = 0;
