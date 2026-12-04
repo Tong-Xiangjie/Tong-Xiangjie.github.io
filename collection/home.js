@@ -420,9 +420,15 @@
         }, 160);
     }
 
+    var lastStepAt = 0;
     function step(dir) {
         var L = state.ring.length;
         if (!L) return;
+        // ★ 防连发：点 ‹ › 与计时器/其它路径在同一瞬间都会调 step，不拦就会一次跳两张
+        //   （用户 2026-12："鼠标翻页一次会跳过一张"）。120ms 内只认第一次。
+        var now = Date.now();
+        if (now - lastStepAt < 120) return;
+        lastStepAt = now;
         state.pos = ((state.pos + dir) % L + L) % L;
         lastSwitchAt = Date.now();   // 供 restartProg 算"本轮还剩多少时间要填"
         layout();
