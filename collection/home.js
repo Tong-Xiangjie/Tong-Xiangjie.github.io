@@ -754,13 +754,18 @@
                 if (typeof applyRoute === 'function') {
                     try { applyRoute('#' + mode).catch(function () { }); } catch (e) { }
                 }
+                // ★ 决定性的一步：500ms 后地址栏如果还不在目标板块下，就**直接改 hash**。
+                //   为什么不能靠 buildRoute() 比对：那种状态下 buildRoute() 自己也返回 settings，
+                //   等于没比（用户 2026-12 实测 hash=#settings / mode=notes）。
+                //   改 hash 会触发 hashchange，路由器随后按真地址重新渲染 —— 自我纠正。
                 setTimeout(function () {
                     try {
-                        if (typeof currentMode !== 'undefined' && currentMode === mode) return;
-                        var tab = document.querySelector('.tab-item[data-target="' + mode + '"]');
-                        if (tab && typeof window.onTabClick === 'function') tab.click();
+                        var pref = '#' + mode;
+                        if (location.hash !== pref && location.hash.indexOf(pref + '/') !== 0) {
+                            location.hash = pref;
+                        }
                     } catch (e) { }
-                }, 400);
+                }, 500);
                 syncLater();
             });
         });
