@@ -34,7 +34,9 @@
             /* 舞台 */
             /* 舞台：比文字栏更宽（整幅出血），否则 ±2 那两张会被裁掉、只剩三张
                —— 用户 2026-12："现在只显示出来3个？是不是裁断了" */
-            '.home-stage{position:relative;height:clamp(220px,32vh,320px);',
+            // ★ 整体宽度再缩到 0.6（用户 2026-12）：因为每格宽度、两侧偏移都是按**舞台高**推出来的，
+            //   只要把舞台高度乘 0.6，整组（图 + 间距 + 外圈）就等比缩小，不用分别改三个系数。
+            '.home-stage{position:relative;height:clamp(132px,19vh,192px);',
             'width:min(1120px,98vw);margin:clamp(34px,6vh,64px) 0 0 50%;transform:translateX(-50%);overflow:hidden;}',
             // ★ 每格是**固定画框**（宽度由 JS 按舞台高度算死）：图在框内居中、等比缩放。
             //   上一版让槽位宽度跟着图片自然宽度走，换一张（票 vs 币、横 vs 竖）整组间距就变，
