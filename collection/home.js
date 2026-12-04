@@ -181,6 +181,7 @@
     // ★ state.dir：当前"自动前进"的方向。点过 ‹ 之后就默认往左走（用户 2026-12），
     //   点 › 再恢复往右；只存在内存里，刷新即复位（用户明确要求"刷新后失效"）。
     var state = { ring: [], pos: 0, timer: 0, hovering: false, dir: 1 };
+    var lastSwitchAt = 0;      // 上一次切图的时刻（用来算进度条"本轮还剩多少时间"）
 
     function buildRing(idx) {
         var ids = (window.FEATURED_COPY_IDS || []).slice();
@@ -224,28 +225,36 @@
         if (!p) return;
         var fill = p.querySelector('.data-loading-fill');
         if (!fill) return;
-        // ★ 必须先量、再撤类：撤掉 is-run 的瞬间，fill 会立刻回到 CSS 里的 width:0，
-        //   那时再量只能得到 0，于是走"已经在 0"的分支 ⇒ 缩回永远不会发生（实测踩到）。
+        // ★ 必须先量、再撤类：撤掉 is-run 的瞬间 fill 会立刻回到 CSS 里的 width:0。
         var w = fill.getBoundingClientRect().width;
         p.classList.remove('is-run');
-        if (!(w > 0)) {                       // 已经在 0：直接重播，别多等 260ms
-            fill.style.animation = ''; fill.style.transition = ''; fill.style.width = '';
-            void p.offsetWidth;
+        try { if (fill.__shrink) { fill.__shrink.cancel(); fill.__shrink = null; } } catch (e) { }
+
+        // 开始填满。★ 时长按"本轮还剩多少"算：缩回本身要 SHRINK，加上 onfinish → 加类这段链路的延迟，
+        //   固定用 DWELL 会让条子差一点点不满（实测：约 0.95 处就切图）。这里用剩余预算补平，
+        //   保证**切图那一刻条子正好走满**。
+        var startFill = function () {
+            var elapsed = lastSwitchAt ? (Date.now() - lastSwitchAt) : 0;
+            var budget = Math.max(400, DWELL - elapsed);
+            fill.style.animationDuration = budget + 'ms';
+            fill.style.width = '';
+            void fill.offsetWidth;
             p.classList.add('is-run');
+        };
+
+        if (w > 0 && typeof fill.animate === 'function') {
+            fill.style.width = '0px';
+            var a = fill.animate([{ width: w + 'px' }, { width: '0px' }],
+                { duration: SHRINK, easing: 'cubic-bezier(.33,0,.2,1)' });
+            fill.__shrink = a;
+            a.onfinish = function () {
+                try { a.cancel(); } catch (e) { }
+                fill.__shrink = null;
+                startFill();
+            };
             return;
         }
-        fill.style.animation = 'none';
-        fill.style.transition = 'none';
-        fill.style.width = w + 'px';
-        void fill.offsetWidth;                // 先落住当前宽度
-        fill.style.transition = 'width ' + SHRINK + 'ms cubic-bezier(.33,0,.2,1)';
-        fill.style.width = '0px';
-        setTimeout(function () {
-            fill.style.transition = '';
-            fill.style.animation = '';
-            fill.style.width = '';
-            if (document.querySelector('.home-prog') === p) { void p.offsetWidth; p.classList.add('is-run'); }
-        }, SHRINK);
+        startFill();
     }
 
     function layout() {
@@ -300,6 +309,7 @@
         var L = state.ring.length;
         if (!L) return;
         state.pos = ((state.pos + dir) % L + L) % L;
+        lastSwitchAt = Date.now();   // 供 restartProg 算"本轮还剩多少时间要填"
         layout();
         // ★ 换图与缩回在**同一帧**开始（用户 2026-12："缩回要尽量与切图动画同步"）
         restartProg();
@@ -307,12 +317,11 @@
 
     function startTimer() {
         stopTimer();
-        // ★ 一个完整周期 = 缩回(SHRINK) + 填满(DWELL)：缩回播完进度条才开始重新填满，
-        //   所以计时器必须把它们都算上。否则每轮都慢 320ms，条子走到 ~93% 就被切图（用户 2026-12 的反馈）。
+        // ★ 周期就按 DWELL：缩回(320ms) 与填满(剩余预算) 加起来正好 = DWELL ⇒ 切图那一刻条子刚好走满。
         state.timer = setInterval(function () {
             if (document.hidden) return;   // 切到别的标签页时停（页面不可见，转了也没人看）
             step(state.dir);          // 方向由最近一次手动切换决定
-        }, DWELL + SHRINK);
+        }, DWELL);
     }
     function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = 0; } }
 
