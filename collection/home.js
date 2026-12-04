@@ -747,6 +747,10 @@
         [].slice.call(el.querySelectorAll('[data-plate]')).forEach(function (a) {
             a.addEventListener('click', function () {
                 var mode = a.getAttribute('data-plate');
+                // ★ 先把地址栏定到目标板块，再退出主页：实测"先 exit 再 applyRoute"会被站点
+                //   随后的 syncRoute 用**陈旧路由**（#settings）写回去，视图就停在设置页
+                //   （用户 2026-12 的 console：hash=#settings / mode=notes / 可见容器 view-settings_container）。
+                try { if (location.hash !== '#' + mode) location.hash = mode; } catch (e) { }
                 if (leave(mode)) return;          // 有记忆：leave 内部已经 applyRoute（会写 hash）
                 // ★ 可靠路径：applyRoute 落地后**校验**一次；400ms 还没切过去就点那枚 tab 兜底。
                 //   主页 → 纸币 → 我的 → 主页 → 纸币 这条路上，applyRoute 有时会被"正在应用路由"
