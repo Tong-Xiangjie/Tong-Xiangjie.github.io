@@ -534,7 +534,9 @@
     function startClassGuard() {
         stopClassGuard();
         stopReconcile();
-        unlockChrome();
+        // ★ 解锁延后到下一帧：exit() 是在切换视图**之前**被调用的，立刻解锁会让框架先动、
+        //   内容后换（用户 2026-12："先切换内容然后才有动画"）。放到 rAF 里，与新内容首帧同帧开始。
+        requestAnimationFrame(unlockChrome);
         if (typeof MutationObserver !== 'function') return;
         var fix = function () {
             try {
