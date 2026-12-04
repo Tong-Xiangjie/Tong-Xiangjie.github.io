@@ -107,16 +107,19 @@
             'background:rgba(18,18,20,.45);transition:background .3s ease;}',
             '.home-plate:hover::after{background:rgba(18,18,20,.28);}',
             '.home-plate-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;',
-            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:19px;letter-spacing:.22em;color:#fff;',
-            'text-shadow:0 1px 12px rgba(0,0,0,.55);transition:letter-spacing .3s ease;}',
+            // ★ 主页是门面，字要大一点（用户 2026-12）：19 → 24px
+            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:24px;letter-spacing:.22em;color:#fff;',
+            'text-shadow:0 1px 14px rgba(0,0,0,.6);transition:letter-spacing .3s ease;}',
             '.home-plate:hover .home-plate-label{letter-spacing:.18em;}',
             // ★ 下排三个小方块
             '.home-quick{display:flex;gap:14px;width:min(680px,92vw);margin:14px auto 0;}',
             '.home-quick a{flex:1 1 0;aspect-ratio:5/2;display:flex;align-items:center;justify-content:center;',
             'text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);',
-            'color:var(--text,#f4f4f7);font-size:13px;letter-spacing:.14em;opacity:.78;',
+            // ★ 与"纸币/硬币"同一套衬线字（用户 2026-12），字号 13 → 16px
+            'font-family:var(--serif,Georgia,"Songti SC",serif);',
+            'color:var(--text,#f4f4f7);font-size:16px;letter-spacing:.18em;opacity:.78;',
             'transition:opacity .2s ease,background .2s ease,letter-spacing .2s ease;}',
-            '.home-quick a:hover{opacity:1;background:rgba(255,255,255,.09);letter-spacing:.12em;}',
+            '.home-quick a:hover{opacity:1;background:rgba(255,255,255,.09);letter-spacing:.14em;}',
             // ★ 底部 tab 栏：主页期间**落下去**（离开主页再升起来），带过渡而不是硬藏
             '.bottom-tabbar{transition:transform .34s cubic-bezier(.22,.61,.36,1),opacity .28s ease;}',
             'body.dsh-home-active .bottom-tabbar{transform:translateY(100%);opacity:0;pointer-events:none;}',
