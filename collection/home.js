@@ -480,6 +480,30 @@
 
     function stopWatch() { if (watchTimer) { clearInterval(watchTimer); watchTimer = 0; } }
 
+    // ★ 状态对齐器：只认 `active` 一个真相。
+    //   教训（用户 2026-12 提了三次）：命令式的"进主页加锁、离开主页解锁"必然漏路径 ——
+    //   纸币 → 主页 → 纸币 就漏过一次，导致侧栏/搜索条/tab 栏被永久锁死。
+    //   现在每 200ms 校准一次，锁多了解锁、该锁没锁补上，任何路径都不会永久错。
+    var reconcileTimer = 0;
+    function startReconcile() {
+        stopReconcile();
+        reconcileTimer = setInterval(reconcileChrome, 200);
+        reconcileChrome();
+    }
+    function stopReconcile() { if (reconcileTimer) { clearInterval(reconcileTimer); reconcileTimer = 0; } }
+    function reconcileChrome() {
+        try {
+            if (active) {
+                lockSearchBar(true);
+                if (!document.documentElement.classList.contains('dsh-home')) {
+                    document.documentElement.classList.add('dsh-home');
+                }
+            } else {
+                unlockChrome();
+            }
+        } catch (e) { }
+    }
+
     // ★ 离开主页（hash 变了且不是主页）时务必解开搜索条的行内锁，否则 border-color:transparent
     //   会一直留着 ⇒ 搜索栏下面的分割线消失（用户 2026-12 报的）。
     // ★ 一次性把"主页态"的副作用全部撤销：行内锁 + 三个类。
@@ -503,6 +527,7 @@
     var classGuard = null;
     function startClassGuard() {
         stopClassGuard();
+        stopReconcile();
         unlockChrome();
         if (typeof MutationObserver !== 'function') return;
         var fix = function () {
@@ -732,6 +757,7 @@
         startTimer();
         startWatch();             // 看门狗：盯弹窗可见性，自动停/续
         startClassGuard();        // class 被站点重写时立刻补回，防止框架闪出来
+        startReconcile();         // 状态对齐器：只认 active 一个真相
         lockSearchBar(true);      // 搜索条用行内 !important 锁死，重写类也动不到
         requestAnimationFrame(barLoop);   // 进度条：每帧按时钟画
         return true;
