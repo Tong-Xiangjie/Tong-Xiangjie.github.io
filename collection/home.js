@@ -77,7 +77,9 @@
             //     在主页的深色底上等于隐形，看不出"还剩多少"。
             '.home-prog{width:132px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;',
             'margin:22px auto 0;}',
-            '.home-prog .data-loading-fill{height:100%;width:0;border-radius:2px;background:var(--theme);transition:none;}',
+            '.home-prog .data-loading-fill{height:100%;width:100%;border-radius:2px;background:var(--theme);',
+            // ★ 用 transform 画进度，不用 width：每帧改 width 会触发布局（用户 2026-12："切到主页卡"）
+            'transform-origin:left center;transform:scaleX(0);transition:none;will-change:transform;}',
             '.home-prog.is-run .data-loading-fill{animation:homeProg ' + DWELL + 'ms linear forwards;}',
             '.home-wrap.is-paused .home-prog.is-run .data-loading-fill{animation-play-state:paused;}',
             // ★ keyframes 只负责"匀速填满"。**缩回不放在这里**：切图与缩回必须在同一帧开始，
@@ -307,11 +309,11 @@
         var p = document.querySelector('.home-prog');
         var fill = p ? p.querySelector('.data-loading-fill') : null;
         // 记下"切换这一刻的宽度"，作为缩回的起点（不是一律从 100% 掉下来）
-        barFrom = fill ? (fill.getBoundingClientRect().width / (p.clientWidth || 1)) * 100 : 0;
+        barFrom = 0;   // transform 版本：换图瞬间一律从 0 起算
         if (!(barFrom >= 0)) barFrom = 0;
         if (barFrom > 100) barFrom = 100;
         barResetAt = Date.now();
-        if (p) p.classList.remove('is-run');   // 停掉旧的 CSS 动画，之后全靠 rAF 画
+        if (fill) fill.style.transform = 'scaleX(0)';
     }
 
     function barLoop() {
@@ -329,7 +331,7 @@
                 } else {
                     w = Math.min(100, 100 * (el - SHRINK) / DWELL); // 重新填满
                 }
-                fill.style.width = w.toFixed(2) + '%';
+                fill.style.transform = 'scaleX(' + (w / 100).toFixed(4) + ')';
             }
         }
         requestAnimationFrame(barLoop);
