@@ -31,7 +31,10 @@
             'letter-spacing:.26em;line-height:1.2;margin:0;color:var(--text,#f4f4f7);}',
             '.home-rule{width:28px;height:1px;background:var(--border,rgba(255,255,255,.25));margin:20px 0 0;}',
             /* 舞台 */
-            '.home-stage{position:relative;height:clamp(220px,32vh,320px);margin:clamp(34px,6vh,64px) 0 0;overflow:hidden;}',
+            /* 舞台：比文字栏更宽（整幅出血），否则 ±2 那两张会被裁掉、只剩三张
+               —— 用户 2026-12："现在只显示出来3个？是不是裁断了" */
+            '.home-stage{position:relative;height:clamp(220px,32vh,320px);',
+            'width:min(1120px,98vw);margin:clamp(34px,6vh,64px) 0 0 50%;transform:translateX(-50%);overflow:hidden;}',
             '.home-slot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);',
             'transform-origin:center center;pointer-events:none;',
             'transition:transform ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),height ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),',
@@ -43,11 +46,11 @@
             'font-size:11px;letter-spacing:.12em;color:var(--text-secondary,#9aa0a6);text-align:center;padding:8px;}',
             /* 左右切换（‹ ›）：只有字，不要底色、不要圆框 */
             '.home-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:9;border:0;background:none;',
-            'padding:10px 6px;cursor:pointer;font-family:var(--serif,Georgia,serif);font-size:26px;line-height:1;',
-            'color:var(--text-secondary,#9aa0a6);opacity:.55;transition:opacity .2s ease,color .2s ease;}',
-            '.home-nav:hover{opacity:1;color:var(--text,#f4f4f7);}',
-            '.home-prev{left:-6px;}',
-            '.home-next{right:-6px;}',
+            'padding:14px 10px;cursor:pointer;font-family:var(--serif,Georgia,serif);font-size:30px;line-height:1;',
+            'color:var(--text,#f4f4f7);opacity:.5;transition:opacity .2s ease,transform .2s ease;}',
+            '.home-nav:hover{opacity:1;}',
+            '.home-prev{left:4px;}',
+            '.home-next{right:4px;}',
             /* 图注：一行 */
             '.home-cap{margin:22px 0 0;text-align:center;font-family:var(--serif,Georgia,"Songti SC",serif);',
             'font-size:13.5px;line-height:1.85;letter-spacing:.02em;color:var(--text,#f4f4f7);',
@@ -142,11 +145,11 @@
         var parts = [];
         if (it.cat) parts.push(it.cat);
         var y = parseInt(String(cp.year || '').replace(/[^0-9]/g, ''), 10);
-        var sn = String(it.seriesName || '');
-        // ★ 系列名自己常常以年份开头（"1999年 庆祝…"），再补一个年份就重复了
-        var snHasYear = /^\s*\d{3,4}\s*年/.test(sn);
-        if (y > 1000 && !snHasYear) parts.push(y + '年');
+        // ★ 口径统一（用户 2026-12）：**总是**在分类后写「N年」，同时把系列名开头重复的年份去掉。
+        //   不能"有的补、有的不补"，否则同一行里一会儿有年份一会儿没有，看起来不统一。
+        if (y > 1000) parts.push(y + '年');
         if (cp.bank) parts.push(String(cp.bank));
+        var sn = String(it.seriesName || '').replace(/^\s*\d{3,4}\s*年\s*/, '');
         if (sn) parts.push(sn);
         var vn = String(it.varietyName || '').replace(/^\s*\d{3,4}\s*年\s*/, '').trim();
         if (vn) parts.push(vn);
@@ -154,7 +157,9 @@
     }
 
     // ---------- 轮播 ----------
-    var state = { ring: [], pos: 0, timer: 0, hovering: false };
+    // ★ state.dir：当前"自动前进"的方向。点过 ‹ 之后就默认往左走（用户 2026-12），
+    //   点 › 再恢复往右；只存在内存里，刷新即复位（用户明确要求"刷新后失效"）。
+    var state = { ring: [], pos: 0, timer: 0, hovering: false, dir: 1 };
 
     function buildRing(idx) {
         var ids = (window.FEATURED_COPY_IDS || []).slice();
@@ -234,7 +239,7 @@
         stopTimer();
         state.timer = setInterval(function () {
             if (state.hovering || document.hidden) return;
-            step(1);
+            step(state.dir);          // 方向由最近一次手动切换决定
         }, DWELL);
     }
     function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = 0; } }
@@ -311,12 +316,14 @@
                 var slot = t.closest ? t.closest('.home-slot') : null;
                 if (!slot || !slot.classList.contains('is-center')) return;
                 var img = slot.getAttribute('data-img');
-                if (img && typeof openModal === 'function') openModal(img, slot.getAttribute('data-img2') || img);
+                // ★ 只给**正面**：封面是陈列，不是查阅。传第二张会让大图弹窗出现翻面箭头，
+                //   既与轮播自己的 ‹ › 语义打架，也破坏"一物一视"的观感（用户 2026-12 的口径）。
+                if (img && typeof openModal === 'function') openModal(img);
             });
         }
         var prev = el.querySelector('.home-prev'), next = el.querySelector('.home-next');
-        if (prev) prev.addEventListener('click', function (e) { e.stopPropagation(); step(-1); startTimer(); });
-        if (next) next.addEventListener('click', function (e) { e.stopPropagation(); step(1); startTimer(); });
+        if (prev) prev.addEventListener('click', function (e) { e.stopPropagation(); state.dir = -1; step(-1); startTimer(); });
+        if (next) next.addEventListener('click', function (e) { e.stopPropagation(); state.dir = 1; step(1); startTimer(); });
         var btn = el.querySelector('[data-home-enter]');
         if (btn) btn.addEventListener('click', function () { leave('notes'); });
 
