@@ -271,15 +271,15 @@
         //   变成了"原地淡出/原地冒出"，看着像没动画（用户 2026-12 的反馈）。
         var LV = [
             { sc: 1.00, dx: 0.00, op: 1, br: 1.00 },
-            // ★ 间隙按用户 2026-12 的要求收紧到原来的 0.8：0.58→0.46、0.98→0.78（越界那几层同步 0.34→0.27）
-            { sc: 0.78, dx: 0.46, op: 0.9, br: 0.82 },
-            { sc: 0.60, dx: 0.78, op: 0.7, br: 0.62 }
+            // ★ 间隙按用户 2026-12 的要求收紧到原来的 **0.75**：0.58→0.435、0.98→0.735（越界同步 0.34→0.255）
+            { sc: 0.78, dx: 0.435, op: 0.9, br: 0.82 },
+            { sc: 0.60, dx: 0.735, op: 0.7, br: 0.62 }
         ];
         function levelOf(abs) {
             if (abs < 3) return LV[abs];
             // 越界的格子：按层继续外移 + 继续缩小（它们已经不可见，只为让"出画/入画"有位移）
             var extra = abs - 2;
-            return { sc: Math.max(0.2, 0.60 - 0.14 * extra), dx: 0.78 + 0.27 * extra, op: 0, br: 0.5 };
+            return { sc: Math.max(0.2, 0.60 - 0.14 * extra), dx: 0.735 + 0.255 * extra, op: 0, br: 0.5 };
         }
         var slots = [].slice.call(document.querySelectorAll('.home-slot'));
         for (var i = 0; i < slots.length; i++) {
