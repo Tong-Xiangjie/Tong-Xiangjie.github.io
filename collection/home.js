@@ -447,24 +447,30 @@
             }
         }, 400);
     }
-    // ★ 搜索条改用**行内 !important** 锁死，不依赖任何 class。
-    //   原因：站点启动收尾会重写 className ⇒ dsh-home 被抹掉的瞬间它恢复可见、把 max-height
-    //   过渡跑起来（"丝滑闪出来"），我的观察器补回类时又是 !important 直接拍死（"猛地消失"）。
-    //   行内 !important 优先级最高，重写类也动不到它，所以这里既不会漏、也不需要动画。
-    var TS_LOCK = [['max-height', '0px'], ['padding-top', '0px'], ['padding-bottom', '0px'],
-                   ['opacity', '0'], ['border-color', 'transparent'],
-                   // ★ 和侧栏的收起同档时长（.22s，--dur-2）：否则搜索条是"瞬间消失"、
-                   //   侧栏还要走 200px→0 的过渡，看起来就是侧栏晚半拍（用户 2026-12）。
-                   ['transition', 'max-height .22s ease, padding .22s ease, opacity .2s ease, border-color .2s ease']];
+    // ★ 三个"框架元素"统一用**行内 !important** 锁死/解锁，和搜索栏一个办法。
+    //   为什么不用 class：站点在启动收尾会整体重写 className，任何基于 class 的隐藏都有被抹掉的一瞬间，
+    //   那就是"闪一下"。行内 !important 优先级最高，重写类动不到它，也就没有中间帧。
+    var CHROME_LOCK = [
+        ['.sidebar', [['width', '0px'], ['min-width', '0px'], ['padding', '0px'],
+                      ['opacity', '0'], ['border-right-color', 'transparent'],
+                      ['transition', 'width .22s ease, min-width .22s ease, opacity .2s ease, border-right-color .2s ease']]],
+        ['.top-search-container', [['max-height', '0px'], ['padding-top', '0px'], ['padding-bottom', '0px'],
+                      ['opacity', '0'], ['border-color', 'transparent'],
+                      ['transition', 'max-height .22s ease, padding .22s ease, opacity .2s ease, border-color .2s ease']]],
+        ['.bottom-tabbar', [['transform', 'translateY(100%)'], ['opacity', '0'], ['pointer-events', 'none'],
+                      ['transition', 'transform .34s cubic-bezier(.22,.61,.36,1), opacity .28s ease']]]
+    ];
     function lockSearchBar(on) {
-        var ts = document.querySelector('.top-search-container');
-        if (!ts) return;
-        for (var i = 0; i < TS_LOCK.length; i++) {
-            var k = TS_LOCK[i][0];
-            try {
-                if (on) ts.style.setProperty(k, TS_LOCK[i][1], 'important');
-                else ts.style.removeProperty(k);
-            } catch (e) { }
+        for (var s = 0; s < CHROME_LOCK.length; s++) {
+            var el = document.querySelector(CHROME_LOCK[s][0]);
+            if (!el) continue;
+            var props = CHROME_LOCK[s][1];
+            for (var i = 0; i < props.length; i++) {
+                try {
+                    if (on) el.style.setProperty(props[i][0], props[i][1], 'important');
+                    else el.style.removeProperty(props[i][0]);
+                } catch (e) { }
+            }
         }
     }
 
