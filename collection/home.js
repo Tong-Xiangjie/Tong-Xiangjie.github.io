@@ -65,14 +65,12 @@
             '.home-prog{width:132px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;',
             'margin:22px auto 0;}',
             '.home-prog .data-loading-fill{height:100%;width:0;border-radius:2px;background:var(--theme);transition:none;}',
-            '.home-prog.is-run .data-loading-fill{animation:homeProg ' + (DWELL + SHRINK) + 'ms linear forwards;}',
+            '.home-prog.is-run .data-loading-fill{animation:homeProg ' + DWELL + 'ms linear forwards;}',
             '.home-wrap.is-paused .home-prog.is-run .data-loading-fill{animation-play-state:paused;}',
-            // 填满点按 DWELL/(DWELL+SHRINK) 换算成百分比，最后一段就是"丝滑缩回"
-            // ★ 缩回那一段单独给**缓出**（keyframe 上的 animation-timing-function 只作用于它到下一帧的区间），
-            //   否则线性缩回看起来是"啪"地退回去，不丝滑。
-            '@keyframes homeProg{0%{width:0;animation-timing-function:linear}'
-            + Math.round(DWELL / (DWELL + SHRINK) * 10000) / 100 + '%{width:100%;animation-timing-function:cubic-bezier(.33,0,.2,1)}'
-            + '100%{width:0}}',
+            // ★ keyframes 只负责"匀速填满"。**缩回不放在这里**：切图与缩回必须在同一帧开始，
+            //   所以缩回交给 JS（restartProg）在切换那一刻从当前宽度做 260ms 缓出 ——
+            //   自动、手动两条路径因此完全一致（用户 2026-12："缩回要尽量与切图动画同步"）。
+            '@keyframes homeProg{from{width:0}to{width:100%}}',
             /* 图注：一行 */
             // 图注：一行、不换行（用户 2026-12："这行字最好不换行"）——给它和轮播一样宽的居中行，
             // 这样长一点的条目也不会在中间断开。
@@ -303,12 +301,11 @@
 
     function startTimer() {
         stopTimer();
-        // ★ 一次完整的周期 = 填满(DWELL) + 缩回(SHRINK)：到点才切图。
-        //   上一版按 DWELL 切图，正好在"该缩回"的那一刻把进度条重置了 ⇒ 缩回永远播不出来。
+        // ★ 每 DWELL 切一次：切图那一帧，restartProg 同时把进度条从 100% 缓出缩回 0 ⇒ 两者同步。
         state.timer = setInterval(function () {
             if (document.hidden) return;   // 切到别的标签页时停（页面不可见，转了也没人看）
             step(state.dir);          // 方向由最近一次手动切换决定
-        }, DWELL + SHRINK);
+        }, DWELL);
     }
     function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = 0; } }
 
