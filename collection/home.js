@@ -738,7 +738,14 @@
             a.addEventListener('click', function () {
                 var mode = a.getAttribute('data-plate');
                 if (leave(mode)) return;          // 有记忆：leave 内部已经 applyRoute（会写 hash）
-                if (typeof onTabClick === 'function') onTabClick(mode);
+                // ★ 可靠路径：直接 applyRoute('#notes' / '#coins')。
+                //   之前退到 onTabClick(mode)，在"当前模式是设置（我的）"时它并不切换视图，
+                //   于是 主页 → 纸币 → 我的 → 主页 → 纸币 会停在"我的"（用户 2026-12）。
+                if (typeof applyRoute === 'function') {
+                    applyRoute('#' + mode).catch(function () { });
+                } else if (typeof onTabClick === 'function') {
+                    onTabClick(mode);
+                }
                 syncLater();
             });
         });
