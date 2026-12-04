@@ -20,7 +20,7 @@
     var HOME_KEY = 'home';
     var LS_PREFIX = 'dsh:last-route:';
     var DWELL = 5000;
-    var SHRINK = 260;          // 进度条填满后"丝滑缩回 0"的时长
+    var SHRINK = 320;          // 进度条填满后"丝滑缩回 0"的时长
     var MOVE = 620;
 
     // ---------- 样式 ----------
@@ -291,7 +291,9 @@
             var cur = state.ring[state.pos];
             cap.textContent = captionOf(cur);
         }
-        restartProg();          // 每次切换都把进度条从头开始
+        // ★ 注意：**不要**在这里 restartProg() —— layout() 在进入主页和窗口尺寸变化时也会跑，
+        //   那样会把正在走的进度条中途清零（实测：3.2 秒时条子只剩 33px）。
+        //   进度条只在"真的换了一张"时重置，见 step() 与 enter()。
     }
 
     function step(dir) {
@@ -299,15 +301,18 @@
         if (!L) return;
         state.pos = ((state.pos + dir) % L + L) % L;
         layout();
+        // ★ 换图与缩回在**同一帧**开始（用户 2026-12："缩回要尽量与切图动画同步"）
+        restartProg();
     }
 
     function startTimer() {
         stopTimer();
-        // ★ 每 DWELL 切一次：切图那一帧，restartProg 同时把进度条从 100% 缓出缩回 0 ⇒ 两者同步。
+        // ★ 一个完整周期 = 缩回(SHRINK) + 填满(DWELL)：缩回播完进度条才开始重新填满，
+        //   所以计时器必须把它们都算上。否则每轮都慢 320ms，条子走到 ~93% 就被切图（用户 2026-12 的反馈）。
         state.timer = setInterval(function () {
             if (document.hidden) return;   // 切到别的标签页时停（页面不可见，转了也没人看）
             step(state.dir);          // 方向由最近一次手动切换决定
-        }, DWELL);
+        }, DWELL + SHRINK);
     }
     function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = 0; } }
 
@@ -418,6 +423,7 @@
 
         layout();                 // 先按窗口高度定一次尺寸
         requestAnimationFrame(layout);   // 布局落地后再对一次（图片尺寸依赖容器高度）
+        restartProg();            // 进入主页时从头开始走第一轮
         startTimer();
         return true;
     }
