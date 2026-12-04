@@ -185,6 +185,10 @@ function shareScopeLabel() {
 }
 
 function shareCurrentHash() {
+    // ★ 主页（空 hash）分享出去必须是**没有深链**的（用户 2026-12 报告：主页分享仍带着切进主页前的路由）。
+    //   原因：buildRoute() 是按 currentMode / 展开态算的，进主页并不会改 currentMode，
+    //   所以它照旧吐出一串旧路由。这里显式短路，主页一律给空串。
+    if (window.__homeActive) return '';
     try { if (typeof buildRoute === 'function') return String(buildRoute() || ''); } catch (e) { }
     return String(location.hash || '').replace(/^#/, '');
 }
