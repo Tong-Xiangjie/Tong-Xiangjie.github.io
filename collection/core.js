@@ -897,10 +897,13 @@ function switchViewContainer(key) {
     // ★ 不要清空内容，不要重置滚动，由各渲染函数自行处理
     container.style.display = 'block';
 
-    // ★ 视图切换时，让"框架"（侧栏 / 顶部搜索条 / 底部 tab 栏）跟内容一起做一次轻微重入。
-    //   为什么挂在这里：switchViewContainer 是所有视图切换的唯一收口（板块切换、分类下钻、
-    //   详情页、主页进出一律经过它），比在 tab-switcher 的七八个入口分别挂钩可靠得多。
-    //   时长 220ms 与 --dur-2 对齐，类由定时器自己摘掉，不会残留（残留会让后续动画不再触发）。
+    dshChromeAnim();
+}
+
+// ★ 框架重入动画（侧栏 / 顶部搜索条 / 底部 tab 栏）
+//   挂成全局，因为**不是所有视图切换都会调 switchViewContainer**：同板块内下钻（列表 → 详情）
+//   往往复用同一个容器，只走 applyRoute，所以 router.js 里也要调一次（用户 2026-12 报"点进卡片没动画"）。
+function dshChromeAnim() {
     try {
         document.body.classList.remove('mode-switching');
         void document.body.offsetWidth;      // 强制重排，动画才能重新播
@@ -911,6 +914,7 @@ function switchViewContainer(key) {
         }, 240);
     } catch (e) { }
 }
+window.dshChromeAnim = dshChromeAnim;
 
 function getRenderContainer() {
     const key = getContainerKey();

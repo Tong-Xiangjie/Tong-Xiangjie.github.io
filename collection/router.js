@@ -367,6 +367,9 @@ async function applyRoute(hash, opts) {
     if (!route) return false;
 
     applyingRoute = true;
+    // ★ 框架重入动画：同板块内下钻（列表 → 详情）不走 switchViewContainer，
+    //   只经过 applyRoute ⇒ 这里也要触发一次，否则"点进卡片"框架是硬跳（用户 2026-12 的反馈）。
+    if (typeof window.dshChromeAnim === 'function') window.dshChromeAnim();
     try {
         // ★ 先把目标板块的 modeStates 重置为"空白"，再交给 enter* 函数：
         //   那些函数是从 modeStates[mode] 里恢复状态的（saved.xxx），
