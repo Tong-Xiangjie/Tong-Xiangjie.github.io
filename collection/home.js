@@ -28,9 +28,17 @@
         if (document.getElementById(STYLE_ID)) return;
         var css = [
             '.home-wrap{max-width:760px;margin:0 auto;padding:clamp(40px,8vh,92px) 28px 64px;}',
-            '.home-brand{font-family:var(--serif,Georgia,"Songti SC",serif);font-size:clamp(26px,3vw,36px);',
+            '.home-brand{text-align:center;font-family:var(--serif,Georgia,"Songti SC",serif);font-size:clamp(26px,3vw,36px);',
             'letter-spacing:.26em;line-height:1.2;margin:0;color:var(--text,#f4f4f7);}',
-            '.home-rule{width:28px;height:1px;background:var(--border,rgba(255,255,255,.25));margin:20px 0 0;}',
+            '.home-rule{width:28px;height:1px;background:var(--border,rgba(255,255,255,.25));margin:20px auto 0;}',
+            // ★ 分区标题：两侧各一条"两端渐隐"的发丝线
+            '.home-sec{display:flex;align-items:center;justify-content:center;gap:18px;',
+            'width:min(1120px,98vw);margin:clamp(28px,5vh,48px) 0 0 50%;transform:translateX(-50%);}',
+            '.home-sec i{flex:1 1 auto;height:1px;',
+            'background:linear-gradient(to right,rgba(255,255,255,0),rgba(255,255,255,.22));}',
+            '.home-sec i:last-child{background:linear-gradient(to left,rgba(255,255,255,0),rgba(255,255,255,.22));}',
+            '.home-sec span{flex:0 0 auto;font-family:var(--serif,Georgia,"Songti SC",serif);',
+            'font-size:15px;letter-spacing:.34em;color:var(--text-secondary,#9aa0a6);text-indent:.34em;}',
             /* 舞台 */
             /* 舞台：比文字栏更宽（整幅出血），否则 ±2 那两张会被裁掉、只剩三张
                —— 用户 2026-12："现在只显示出来3个？是不是裁断了" */
@@ -411,6 +419,11 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    // 分区标题：两侧各一条两端渐隐的发丝线（用户 2026-12："（优雅的横线）藏品精选（优雅的横线）"）
+    function sec(title) {
+        return '<div class="home-sec"><i></i><span>' + title + '</span><i></i></div>';
+    }
+
     // 两块图版 + 一行次入口
     //   · 图版：每组从 featured.js 的 HOME_PLATE_IMAGES 里**随机取一张**能用的（取不到退回同组其它张）；
     //   · 次入口：专题 / 文章 / 我的，做成一行字，不做成三个方块。
@@ -434,7 +447,9 @@
                 + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '')
                 + '<span class="home-plate-label">' + label + '</span></button>';
         }
-        return '<div class="home-plates">'
+        // ★ 分区标题：两侧各一条两端渐隐的发丝线（用户 2026-12）
+        return sec('网页导引')
+            + '<div class="home-plates">'
             + one('notes', '纸币', cfg.notes)
             + one('coins', '硬币', cfg.coins)
             + '</div>'
@@ -464,6 +479,7 @@
             + '<div class="home-wrap">'
             + '<h1 class="home-brand">铜の币纪主站</h1>'
             + '<div class="home-rule"></div>'
+            + sec('藏品精选')
             + '<div class="home-stage">' + slots
             + '<button class="home-nav home-prev" type="button" aria-label="上一张">‹</button>'
             + '<button class="home-nav home-next" type="button" aria-label="下一张">›</button>'
