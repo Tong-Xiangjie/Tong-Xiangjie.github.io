@@ -586,8 +586,17 @@
         //     万一没把路由写进地址栏，刷新就会回到主页（用户 2026-12 报的现象）。
         function syncLater() {
             setTimeout(function () {
-                if (typeof syncRoute === 'function') syncRoute();
-            }, 60);
+                try {
+                    if (typeof syncRoute === 'function') syncRoute();
+                    // ★ 兜底：syncRoute 在某些路径下只同步内部状态、不写地址栏（或正在 applyingRoute
+                    //   时早退）。这里直接用 buildRoute() 落地，保证"第一次进入也带深链"
+                    //   （用户 2026-12："第一次进入哪个板块都没有深链接"）。
+                    if (!location.hash && typeof buildRoute === 'function') {
+                        var r = buildRoute();
+                        if (r) history.replaceState({ route: r }, '', '#' + r);
+                    }
+                } catch (e) { }
+            }, 80);
         }
         [].slice.call(el.querySelectorAll('[data-plate]')).forEach(function (a) {
             a.addEventListener('click', function () {
