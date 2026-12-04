@@ -467,6 +467,12 @@
 
     function stopWatch() { if (watchTimer) { clearInterval(watchTimer); watchTimer = 0; } }
 
+    // ★ 离开主页（hash 变了且不是主页）时务必解开搜索条的行内锁，否则 border-color:transparent
+    //   会一直留着 ⇒ 搜索栏下面的分割线消失（用户 2026-12 报的）。
+    window.addEventListener('hashchange', function () {
+        if (!active) { try { lockSearchBar(false); } catch (e) { } }
+    });
+
     // ★ 站点在启动收尾时会**整体重写 className**（站里注释："不能用 <html> 上的 class，
     //   站点会整体重写 className"）。于是我们挂的 dsh-home / dsh-home-active 会被抹掉，
     //   侧栏、搜索条、tab 栏就在刷新后"过一会儿闪出来"（用户 2026-12 复现）。
