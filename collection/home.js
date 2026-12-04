@@ -38,14 +38,14 @@
             'background:linear-gradient(to right,rgba(255,255,255,0),rgba(255,255,255,.22));}',
             '.home-sec i:last-child{background:linear-gradient(to left,rgba(255,255,255,0),rgba(255,255,255,.22));}',
             '.home-sec span{flex:0 0 auto;font-family:var(--serif,Georgia,"Songti SC",serif);',
-            'font-size:15px;letter-spacing:.34em;color:var(--text-secondary,#9aa0a6);text-indent:.34em;}',
+            'font-size:19px;letter-spacing:.34em;color:var(--text-secondary,#9aa0a6);text-indent:.34em;}',
             /* 舞台 */
             /* 舞台：比文字栏更宽（整幅出血），否则 ±2 那两张会被裁掉、只剩三张
                —— 用户 2026-12："现在只显示出来3个？是不是裁断了" */
             // ★ 图片大小保持（用户 2026-12："图片大小原来那样蛮好"）——只把**间隙**收紧，
             //   见 layout() 里的 LV（两侧偏移乘 0.8）。
             '.home-stage{position:relative;height:clamp(220px,32vh,320px);',
-            'width:min(1120px,98vw);margin:clamp(34px,6vh,64px) 0 0 50%;transform:translateX(-50%);overflow:hidden;}',
+            'width:min(1120px,98vw);margin:clamp(18px,3vh,30px) 0 0 50%;transform:translateX(-50%);overflow:hidden;}',
             // ★ 每格是**固定画框**（宽度由 JS 按舞台高度算死）：图在框内居中、等比缩放。
             //   上一版让槽位宽度跟着图片自然宽度走，换一张（票 vs 币、横 vs 竖）整组间距就变，
             //   看起来像"整个轮播界面在随图变宽"（用户 2026-12 的观察）。
@@ -108,7 +108,7 @@
             //   现在：宽 1120 ⇒ 图版 2.5、方块 4.2，高度还是 222 / 87。
             // ★ 居中方式必须和 .home-stage 一致（margin-left:50% + translateX(-50%)）：
             //   版心只有 760px，而这两排是 1120px，用 margin:auto 居中会退化成 0 ⇒ 整块偏右、和轮播对不齐。
-            '.home-plates{display:flex;gap:14px;width:min(920px,96vw);margin:clamp(30px,5vh,52px) 0 0 50%;',
+            '.home-plates{display:flex;gap:14px;width:min(736px,96vw);margin:clamp(24px,4vh,40px) 0 0 50%;',
             'transform:translateX(-50%);}',
             '.home-plate{position:relative;flex:1 1 0;aspect-ratio:2.5;overflow:hidden;display:block;',
             // ★ <button> 的默认外观要清掉（背景/边框我们自己给，字体在下面单独设）
@@ -129,7 +129,7 @@
             'transition:font-size .25s ease,letter-spacing .3s ease;}',
             '.home-plate:hover .home-plate-label{font-size:52px;letter-spacing:.18em;}',
             // ★ 下排三个小方块
-            '.home-quick{display:flex;gap:14px;width:min(920px,96vw);margin:14px 0 0 50%;transform:translateX(-50%);}',
+            '.home-quick{display:flex;gap:14px;width:min(736px,96vw);margin:14px 0 0 50%;transform:translateX(-50%);}',
             '.home-quick button{flex:1 1 0;aspect-ratio:4.2;display:flex;align-items:center;justify-content:center;',
             // ★ 同样是 <button>：清掉默认外观，边框/背景/字体都自己给
             'padding:0;font:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;',
