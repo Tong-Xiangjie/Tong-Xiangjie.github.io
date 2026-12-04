@@ -27,7 +27,7 @@
     function ensureStyle() {
         if (document.getElementById(STYLE_ID)) return;
         var css = [
-            '.home-wrap{max-width:760px;margin:0 auto;padding:clamp(40px,8vh,92px) 28px 28px;}',
+            '.home-wrap{max-width:760px;margin:0 auto;padding:clamp(22px,4vh,46px) 28px 28px;}',
             '.home-brand{text-align:center;font-family:var(--serif,Georgia,"Songti SC",serif);font-size:clamp(26px,3vw,36px);',
             'letter-spacing:.26em;line-height:1.2;margin:0;color:var(--text,#f4f4f7);}',
             '.home-rule{width:28px;height:1px;background:var(--border,rgba(255,255,255,.25));margin:20px auto 0;}',
