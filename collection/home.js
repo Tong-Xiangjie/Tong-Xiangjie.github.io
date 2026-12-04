@@ -217,13 +217,35 @@
         return d;
     }
 
-    // 进度条从 0 重新播一次（每次切换/每次开始计时都调用）
+    // 进度条从头开始：
+    // ★ 手动切换（‹ ›）时不能"啪"地跳回 0 —— 用户 2026-12："手动切换也要快速丝滑缩减至 0"。
+    //   做法：先冻结在当前宽度，用 260ms 缓出缩到 0，再重新开始填满。
+    //   自动切换时条子本来就已经走到 0（keyframes 最后一段），这段动画是 0→0，看不出来。
     function restartProg() {
         var p = document.querySelector('.home-prog');
         if (!p) return;
+        var fill = p.querySelector('.data-loading-fill');
+        if (!fill) return;
         p.classList.remove('is-run');
-        void p.offsetWidth;          // 强制重排，动画才会从头播
-        p.classList.add('is-run');
+        var w = fill.getBoundingClientRect().width;
+        if (!(w > 0)) {                       // 已经在 0：直接重播，别多等 260ms
+            fill.style.animation = ''; fill.style.transition = ''; fill.style.width = '';
+            void p.offsetWidth;
+            p.classList.add('is-run');
+            return;
+        }
+        fill.style.animation = 'none';
+        fill.style.transition = 'none';
+        fill.style.width = w + 'px';
+        void fill.offsetWidth;                // 先落住当前宽度
+        fill.style.transition = 'width ' + SHRINK + 'ms cubic-bezier(.33,0,.2,1)';
+        fill.style.width = '0px';
+        setTimeout(function () {
+            fill.style.transition = '';
+            fill.style.animation = '';
+            fill.style.width = '';
+            if (document.querySelector('.home-prog') === p) { void p.offsetWidth; p.classList.add('is-run'); }
+        }, SHRINK);
     }
 
     function layout() {
