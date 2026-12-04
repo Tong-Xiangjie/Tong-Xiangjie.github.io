@@ -54,10 +54,10 @@
             '.home-nav:hover{opacity:1;}',
             '.home-prev{left:4px;}',
             '.home-next{right:4px;}',
-            // ★ 进度条（用户 2026-12 问"要不要加"）：只做一条 1px 细线，从中间向外填满一个停留周期。
-            //   用 CSS 动画而不是过渡：悬停/看图时可以直接 animation-play-state: paused 冻结在原处。
-            '.home-prog{width:min(1120px,98vw);margin:14px 0 0 50%;transform:translateX(-50%);',
-            'height:1px;background:var(--border,rgba(255,255,255,.14));overflow:hidden;}',
+            // ★ 进度条（用户 2026-12）：**短**一条，像初始化加载那样，位置在图片下面、图注上面。
+            //   之前做成整幅宽的长线，又长又抢戏。
+            '.home-prog{width:96px;height:2px;margin:20px auto 0;background:var(--border,rgba(255,255,255,.14));',
+            'border-radius:1px;overflow:hidden;}',
             '.home-prog i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);',
             'background:var(--text-secondary,#9aa0a6);}',
             '.home-prog.is-run i{animation:homeProg ' + DWELL + 'ms linear forwards;}',
@@ -303,9 +303,8 @@
             + '<div class="home-stage">' + slots
             + '<button class="home-nav home-prev" type="button" aria-label="上一张">‹</button>'
             + '<button class="home-nav home-next" type="button" aria-label="下一张">›</button>'
-            + '</div>'
-            + '<div class="home-cap"></div>'
             + '<div class="home-prog"><i></i></div>'
+            + '<div class="home-cap"></div>'
             + '</div>';
 
         var host = document.createElement('div');
