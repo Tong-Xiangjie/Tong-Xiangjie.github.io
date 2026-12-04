@@ -224,8 +224,10 @@
         if (!p) return;
         var fill = p.querySelector('.data-loading-fill');
         if (!fill) return;
-        p.classList.remove('is-run');
+        // ★ 必须先量、再撤类：撤掉 is-run 的瞬间，fill 会立刻回到 CSS 里的 width:0，
+        //   那时再量只能得到 0，于是走"已经在 0"的分支 ⇒ 缩回永远不会发生（实测踩到）。
         var w = fill.getBoundingClientRect().width;
+        p.classList.remove('is-run');
         if (!(w > 0)) {                       // 已经在 0：直接重播，别多等 260ms
             fill.style.animation = ''; fill.style.transition = ''; fill.style.width = '';
             void p.offsetWidth;
