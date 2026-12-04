@@ -584,6 +584,27 @@
     }
     function stopClassGuard() { if (classGuard) { try { classGuard.disconnect(); } catch (e) { } classGuard = null; } }
 
+    // ★ 事后守卫：点完卡片/tab 后，站点某些入口会把主页**重新进入**（实测 ④ home:true），
+    //   表现就是"地址栏有深链、页面停在封面、tab 栏只剩位置"。350ms 后再检查一次并纠正。
+    function ensureLeft(mode) {
+        setTimeout(function () {
+            try {
+                if (!active) return;
+                var target = mode ? document.getElementById('view-' + mode + '_container') : null;
+                if (location.hash && !(target && getComputedStyle(target).display !== 'none')) {
+                    exit();
+                    // ★ 站点自己的入口可能没跑（tab 的点击用 replaceState 写路由，不触发 hashchange，
+                    //   就不会重新渲染）⇒ 这里补调一次对应板块的入口函数。
+                    try {
+                        if (mode === 'settings' && typeof enterSettings === 'function') enterSettings();
+                        else if (mode === 'special' && typeof enterSpecialTab === 'function') enterSpecialTab();
+                        else if (mode === 'articles' && typeof enterArticlesTab === 'function') enterArticlesTab();
+                    } catch (e) { }
+                }
+            } catch (e) { }
+        }, 350);
+    }
+
     // ---------- 渲染 ----------
     function esc(s) {
         return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -786,7 +807,15 @@
             a.addEventListener('click', function () {
                 var t = a.getAttribute('data-jump');
                 exit();
-                if (typeof onTabClick === 'function') onTabClick(t);
+                // ★ 与图版同一套做法：直接点那枚 tab，并把 currentMode 临时挪开。
+                //   否则 currentMode 已等于目标时会被判成"重复点击已激活 tab" ⇒
+                //   路由写了、主页又被重新进入，页面卡在封面（用户 2026-12 的读数：
+                //   hash #settings / home true / cls gate-ok dsh-home / vis view-home）。
+                try { if (typeof currentMode === 'string' && currentMode === t) currentMode = '__jump'; } catch (e) { }
+                var tabEl = document.querySelector('.tab-item[data-target="' + t + '"]');
+                if (tabEl) tabEl.click();
+                else if (typeof onTabClick === 'function') onTabClick(t);
+                ensureLeft(t);       // 事后守卫：350ms 后若主页又被进入，再退一次并切容器
                 syncLater();
             });
         });
