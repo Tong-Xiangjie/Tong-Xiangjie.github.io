@@ -89,26 +89,28 @@
             'body.dsh-home-active .sidebar{display:none;}',
             'body.dsh-home-active .sidebar-toggle{display:none;}',
             '@media (max-width:760px){.home-wrap{padding:34px 20px 52px;}.home-prev{left:-2px;}.home-next{right:-2px;}}',
-            // ★ 两块"图版"（纸币 / 硬币）：用内容当导航，替代主页上的底部 tab 栏。
-            //   刻意**不用卡片语汇**（无圆角、无阴影、无描边），只靠图片 + 底部渐变压字；
-            //   hover 仅让渐变加深、字距微收，不放大、不上浮 —— 保持"图录图版"的观感。
-            //   裁切按 3:4、取景偏下（object-position 50% 60%）：钱币主体通常在中线偏下。
-            '.home-plates{display:flex;gap:16px;width:min(620px,92vw);margin:clamp(30px,5vh,52px) auto 0;}',
-            '.home-plate{position:relative;flex:1 1 0;aspect-ratio:3/4;overflow:hidden;display:block;text-decoration:none;',
+            // ★ 上排两块**横版图版**（3:2），下排三个小方块（专题 / 文章 / 我的）—— 按用户 2026-12 的草图。
+            //   图做**虚化**（blur 2.5px + 轻微提暗），这样压在上面的字才立得住；
+            //   scale(1.06) 是为了吃掉虚化在边缘留下的半透明边。
+            '.home-plates{display:flex;gap:14px;width:min(680px,92vw);margin:clamp(30px,5vh,52px) auto 0;}',
+            '.home-plate{position:relative;flex:1 1 0;aspect-ratio:3/2;overflow:hidden;display:block;text-decoration:none;',
             'background:rgba(255,255,255,.04);}',
-            '.home-plate img{width:100%;height:100%;object-fit:cover;object-position:50% 60%;display:block;}',
+            '.home-plate img{width:100%;height:100%;object-fit:cover;object-position:50% 58%;display:block;',
+            'filter:blur(2.5px) brightness(.86);transform:scale(1.06);}',
             '.home-plate::after{content:"";position:absolute;inset:0;pointer-events:none;',
-            'background:linear-gradient(to top,rgba(0,0,0,.62),rgba(0,0,0,0) 46%);transition:opacity .3s ease;}',
-            '.home-plate:hover::after{opacity:.8;}',
-            '.home-plate-label{position:absolute;left:14px;bottom:12px;z-index:2;',
-            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:17px;letter-spacing:.18em;color:#fff;',
-            'transition:letter-spacing .3s ease;}',
-            '.home-plate:hover .home-plate-label{letter-spacing:.14em;}',
-            // ★ 次入口：一行字（专题 / 文章 / 我的）
-            '.home-links{margin:22px 0 0;text-align:center;font-size:12px;letter-spacing:.12em;}',
-            '.home-links a{color:var(--text-secondary,#9aa0a6);text-decoration:none;opacity:.55;transition:opacity .2s ease;}',
-            '.home-links a:hover{opacity:1;}',
-            '.home-links i{font-style:normal;color:var(--text-secondary,#9aa0a6);opacity:.35;margin:0 10px;}',
+            'background:rgba(0,0,0,.16);transition:background .3s ease;}',
+            '.home-plate:hover::after{background:rgba(0,0,0,.06);}',
+            '.home-plate-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;',
+            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:19px;letter-spacing:.22em;color:#fff;',
+            'text-shadow:0 1px 12px rgba(0,0,0,.55);transition:letter-spacing .3s ease;}',
+            '.home-plate:hover .home-plate-label{letter-spacing:.18em;}',
+            // ★ 下排三个小方块
+            '.home-quick{display:flex;gap:14px;width:min(680px,92vw);margin:14px auto 0;}',
+            '.home-quick a{flex:1 1 0;aspect-ratio:5/2;display:flex;align-items:center;justify-content:center;',
+            'text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);',
+            'color:var(--text,#f4f4f7);font-size:13px;letter-spacing:.14em;opacity:.78;',
+            'transition:opacity .2s ease,background .2s ease,letter-spacing .2s ease;}',
+            '.home-quick a:hover{opacity:1;background:rgba(255,255,255,.09);letter-spacing:.12em;}',
             // ★ 底部 tab 栏：主页期间**落下去**（离开主页再升起来），带过渡而不是硬藏
             '.bottom-tabbar{transition:transform .34s cubic-bezier(.22,.61,.36,1),opacity .28s ease;}',
             'body.dsh-home-active .bottom-tabbar{transform:translateY(100%);opacity:0;pointer-events:none;}',
@@ -383,9 +385,9 @@
             + one('notes', '纸币', cfg.notes)
             + one('coins', '硬币', cfg.coins)
             + '</div>'
-            + '<div class="home-links">'
-            + '<a href="javascript:void(0)" data-jump="special">专题</a><i>·</i>'
-            + '<a href="javascript:void(0)" data-jump="articles">文章</a><i>·</i>'
+            + '<div class="home-quick">'
+            + '<a href="javascript:void(0)" data-jump="special">专题</a>'
+            + '<a href="javascript:void(0)" data-jump="articles">文章</a>'
             + '<a href="javascript:void(0)" data-jump="settings">我的</a>'
             + '</div>';
     }
