@@ -759,7 +759,12 @@
                     //   （用户 2026-12 的 P0-1，最终定位就在这里）。
                     if (typeof buildRoute === 'function') {
                         var r = buildRoute();
-                        if (r && location.hash !== '#' + r) history.replaceState({ route: r }, '', '#' + r);
+                        // ★ 'settings'（我的）不是可寻址路由：写进地址栏会被 gate/router 改回去，
+                        //   结果就是点了「我的」却进不去（用户 2026-12 报的）。它应该保持无 hash。
+                        var want = (r === 'settings') ? '' : ('#' + r);
+                        if ((location.hash || '') !== want) {
+                            history.replaceState({ route: r }, '', location.pathname + location.search + want);
+                        }
                     }
                 } catch (e) { }
             }, 80);
