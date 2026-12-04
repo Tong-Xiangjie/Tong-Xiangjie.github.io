@@ -89,7 +89,31 @@
             'body.dsh-home-active .sidebar{display:none;}',
             'body.dsh-home-active .sidebar-toggle{display:none;}',
             '@media (max-width:760px){.home-wrap{padding:34px 20px 52px;}.home-prev{left:-2px;}.home-next{right:-2px;}}',
-            '@media (prefers-reduced-motion: reduce){.home-slot{transition:none;}.home-prog{display:none;}}'
+            // ★ 两块"图版"（纸币 / 硬币）：用内容当导航，替代主页上的底部 tab 栏。
+            //   刻意**不用卡片语汇**（无圆角、无阴影、无描边），只靠图片 + 底部渐变压字；
+            //   hover 仅让渐变加深、字距微收，不放大、不上浮 —— 保持"图录图版"的观感。
+            //   裁切按 3:4、取景偏下（object-position 50% 60%）：钱币主体通常在中线偏下。
+            '.home-plates{display:flex;gap:16px;width:min(620px,92vw);margin:clamp(30px,5vh,52px) auto 0;}',
+            '.home-plate{position:relative;flex:1 1 0;aspect-ratio:3/4;overflow:hidden;display:block;text-decoration:none;',
+            'background:rgba(255,255,255,.04);}',
+            '.home-plate img{width:100%;height:100%;object-fit:cover;object-position:50% 60%;display:block;}',
+            '.home-plate::after{content:"";position:absolute;inset:0;pointer-events:none;',
+            'background:linear-gradient(to top,rgba(0,0,0,.62),rgba(0,0,0,0) 46%);transition:opacity .3s ease;}',
+            '.home-plate:hover::after{opacity:.8;}',
+            '.home-plate-label{position:absolute;left:14px;bottom:12px;z-index:2;',
+            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:17px;letter-spacing:.18em;color:#fff;',
+            'transition:letter-spacing .3s ease;}',
+            '.home-plate:hover .home-plate-label{letter-spacing:.14em;}',
+            // ★ 次入口：一行字（专题 / 文章 / 我的）
+            '.home-links{margin:22px 0 0;text-align:center;font-size:12px;letter-spacing:.12em;}',
+            '.home-links a{color:var(--text-secondary,#9aa0a6);text-decoration:none;opacity:.55;transition:opacity .2s ease;}',
+            '.home-links a:hover{opacity:1;}',
+            '.home-links i{font-style:normal;color:var(--text-secondary,#9aa0a6);opacity:.35;margin:0 10px;}',
+            // ★ 底部 tab 栏：主页期间**落下去**（离开主页再升起来），带过渡而不是硬藏
+            '.bottom-tabbar{transition:transform .34s cubic-bezier(.22,.61,.36,1),opacity .28s ease;}',
+            'body.dsh-home-active .bottom-tabbar{transform:translateY(100%);opacity:0;pointer-events:none;}',
+            '@media (max-width:600px){.home-plates{flex-direction:column;gap:12px;}.home-plate{aspect-ratio:3/2;}}',
+            '@media (prefers-reduced-motion: reduce){.home-slot{transition:none;}.home-prog{display:none;}.bottom-tabbar{transition:none;}}'
         ].join('');
         var s = document.createElement('style');
         s.id = STYLE_ID; s.textContent = css;
@@ -334,9 +358,44 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    // 两块图版 + 一行次入口
+    //   · 图版：每组从 featured.js 的 HOME_PLATE_IMAGES 里**随机取一张**能用的（取不到退回同组其它张）；
+    //   · 次入口：专题 / 文章 / 我的，做成一行字，不做成三个方块。
+    function plateHtml(idx) {
+        var cfg = window.HOME_PLATE_IMAGES || {};
+        function pick(ids) {
+            if (!ids || !ids.length) return '';
+            var start = Math.floor(Math.random() * ids.length);
+            for (var i = 0; i < ids.length; i++) {
+                var hit = idx[String(ids[(start + i) % ids.length])];
+                var src = hit && hit.copy ? (hit.copy.img1 || hit.copy.img2 || '') : '';
+                if (src) return src;
+            }
+            return '';
+        }
+        function one(mode, label, ids) {
+            var src = pick(ids);
+            return '<a class="home-plate" href="javascript:void(0)" data-plate="' + mode + '">'
+                + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '')
+                + '<span class="home-plate-label">' + label + '</span></a>';
+        }
+        return '<div class="home-plates">'
+            + one('notes', '纸币', cfg.notes)
+            + one('coins', '硬币', cfg.coins)
+            + '</div>'
+            + '<div class="home-links">'
+            + '<a href="javascript:void(0)" data-jump="special">专题</a><i>·</i>'
+            + '<a href="javascript:void(0)" data-jump="articles">文章</a><i>·</i>'
+            + '<a href="javascript:void(0)" data-jump="settings">我的</a>'
+            + '</div>';
+    }
+
     function render() {
         ensureStyle();
-        state.ring = buildRing(buildIndex());
+        // ★ idx 要留着给图版用（取图版那张图的 img1）：之前这里是 buildRing(buildIndex()) 内联，
+        //   加了 plateHtml(idx) 之后就 ReferenceError ⇒ 主页整个白屏（已修）。
+        var idx = buildIndex();
+        state.ring = buildRing(idx);
         state.pos = 0;
 
         var slots = '';
@@ -358,6 +417,7 @@
             //   位置在图片下方、图注上方。上一版误放进了 .home-stage 里，被 overflow:hidden 裁掉还压到了图上。
             + '<div class="data-loading-bar home-prog"><div class="data-loading-fill"></div></div>'
             + '<div class="home-cap"></div>'
+            + plateHtml(idx)
             + '</div>';
 
         var host = document.createElement('div');
@@ -430,8 +490,20 @@
         var prev = el.querySelector('.home-prev'), next = el.querySelector('.home-next');
         if (prev) prev.addEventListener('click', function (e) { e.stopPropagation(); state.dir = -1; step(-1); startTimer(); });
         if (next) next.addEventListener('click', function (e) { e.stopPropagation(); state.dir = 1; step(1); startTimer(); });
-        var btn = null;   // 「进入档案」已按用户要求去掉：回板块只靠底部 tab 栏
-        if (btn) btn.addEventListener('click', function () { leave('notes'); });
+        // ★ 图版（纸币 / 硬币）：有"上次位置"就回那里，没有就进概览；次入口直接切 tab
+        [].slice.call(el.querySelectorAll('[data-plate]')).forEach(function (a) {
+            a.addEventListener('click', function () {
+                var mode = a.getAttribute('data-plate');
+                if (!leave(mode) && typeof onTabClick === 'function') onTabClick(mode);
+            });
+        });
+        [].slice.call(el.querySelectorAll('[data-jump]')).forEach(function (a) {
+            a.addEventListener('click', function () {
+                var t = a.getAttribute('data-jump');
+                exit();
+                if (typeof onTabClick === 'function') onTabClick(t);
+            });
+        });
 
         layout();                 // 先按窗口高度定一次尺寸
         requestAnimationFrame(layout);   // 布局落地后再对一次（图片尺寸依赖容器高度）
