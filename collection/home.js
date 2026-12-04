@@ -35,11 +35,14 @@
                —— 用户 2026-12："现在只显示出来3个？是不是裁断了" */
             '.home-stage{position:relative;height:clamp(220px,32vh,320px);',
             'width:min(1120px,98vw);margin:clamp(34px,6vh,64px) 0 0 50%;transform:translateX(-50%);overflow:hidden;}',
+            // ★ 每格是**固定画框**（宽度由 JS 按舞台高度算死）：图在框内居中、等比缩放。
+            //   上一版让槽位宽度跟着图片自然宽度走，换一张（票 vs 币、横 vs 竖）整组间距就变，
+            //   看起来像"整个轮播界面在随图变宽"（用户 2026-12 的观察）。
             '.home-slot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);',
-            'transform-origin:center center;pointer-events:none;',
+            'transform-origin:center center;pointer-events:none;display:flex;align-items:center;justify-content:center;',
             'transition:transform ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),height ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),',
-            'opacity ' + MOVE + 'ms ease,filter ' + MOVE + 'ms ease;}',
-            '.home-slot img{display:block;height:100%;width:auto;max-width:none;object-fit:contain;}',
+            'width ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),opacity ' + MOVE + 'ms ease,filter ' + MOVE + 'ms ease;}',
+            '.home-slot img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;}',
             '.home-slot.is-center{pointer-events:auto;cursor:zoom-in;}',
             '.home-ph{height:100%;width:200px;display:flex;align-items:center;justify-content:center;',
             'border:1px dashed var(--border,rgba(255,255,255,.28));border-radius:2px;',
@@ -195,18 +198,22 @@
         var stage = document.querySelector('.home-stage');
         if (!stage) return;
         var H = stage.clientHeight || 240;
+        // ★ 画框比例：固定 1.75（接近常见纸币 2:1 与硬币 1:1 的折中）。宽度按 H 算定值，
+        //   于是五格的尺寸与间距**不随当前展示的那张图变化** —— 换图时画面不重排。
+        var FRAME = 1.75;
         var slots = [].slice.call(document.querySelectorAll('.home-slot'));
-        var center = null;
-        for (var i = 0; i < slots.length; i++) if (offsetOf(i) === 0) center = slots[i];
-        var cw = center ? center.getBoundingClientRect().width : 0;
-        if (!cw) cw = H * 1.4;
-
+        for (var i = 0; i < slots.length; i++) {
+            var k0 = offsetOf(i);
+            var a0 = Math.min(Math.abs(k0), 2);
+            var sc0 = a0 === 0 ? 1 : (a0 === 1 ? 0.78 : 0.6);
+            slots[i].style.height = Math.round(H * sc0) + 'px';
+            slots[i].style.width = Math.round(H * sc0 * FRAME) + 'px';
+        }
+        var cw = Math.round(H * FRAME);
         for (var j = 0; j < slots.length; j++) {
             var k = offsetOf(j);
             var abs = Math.abs(k);
             var visible = abs <= 2;
-            var sc = abs === 0 ? 1 : (abs === 1 ? 0.78 : 0.6);
-            slots[j].style.height = Math.round(H * sc) + 'px';
             var dx = abs === 0 ? 0 : Math.round(cw * (abs === 1 ? 0.58 : 0.98));
             slots[j].style.transform = 'translate(-50%,-50%) translateX(' + (k < 0 ? -dx : dx) + 'px)';
             slots[j].style.zIndex = String(5 - abs);
