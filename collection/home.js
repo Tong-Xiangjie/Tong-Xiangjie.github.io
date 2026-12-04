@@ -34,9 +34,9 @@
             /* 舞台 */
             /* 舞台：比文字栏更宽（整幅出血），否则 ±2 那两张会被裁掉、只剩三张
                —— 用户 2026-12："现在只显示出来3个？是不是裁断了" */
-            // ★ 整体宽度：先缩到 0.6，用户觉得小了点 → 定为 **0.8**（相对最初那一版）。
-            //   每格宽度、两侧偏移都按舞台高推出来，所以只改高度就是等比缩放。
-            '.home-stage{position:relative;height:clamp(176px,26vh,256px);',
+            // ★ 图片大小保持（用户 2026-12："图片大小原来那样蛮好"）——只把**间隙**收紧，
+            //   见 layout() 里的 LV（两侧偏移乘 0.8）。
+            '.home-stage{position:relative;height:clamp(220px,32vh,320px);',
             'width:min(1120px,98vw);margin:clamp(34px,6vh,64px) 0 0 50%;transform:translateX(-50%);overflow:hidden;}',
             // ★ 每格是**固定画框**（宽度由 JS 按舞台高度算死）：图在框内居中、等比缩放。
             //   上一版让槽位宽度跟着图片自然宽度走，换一张（票 vs 币、横 vs 竖）整组间距就变，
@@ -271,14 +271,15 @@
         //   变成了"原地淡出/原地冒出"，看着像没动画（用户 2026-12 的反馈）。
         var LV = [
             { sc: 1.00, dx: 0.00, op: 1, br: 1.00 },
-            { sc: 0.78, dx: 0.58, op: 0.9, br: 0.82 },
-            { sc: 0.60, dx: 0.98, op: 0.7, br: 0.62 }
+            // ★ 间隙按用户 2026-12 的要求收紧到原来的 0.8：0.58→0.46、0.98→0.78（越界那几层同步 0.34→0.27）
+            { sc: 0.78, dx: 0.46, op: 0.9, br: 0.82 },
+            { sc: 0.60, dx: 0.78, op: 0.7, br: 0.62 }
         ];
         function levelOf(abs) {
             if (abs < 3) return LV[abs];
             // 越界的格子：按层继续外移 + 继续缩小（它们已经不可见，只为让"出画/入画"有位移）
             var extra = abs - 2;
-            return { sc: Math.max(0.2, 0.60 - 0.14 * extra), dx: 0.98 + 0.34 * extra, op: 0, br: 0.5 };
+            return { sc: Math.max(0.2, 0.60 - 0.14 * extra), dx: 0.78 + 0.27 * extra, op: 0, br: 0.5 };
         }
         var slots = [].slice.call(document.querySelectorAll('.home-slot'));
         for (var i = 0; i < slots.length; i++) {
