@@ -20,6 +20,7 @@
     var HOME_KEY = 'home';
     var LS_PREFIX = 'dsh:last-route:';
     var DWELL = 5000;
+    var SHRINK = 260;          // 进度条填满后"丝滑缩回 0"的时长
     var MOVE = 620;
 
     // ---------- 样式 ----------
@@ -54,14 +55,19 @@
             '.home-nav:hover{opacity:1;}',
             '.home-prev{left:4px;}',
             '.home-next{right:4px;}',
-            // ★ 进度条：完全照搬初始化加载那条（220×6px、圆角 3px、主题色），
-            //   只是把"由 JS 推宽度"换成"按停留时长匀速填满"，这样悬停/看图时能整体冻结。
+            // ★ 进度条：照搬初始化加载那条（220×6、圆角 3px、主题色）。
+            //   节奏按用户 2026-12 的要求：
+            //     ① 用 DWELL 匀速填满 → ② 填满后**快速丝滑缩回 0**（260ms）→ 下一轮再来。
+            //     ③ 鼠标悬停在轮播里**不影响**进度条（也不再暂停轮播）；只有"点开大图"才整体冻结。
             '.home-prog{width:220px;height:6px;border-radius:3px;background:rgba(0,0,0,.08);overflow:hidden;',
             'margin:22px auto 0;}',
             '.home-prog .data-loading-fill{height:100%;width:0;border-radius:3px;background:var(--theme);transition:none;}',
-            '.home-prog.is-run .data-loading-fill{animation:homeProg ' + DWELL + 'ms linear forwards;}',
-            '.home-wrap.is-hover .home-prog.is-run .data-loading-fill,.home-wrap.is-paused .home-prog.is-run .data-loading-fill{animation-play-state:paused;}',
-            '@keyframes homeProg{from{width:0}to{width:100%}}',
+            '.home-prog.is-run .data-loading-fill{animation:homeProg ' + (DWELL + SHRINK) + 'ms linear forwards;}',
+            '.home-wrap.is-paused .home-prog.is-run .data-loading-fill{animation-play-state:paused;}',
+            // 填满点按 DWELL/(DWELL+SHRINK) 换算成百分比，最后一段就是"丝滑缩回"
+            '@keyframes homeProg{0%{width:0}'
+            + Math.round(DWELL / (DWELL + SHRINK) * 10000) / 100 + '%{width:100%}'
+            + '100%{width:0}}',
             /* 图注：一行 */
             // 图注：一行、不换行（用户 2026-12："这行字最好不换行"）——给它和轮播一样宽的居中行，
             // 这样长一点的条目也不会在中间断开。
@@ -271,7 +277,7 @@
     function startTimer() {
         stopTimer();
         state.timer = setInterval(function () {
-            if (state.hovering || document.hidden) return;
+            if (document.hidden) return;   // 切到别的标签页时停（页面不可见，转了也没人看）
             step(state.dir);          // 方向由最近一次手动切换决定
         }, DWELL);
     }
@@ -343,8 +349,6 @@
 
         var stage = el.querySelector('.home-stage');
         var wrapEl = el.querySelector('.home-wrap');
-        // ★ 看图期间暂停轮播与进度条；关掉大图后从 0 重新开始一个停留周期（用户 2026-12 的口径：
-        //   不是"重置计数"，而是"看图时不该继续转"）。closeModal 是站里现成的关图函数，包一层即可。
         function hookCloseModal() {
             if (window.__homeModalHooked || typeof window.closeModal !== 'function') return;
             var orig = window.closeModal;
@@ -360,8 +364,8 @@
             window.__homeModalHooked = true;
         }
         if (stage) {
-            stage.addEventListener('mouseenter', function () { state.hovering = true; if (wrapEl) wrapEl.classList.add('is-hover'); });
-            stage.addEventListener('mouseleave', function () { state.hovering = false; if (wrapEl) wrapEl.classList.remove('is-hover'); });
+            // ★ 鼠标悬停**不再暂停**（用户 2026-12："鼠标悬浮在里面不影响进度条，别让它停下来"）。
+            //   只有"点开大图"才冻结：见下面 click 里的 stopTimer / is-paused，关图时由 closeModal 恢复。
             stage.addEventListener('click', function (e) {
                 var t = e.target;
                 if (t.closest && t.closest('.home-nav')) return;          // 按钮自己处理
