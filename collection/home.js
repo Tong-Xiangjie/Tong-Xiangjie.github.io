@@ -95,32 +95,40 @@
             // ★ 上排两块**横版图版**（3:2），下排三个小方块（专题 / 文章 / 我的）—— 按用户 2026-12 的草图。
             //   图做**虚化**（blur 2.5px + 轻微提暗），这样压在上面的字才立得住；
             //   scale(1.06) 是为了吃掉虚化在边缘留下的半透明边。
-            '.home-plates{display:flex;gap:14px;width:min(680px,92vw);margin:clamp(30px,5vh,52px) auto 0;}',
-            '.home-plate{position:relative;flex:1 1 0;aspect-ratio:3/2;overflow:hidden;display:block;text-decoration:none;',
-            // ★ 描边 + 小圆角（用户 2026-12）：只 3px，保持"图版"而不是"卡片"的观感
-            'background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:3px;}',
-            // ★ 取景再放大一些（用户 2026-12："现在把评级标签都露出来了"）：
-            //   在图版内部把图放大 1.45 倍、原点放在中线偏下，于是上方的评级标签被裁掉，
-            //   画面聚焦到票面/币面本身。overflow:hidden 负责硬裁，不改图片本身。
+            // ★ 宽度与上面的轮播一致（1120 出血），高度保持原来的数值 ⇒ 改的是**宽高比**，不是高度。
+            //   原来：图版 680 宽 / 3:2（高 222）、方块 680 宽 / 5:2（高 87）。
+            //   现在：宽 1120 ⇒ 图版 2.5、方块 4.2，高度还是 222 / 87。
+            '.home-plates{display:flex;gap:14px;width:min(1120px,98vw);margin:clamp(30px,5vh,52px) auto 0;}',
+            '.home-plate{position:relative;flex:1 1 0;aspect-ratio:2.5;overflow:hidden;display:block;text-decoration:none;',
+            'background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:3px;',
+            'transition:border-color .2s ease;}',
+            // 悬浮：描边高亮
+            '.home-plate:hover{border-color:rgba(255,255,255,.45);}',
             '.home-plate img{width:100%;height:100%;object-fit:cover;object-position:50% 58%;display:block;',
             'filter:none;transform:scale(1.45);transform-origin:50% 60%;}',
             '.home-plate::after{content:"";position:absolute;inset:0;pointer-events:none;',
             'background:rgba(18,18,20,.45);transition:background .3s ease;}',
             '.home-plate:hover::after{background:rgba(18,18,20,.28);}',
             '.home-plate-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;',
-            // ★ 主页是门面，字要大一点（用户 2026-12）：19 → 24px
-            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:32px;letter-spacing:.22em;color:#fff;font-weight:700;',
-            'text-shadow:0 1px 14px rgba(0,0,0,.6);transition:letter-spacing .3s ease;}',
-            '.home-plate:hover .home-plate-label{letter-spacing:.18em;}',
+            // ★ 字号 3 倍（32 → 96），悬浮再放大一点点
+            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:96px;font-weight:700;letter-spacing:.22em;',
+            'color:#fff;text-shadow:0 2px 22px rgba(0,0,0,.6);',
+            'transition:font-size .25s ease,letter-spacing .3s ease;}',
+            '.home-plate:hover .home-plate-label{font-size:104px;letter-spacing:.18em;}',
             // ★ 下排三个小方块
-            '.home-quick{display:flex;gap:14px;width:min(680px,92vw);margin:14px auto 0;}',
-            '.home-quick a{flex:1 1 0;aspect-ratio:5/2;display:flex;align-items:center;justify-content:center;',
+            '.home-quick{display:flex;gap:14px;width:min(1120px,98vw);margin:14px auto 0;}',
+            '.home-quick a{flex:1 1 0;aspect-ratio:4.2;display:flex;align-items:center;justify-content:center;',
             'text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:3px;',
-            // ★ 与"纸币/硬币"同一套衬线字（用户 2026-12），字号 13 → 16px
             'font-family:var(--serif,Georgia,"Songti SC",serif);font-weight:700;',
-            'color:var(--text,#f4f4f7);font-size:21px;letter-spacing:.18em;opacity:.78;',
-            'transition:opacity .2s ease,background .2s ease,letter-spacing .2s ease;}',
-            '.home-quick a:hover{opacity:1;background:rgba(255,255,255,.09);letter-spacing:.14em;}',
+            // ★ 字号 3 倍（21 → 63），悬浮再放大
+            'color:var(--text,#f4f4f7);font-size:63px;letter-spacing:.18em;opacity:.82;',
+            'transition:opacity .2s ease,background .2s ease,border-color .2s ease,font-size .25s ease;}',
+            '.home-quick a:hover{opacity:1;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.45);font-size:68px;}',
+            // 窄屏必须收：96/63px 在小屏会把字挤出卡片
+            '@media (max-width:1000px){.home-plate-label{font-size:52px;}.home-plate:hover .home-plate-label{font-size:56px;}',
+            '.home-quick a{font-size:34px;}.home-quick a:hover{font-size:37px;}}',
+            '@media (max-width:600px){.home-plate-label{font-size:32px;}.home-plate:hover .home-plate-label{font-size:34px;}',
+            '.home-quick a{font-size:20px;}.home-quick a:hover{font-size:22px;}}',
             // ★ 底部 tab 栏：主页期间**落下去**（离开主页再升起来），带过渡而不是硬藏
             '.bottom-tabbar{transition:transform .34s cubic-bezier(.22,.61,.36,1),opacity .28s ease;}',
             'body.dsh-home-active .bottom-tabbar{transform:translateY(100%);opacity:0;pointer-events:none;}',
