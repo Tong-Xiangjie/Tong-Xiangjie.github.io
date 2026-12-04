@@ -424,6 +424,13 @@
         //   所以它们的第一次绘制就已经是主页该有的样子，不需要"先藏起来再放行"那套状态机。
         try { if (!location.hash) document.documentElement.classList.add('dsh-home'); } catch (e) { }
     </script>
+    <style id="dsh-home-static">
+        /* ===== 主页（空 hash）时的框架隐藏：常驻样式，不随启动样式一起移除 ===== */
+        html.dsh-home .sidebar { width: 0 !important; min-width: 0 !important; padding: 0 !important; opacity: 0 !important; border-right-color: transparent !important; }
+        html.dsh-home .top-search-container { max-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; opacity: 0 !important; border-color: transparent !important; }
+        html.dsh-home .bottom-tabbar { transform: translateY(100%) !important; opacity: 0 !important; pointer-events: none !important; }
+        html.dsh-home .sidebar-toggle { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+    </style>
 </head>
 <body>
 

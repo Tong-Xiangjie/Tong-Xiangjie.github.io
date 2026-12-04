@@ -453,20 +453,7 @@
     // ★ 三个"框架元素"统一用**行内 !important** 锁死/解锁，和搜索栏一个办法。
     //   为什么不用 class：站点在启动收尾会整体重写 className，任何基于 class 的隐藏都有被抹掉的一瞬间，
     //   那就是"闪一下"。行内 !important 优先级最高，重写类动不到它，也就没有中间帧。
-    var CHROME_LOCK = [
-        ['.sidebar', [['width', '0px'], ['min-width', '0px'], ['padding', '0px'],
-                      ['opacity', '0'], ['border-right-color', 'transparent'],
-                      ['transition', 'width .22s ease, min-width .22s ease, opacity .2s ease, border-right-color .2s ease']]],
-        ['.top-search-container', [['max-height', '0px'], ['padding-top', '0px'], ['padding-bottom', '0px'],
-                      ['opacity', '0'], ['border-color', 'transparent'],
-                      ['transition', 'max-height .22s ease, padding .22s ease, opacity .2s ease, border-color .2s ease']]],
-        ['.bottom-tabbar', [['transform', 'translateY(100%)'], ['opacity', '0'], ['pointer-events', 'none'],
-                      ['transition', 'transform .34s cubic-bezier(.22,.61,.36,1), opacity .28s ease']]],
-        // ★ 侧栏那条"☰"折叠按钮也要一起锁：之前它是靠 body.dsh-home-active 这个类隐藏的，
-        //   类被站点重写抹掉的一瞬间就会露一下（用户 2026-12："可以点击打开关闭的那一列还是闪"）。
-        ['.sidebar-toggle', [['opacity', '0'], ['pointer-events', 'none'], ['visibility', 'hidden'],
-                      ['transition', 'opacity .18s ease']]]
-    ];
+    var CHROME_LOCK = [];   // 主页隐藏改为 index.html 的常驻静态样式（html.dsh-home），行内锁已撤
     function lockSearchBar(on) {
         for (var s = 0; s < CHROME_LOCK.length; s++) {
             var el = document.querySelector(CHROME_LOCK[s][0]);
@@ -488,8 +475,7 @@
     //   纸币 → 主页 → 纸币 就漏过一次，导致侧栏/搜索条/tab 栏被永久锁死。
     //   现在每 200ms 校准一次，锁多了解锁、该锁没锁补上，任何路径都不会永久错。
     var reconcileTimer = 0, lastLocked = null;
-    function startReconcile() {
-        stopReconcile();
+    function startReconcile() {
         lastLocked = null;                 // 强制第一次执行
         reconcileTimer = setInterval(reconcileChrome, 400);
         reconcileChrome();
@@ -533,8 +519,7 @@
     //   侧栏、搜索条、tab 栏就在刷新后"过一会儿闪出来"（用户 2026-12 复现）。
     //   这里用 MutationObserver 在 class 被改的同一批里立刻补回，肉眼看不到中间帧。
     var classGuard = null;
-    function startClassGuard() {
-        stopClassGuard();
+    function startClassGuard() {
         stopReconcile();
         // ★ 解锁延后到下一帧：exit() 是在切换视图**之前**被调用的，立刻解锁会让框架先动、
         //   内容后换（用户 2026-12："先切换内容然后才有动画"）。放到 rAF 里，与新内容首帧同帧开始。
@@ -771,9 +756,7 @@
         restartProg();            // 进入主页时从头开始走第一轮
         lastSwitchAt = Date.now();   // 第一轮的计时起点，避免预算算出负数
         startTimer();
-        startWatch();             // 看门狗：盯弹窗可见性，自动停/续
-        startClassGuard();        // class 被站点重写时立刻补回，防止框架闪出来
-        startReconcile();         // 状态对齐器：只认 active 一个真相
+        startWatch();             // 看门狗：盯弹窗可见性，自动停/续
         lockSearchBar(true);      // 搜索条用行内 !important 锁死，重写类也动不到
         requestAnimationFrame(barLoop);   // 进度条：每帧按时钟画
         return true;
