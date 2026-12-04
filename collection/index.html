@@ -396,8 +396,19 @@
         (document.head || document.documentElement).appendChild(st);
     })();
     window.__booting = true;
-    // 框架元素的"可以显形"标记：首帧前它们是透明的，这里放行（主页会再被 dsh-home 收起）
-    setTimeout(function () { document.documentElement.setAttribute('data-chrome-ready', ''); }, 80);
+    // 框架元素的"可以显形"标记：等 DOM 解析完（body 末尾的 home.js 已经跑过、tab 栏该藏的已藏）
+    // 再放行，否则会先露出 tab 栏再被 display:none 收掉 —— 那就是"闪一下，而且更久"（用户 2026-12）。
+    (function () {
+        var release = function () {
+            if (document.documentElement.hasAttribute('data-chrome-ready')) return;
+            document.documentElement.setAttribute('data-chrome-ready', '');
+        };
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () { setTimeout(release, 60); });
+        } else {
+            setTimeout(release, 60);
+        }
+    })();
     function __bootHide() {
         if (!window.__booting) return;
         var sc = document.querySelector('.top-search-container');
