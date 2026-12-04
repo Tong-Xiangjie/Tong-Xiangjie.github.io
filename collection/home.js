@@ -80,7 +80,10 @@
             'margin:22px 0 0 50%;transform:translateX(-50%);',
             'font-family:var(--serif,Georgia,"Songti SC",serif);',
             'font-size:13px;line-height:1.85;letter-spacing:.02em;color:var(--text,#f4f4f7);',
-            'font-variant-numeric:tabular-nums;min-height:26px;overflow:hidden;text-overflow:ellipsis;}',
+            'font-variant-numeric:tabular-nums;min-height:26px;overflow:hidden;text-overflow:ellipsis;',
+            // ★ 图注换字用"原位淡出 → 换字 → 淡入"（用户 2026-12），不闪、不位移
+            'opacity:1;transition:opacity .16s ease;}',
+            '.home-cap.is-out{opacity:0;}',
             // ★ 底部那个「进入档案」按用户要求删掉了（回板块只靠底部 tab 栏），相关样式一并移除
             // ★ 主页不显示任何"站点框架"（用户 2026-12："侧边栏和上面的那个东西都不应该有"）：
             //   顶部搜索条（含搜索框与提示行）、侧边栏、侧栏折叠按钮一律隐藏，主页就是一整幅封面。
@@ -327,11 +330,24 @@
         var cap = document.querySelector('.home-cap');
         if (cap) {
             var cur = state.ring[state.pos];
-            cap.textContent = captionOf(cur);
+            setCaption(cap, captionOf(cur));
         }
         // ★ 注意：**不要**在这里 restartProg() —— layout() 在进入主页和窗口尺寸变化时也会跑，
         //   那样会把正在走的进度条中途清零（实测：3.2 秒时条子只剩 33px）。
         //   进度条只在"真的换了一张"时重置，见 step() 与 enter()。
+    }
+
+    // 图注换字：原位淡出（160ms）→ 换文字 → 淡入。两条都靠同一个 opacity 过渡，不产生位移。
+    function setCaption(cap, text) {
+        if (!cap) return;
+        if (cap.textContent === text) return;
+        if (cap.__capTimer) { clearTimeout(cap.__capTimer); cap.__capTimer = 0; }
+        cap.classList.add('is-out');
+        cap.__capTimer = setTimeout(function () {
+            cap.textContent = text;
+            cap.classList.remove('is-out');
+            cap.__capTimer = 0;
+        }, 160);
     }
 
     function step(dir) {
