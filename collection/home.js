@@ -717,6 +717,9 @@
     //   （用户 2026-12："刷新后下方的栏目会闪现一下"）。这里直接挂两个类，不走 380ms 的延时。
     try {
         if (!location.hash) {
+            // ★ 样式必须**立刻注入**：之前要等 enter() 才注入，刷新那几百毫秒里主页规则还不存在，
+            //   搜索栏会先按原样显示一下再被收起 ⇒ 就是用户看到的那一闪（2026-12）。
+            ensureStyle();
             document.body.classList.add('dsh-home-active');
             document.body.classList.add('tabbar-gone');
             // 首屏这几百毫秒内禁止过渡：让"收起"一步到位，避免启动收尾与收起动画叠加出闪烁
