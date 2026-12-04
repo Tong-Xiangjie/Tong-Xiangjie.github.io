@@ -478,7 +478,6 @@
         var html = ''
             + '<div class="home-wrap">'
             + '<h1 class="home-brand">铜の币纪主站</h1>'
-            + '<div class="home-rule"></div>'
             + sec('藏品精选')
             + '<div class="home-stage">' + slots
             + '<button class="home-nav home-prev" type="button" aria-label="上一张">‹</button>'
