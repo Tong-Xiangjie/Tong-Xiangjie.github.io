@@ -59,9 +59,12 @@
             //   节奏按用户 2026-12 的要求：
             //     ① 用 DWELL 匀速填满 → ② 填满后**快速丝滑缩回 0**（260ms）→ 下一轮再来。
             //     ③ 鼠标悬停在轮播里**不影响**进度条（也不再暂停轮播）；只有"点开大图"才整体冻结。
-            '.home-prog{width:220px;height:6px;border-radius:3px;background:rgba(0,0,0,.08);overflow:hidden;',
+            // ★ 尺寸按用户 2026-12 要求缩到原来的 0.6 倍（220×6 → 132×4，圆角 2）。
+            //   ★ 空槽必须**看得见**（灰色）：原来沿用初始化加载的 rgba(0,0,0,.08)，
+            //     在主页的深色底上等于隐形，看不出"还剩多少"。
+            '.home-prog{width:132px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;',
             'margin:22px auto 0;}',
-            '.home-prog .data-loading-fill{height:100%;width:0;border-radius:3px;background:var(--theme);transition:none;}',
+            '.home-prog .data-loading-fill{height:100%;width:0;border-radius:2px;background:var(--theme);transition:none;}',
             '.home-prog.is-run .data-loading-fill{animation:homeProg ' + (DWELL + SHRINK) + 'ms linear forwards;}',
             '.home-wrap.is-paused .home-prog.is-run .data-loading-fill{animation-play-state:paused;}',
             // 填满点按 DWELL/(DWELL+SHRINK) 换算成百分比，最后一段就是"丝滑缩回"
