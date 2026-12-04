@@ -788,34 +788,32 @@
         [].slice.call(el.querySelectorAll('[data-plate]')).forEach(function (a) {
             a.addEventListener('click', function () {
                 var mode = a.getAttribute('data-plate');
-                // ★ 不再自己拼路由：先退出主页，然后**完全照着用户手动点底部 tab 的路径**走一遍。
-                //   实测"手动点 tab"永远是正确的（用户 2026-12："再点一次底部纸币才真正进入"），
-                //   所以图版直接复用那条已验证的路，就不会先错再自愈。
+                // ★ 直接调板块入口函数：同步、无等待。点 tab 在 currentMode 已等于目标时
+                //   会被判成"重复点击 → 回主页"，只能靠事后守卫纠正，就必然有延迟（用户 2026-12 不接受）。
                 exit();
-                try { if (typeof currentMode === 'string') currentMode = 'settings'; } catch (e) { }
-                var tabEl = document.querySelector('.tab-item[data-target="' + mode + '"]');
-                if (tabEl) {
-                    tabEl.click();
+                var fn = mode === 'notes' ? 'enterNotesTab' : 'enterCoinsTab';
+                if (typeof window[fn] === 'function') {
+                    try { window[fn](); } catch (e) { }
                 } else if (typeof applyRoute === 'function') {
                     try { applyRoute('#' + mode).catch(function () { }); } catch (e) { }
                 }
                 syncLater();
-                                syncLater();
             });
         });
         [].slice.call(el.querySelectorAll('[data-jump]')).forEach(function (a) {
             a.addEventListener('click', function () {
                 var t = a.getAttribute('data-jump');
                 exit();
-                // ★ 与图版同一套做法：直接点那枚 tab，并把 currentMode 临时挪开。
-                //   否则 currentMode 已等于目标时会被判成"重复点击已激活 tab" ⇒
-                //   路由写了、主页又被重新进入，页面卡在封面（用户 2026-12 的读数：
-                //   hash #settings / home true / cls gate-ok dsh-home / vis view-home）。
-                try { if (typeof currentMode === 'string' && currentMode === t) currentMode = '__jump'; } catch (e) { }
-                var tabEl = document.querySelector('.tab-item[data-target="' + t + '"]');
-                if (tabEl) tabEl.click();
-                else if (typeof onTabClick === 'function') onTabClick(t);
-                ensureLeft(t);       // 事后守卫：350ms 后若主页又被进入，再退一次并切容器
+                // ★ 直接调对应入口函数（同步、无延迟）。点 tab 的路在 currentMode 已等于目标时
+                //   会被判成"重复点击 → 回主页"，只能靠事后守卫纠正 ⇒ 必然有延迟（用户 2026-12 不接受）。
+                var jumpFn = { settings: 'enterSettings', special: 'enterSpecialTab', articles: 'enterArticlesTab' }[t];
+                if (jumpFn && typeof window[jumpFn] === 'function') {
+                    try { window[jumpFn](); } catch (e) { }
+                } else {
+                    var tabEl = document.querySelector('.tab-item[data-target="' + t + '"]');
+                    if (tabEl) tabEl.click();
+                    else if (typeof onTabClick === 'function') onTabClick(t);
+                }
                 syncLater();
             });
         });
