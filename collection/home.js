@@ -123,6 +123,9 @@
             // ★ 底部 tab 栏：主页期间**落下去**（离开主页再升起来），带过渡而不是硬藏
             '.bottom-tabbar{transition:transform .34s cubic-bezier(.22,.61,.36,1),opacity .28s ease;}',
             'body.dsh-home-active .bottom-tabbar{transform:translateY(100%);opacity:0;pointer-events:none;}',
+            // ★ 落下去之后**彻底不占位**（用户 2026-12："这个位置还是会挡住文字，应该去掉"）：
+            //   动画播完再加 tabbar-gone，把 display 收掉；离开主页时先摘掉这个类，动画照样能升起来。
+            'body.dsh-home-active.tabbar-gone .bottom-tabbar{display:none;}',
             '@media (max-width:600px){.home-plates{flex-direction:column;gap:12px;}.home-plate{aspect-ratio:3/2;}}',
             '@media (prefers-reduced-motion: reduce){.home-slot{transition:none;}.home-prog{display:none;}.bottom-tabbar{transition:none;}}'
         ].join('');
@@ -477,6 +480,11 @@
         active = true;
         window.__homeActive = true;
         document.body.classList.add('dsh-home-active');
+        // ★ 等"落下去"的动画播完（0.34s）再把 tab 栏的 display 收掉，避免它在原位占高度挡住内容
+        if (window.__homeTabbarTimer) clearTimeout(window.__homeTabbarTimer);
+        window.__homeTabbarTimer = setTimeout(function () {
+            document.body.classList.add('tabbar-gone');
+        }, 380);
         // ★ 主页上**不允许任何 tab 处于选中态**（用户 2026-12："不要默认高亮选中纸币 —— 做一个主页出来
         //   就是避开这个的"）。启动流程里会先按默认模式给纸币加上 .active，这里统一摘掉。
         try {
@@ -549,6 +557,9 @@
     function exit() {
         active = false;
         window.__homeActive = false;
+        // ★ 先摘 tabbar-gone（恢复 display），再摘 dsh-home-active，这样"升起来"的过渡才有得播
+        if (window.__homeTabbarTimer) { clearTimeout(window.__homeTabbarTimer); window.__homeTabbarTimer = 0; }
+        document.body.classList.remove('tabbar-gone');
         document.body.classList.remove('dsh-home-active');
         stopTimer();
     }
