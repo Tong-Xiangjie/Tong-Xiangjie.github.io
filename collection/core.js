@@ -896,6 +896,20 @@ function switchViewContainer(key) {
 
     // ★ 不要清空内容，不要重置滚动，由各渲染函数自行处理
     container.style.display = 'block';
+
+    // ★ 视图切换时，让"框架"（侧栏 / 顶部搜索条 / 底部 tab 栏）跟内容一起做一次轻微重入。
+    //   为什么挂在这里：switchViewContainer 是所有视图切换的唯一收口（板块切换、分类下钻、
+    //   详情页、主页进出一律经过它），比在 tab-switcher 的七八个入口分别挂钩可靠得多。
+    //   时长 220ms 与 --dur-2 对齐，类由定时器自己摘掉，不会残留（残留会让后续动画不再触发）。
+    try {
+        document.body.classList.remove('mode-switching');
+        void document.body.offsetWidth;      // 强制重排，动画才能重新播
+        document.body.classList.add('mode-switching');
+        if (window.__modeSwitchTimer) clearTimeout(window.__modeSwitchTimer);
+        window.__modeSwitchTimer = setTimeout(function () {
+            document.body.classList.remove('mode-switching');
+        }, 240);
+    } catch (e) { }
 }
 
 function getRenderContainer() {

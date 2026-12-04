@@ -4346,3 +4346,39 @@ html[data-ui-style="glass"] .glass-blur-host::before { opacity: 1; }
 .settings-row:has(#uiStyleSwitch) { display: none !important; }
 #uiStyleSwitch { display: none !important; }
 .glass-bg-section { display: none !important; }
+
+/* ============================================================
+   视图切换时的"框架重入"动画（用户 2026-12：点进卡片后侧栏/搜索条/tab 栏都是硬跳）
+   ------------------------------------------------------------
+   · 由 core.js 的 switchViewContainer 统一挂 body.mode-switching，220ms 后自动摘除；
+   · 只动 opacity / transform，绝不碰 width / padding —— 否则会和 .sidebar.collapsed
+     的宽度过渡、以及主页 tab 栏的升降过渡打架；
+   · 内容本身的入场动画仍然是 .content-enter（这里不重复管）。
+   ============================================================ */
+body.mode-switching .sidebar {
+    animation: chromeSidebarIn var(--dur-2) var(--ease-out);
+}
+body.mode-switching .top-search-container {
+    animation: chromeTopIn 160ms var(--ease-out);
+}
+body.mode-switching .bottom-tabbar {
+    /* 只用透明度：tab 栏在主页有 transform 升降过渡，碰 transform 会互相覆盖 */
+    animation: chromeBarIn 160ms var(--ease-out);
+}
+@keyframes chromeSidebarIn {
+    from { opacity: 0.55; transform: translateX(-4px); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes chromeTopIn {
+    from { opacity: 0.6; transform: translateY(-2px); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes chromeBarIn {
+    from { opacity: 0.6; }
+    to   { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.mode-switching .sidebar,
+    body.mode-switching .top-search-container,
+    body.mode-switching .bottom-tabbar { animation: none; }
+}
