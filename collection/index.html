@@ -383,6 +383,9 @@
                           //   避免"先露出来再收起"的闪烁。这块样式不随 data-booting 一起被移除。
                           'html.dsh-home .sidebar { width: 0 !important; min-width: 0 !important; padding: 0 !important; opacity: 0 !important; border-right-color: transparent !important; }' +
                           'html.dsh-home .top-search-container { max-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; opacity: 0 !important; border-color: transparent !important; }' +
+                          // ★ 最外层保险：在 <html> 拿到 data-chrome-ready 之前，框架元素一律不可见。
+                          //   这样无论首帧落在哪个时机，搜索栏/侧栏/tab 栏都不会先露一下再被收起来。
+                          'html:not([data-chrome-ready]) .sidebar, html:not([data-chrome-ready]) .top-search-container, html:not([data-chrome-ready]) .bottom-tabbar { opacity: 0 !important; }' +
                           'html[data-booting] .sidebar, html[data-booting] .sidebar-toggle { opacity: 0 !important; pointer-events: none !important; }' +
                           // Whole bottom bar is hidden while loading (the user's call): then the active-tab
                           // colour question disappears entirely, and it slides up when the data is ready.
@@ -393,6 +396,8 @@
         (document.head || document.documentElement).appendChild(st);
     })();
     window.__booting = true;
+    // 框架元素的"可以显形"标记：首帧前它们是透明的，这里放行（主页会再被 dsh-home 收起）
+    setTimeout(function () { document.documentElement.setAttribute('data-chrome-ready', ''); }, 80);
     function __bootHide() {
         if (!window.__booting) return;
         var sc = document.querySelector('.top-search-container');
