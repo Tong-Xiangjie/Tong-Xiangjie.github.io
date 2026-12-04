@@ -24,33 +24,13 @@ const pfcoincommData = {
     series: [
         // ==================== 奥运系列（5层，有多品种） ====================
         {
-            seriesName: "第29届奥林匹克运动会纪念币",
-            year: 2022,
+            seriesName: "2008年 第29届奥林匹克运动会纪念币",
+            year: 2008,
             varieties: [
                 {
                     varietyName: "第一组 游泳",
                     copies: [
-                        {
-                            copyId: 22958592,
-                            country: "中华人民共和国",
-                            year: 2008,
-                            issueDate: "2006年9月20日",
-                            denomination: "1元",
-                            mint: "未知",
-                            material: "黄铜合金",
-                            diameter: "25mm",
-                            weight: "6.75g",
-                            edge: "交替丝齿",
-                            mintage: "2万",
-                            grade: "PF65",
-                            gradingCompany: "ACG",
-                            price: "57.5元",
-                            purchaseDate: "2026年7月10日",
-                            catalogNumber: "Unlisted",
-                            remark: "",
-                            img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/P2008-1-1-1.jpg",
-                            img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/P2008-1-1-2.jpg"
-                        }
+                        
                     ]
                 },
                 {
@@ -70,7 +50,7 @@ const pfcoincommData = {
                             mintage: "2万",
                             grade: "PF69",
                             gradingCompany: "ACG",
-                            price: "57.5元",
+                            price: "74元",
                             purchaseDate: "2026年7月10日",
                             catalogNumber: "Unlisted",
                             remark: "",
@@ -82,53 +62,13 @@ const pfcoincommData = {
                 {
                     varietyName: "第二组 体操",
                     copies: [
-                        {
-                            copyId: 22958596,
-                            country: "中华人民共和国",
-                            year: 2007,
-                            issueDate: "2007年6月20日",
-                            denomination: "1元",
-                            mint: "未知",
-                            material: "黄铜合金",
-                            diameter: "25mm",
-                            weight: "6.75g",
-                            edge: "交替丝齿",
-                            mintage: "2万",
-                            grade: "PF64",
-                            gradingCompany: "ACG",
-                            price: "57.5元",
-                            purchaseDate: "2026年7月10日",
-                            catalogNumber: "Unlisted",
-                            remark: "",
-                            img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/P2008-2-1-1.jpg",
-                            img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/P2008-2-1-2.jpg"
-                        }
+                        
                     ]
                 },
                 {
                     varietyName: "第二组 射箭",
                     copies: [
-                        {
-                            copyId: 22958595,
-                            country: "中华人民共和国",
-                            year: 2007,
-                            issueDate: "2007年6月20日",
-                            denomination: "1元",
-                            mint: "未知",
-                            material: "黄铜合金",
-                            diameter: "25mm",
-                            weight: "6.75g",
-                            edge: "交替丝齿",
-                            mintage: "2万",
-                            grade: "PF64",
-                            gradingCompany: "ACG",
-                            price: "57.5元",
-                            purchaseDate: "2026年7月10日",
-                            catalogNumber: "Unlisted",
-                            remark: "",
-                            img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/P2008-2-2-1.jpg",
-                            img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/P2008-2-2-2.jpg"
-                        }
+                        
                     ]
                 },
                 {
@@ -148,7 +88,7 @@ const pfcoincommData = {
                             mintage: "2万",
                             grade: "PF66",
                             gradingCompany: "ACG",
-                            price: "57.5元",
+                            price: "74元",
                             purchaseDate: "2026年7月10日",
                             catalogNumber: "Unlisted",
                             remark: "",
@@ -174,7 +114,7 @@ const pfcoincommData = {
                             mintage: "2万",
                             grade: "PF68",
                             gradingCompany: "ACG",
-                            price: "57.5元",
+                            price: "74元",
                             purchaseDate: "2026年7月10日",
                             catalogNumber: "Unlisted",
                             remark: "",
@@ -200,7 +140,7 @@ const pfcoincommData = {
                             mintage: "2万",
                             grade: "PF68",
                             gradingCompany: "ACG",
-                            price: "57.5元",
+                            price: "74元",
                             purchaseDate: "2026年7月10日",
                             catalogNumber: "Unlisted",
                             remark: "",
@@ -226,7 +166,7 @@ const pfcoincommData = {
                             mintage: "2万",
                             grade: "PF66",
                             gradingCompany: "ACG",
-                            price: "57.5元",
+                            price: "74元",
                             purchaseDate: "2026年7月10日",
                             catalogNumber: "Unlisted",
                             remark: "",
