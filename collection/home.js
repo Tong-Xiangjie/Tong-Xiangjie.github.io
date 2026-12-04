@@ -54,6 +54,15 @@
             '.home-nav:hover{opacity:1;}',
             '.home-prev{left:4px;}',
             '.home-next{right:4px;}',
+            // ★ 进度条（用户 2026-12 问"要不要加"）：只做一条 1px 细线，从中间向外填满一个停留周期。
+            //   用 CSS 动画而不是过渡：悬停/看图时可以直接 animation-play-state: paused 冻结在原处。
+            '.home-prog{width:min(1120px,98vw);margin:14px 0 0 50%;transform:translateX(-50%);',
+            'height:1px;background:var(--border,rgba(255,255,255,.14));overflow:hidden;}',
+            '.home-prog i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);',
+            'background:var(--text-secondary,#9aa0a6);}',
+            '.home-prog.is-run i{animation:homeProg ' + DWELL + 'ms linear forwards;}',
+            '.home-wrap.is-hover .home-prog.is-run i,.home-wrap.is-paused .home-prog.is-run i{animation-play-state:paused;}',
+            '@keyframes homeProg{from{transform:scaleX(0)}to{transform:scaleX(1)}}',
             /* 图注：一行 */
             // 图注：一行、不换行（用户 2026-12："这行字最好不换行"）——给它和轮播一样宽的居中行，
             // 这样长一点的条目也不会在中间断开。
@@ -70,7 +79,7 @@
             'body.dsh-home-active .sidebar{display:none;}',
             'body.dsh-home-active .sidebar-toggle{display:none;}',
             '@media (max-width:760px){.home-wrap{padding:34px 20px 52px;}.home-prev{left:-2px;}.home-next{right:-2px;}}',
-            '@media (prefers-reduced-motion: reduce){.home-slot{transition:none;}}'
+            '@media (prefers-reduced-motion: reduce){.home-slot{transition:none;}.home-prog{display:none;}}'
         ].join('');
         var s = document.createElement('style');
         s.id = STYLE_ID; s.textContent = css;
@@ -198,6 +207,15 @@
         return d;
     }
 
+    // 进度条从 0 重新播一次（每次切换/每次开始计时都调用）
+    function restartProg() {
+        var p = document.querySelector('.home-prog');
+        if (!p) return;
+        p.classList.remove('is-run');
+        void p.offsetWidth;          // 强制重排，动画才会从头播
+        p.classList.add('is-run');
+    }
+
     function layout() {
         var stage = document.querySelector('.home-stage');
         if (!stage) return;
@@ -241,6 +259,7 @@
             var cur = state.ring[state.pos];
             cap.textContent = captionOf(cur);
         }
+        restartProg();          // 每次切换都把进度条从头开始
     }
 
     function step(dir) {
@@ -286,6 +305,7 @@
             + '<button class="home-nav home-next" type="button" aria-label="下一张">›</button>'
             + '</div>'
             + '<div class="home-cap"></div>'
+            + '<div class="home-prog"><i></i></div>'
             + '</div>';
 
         var host = document.createElement('div');
@@ -321,9 +341,26 @@
         try { history.replaceState({ route: '' }, '', location.pathname + location.search); } catch (e) { }
 
         var stage = el.querySelector('.home-stage');
+        var wrapEl = el.querySelector('.home-wrap');
+        // ★ 看图期间暂停轮播与进度条；关掉大图后从 0 重新开始一个停留周期（用户 2026-12 的口径：
+        //   不是"重置计数"，而是"看图时不该继续转"）。closeModal 是站里现成的关图函数，包一层即可。
+        function hookCloseModal() {
+            if (window.__homeModalHooked || typeof window.closeModal !== 'function') return;
+            var orig = window.closeModal;
+            window.closeModal = function () {
+                var r = orig.apply(this, arguments);
+                if (active) {
+                    if (wrapEl) wrapEl.classList.remove('is-paused');
+                    restartProg();
+                    startTimer();
+                }
+                return r;
+            };
+            window.__homeModalHooked = true;
+        }
         if (stage) {
-            stage.addEventListener('mouseenter', function () { state.hovering = true; });
-            stage.addEventListener('mouseleave', function () { state.hovering = false; });
+            stage.addEventListener('mouseenter', function () { state.hovering = true; if (wrapEl) wrapEl.classList.add('is-hover'); });
+            stage.addEventListener('mouseleave', function () { state.hovering = false; if (wrapEl) wrapEl.classList.remove('is-hover'); });
             stage.addEventListener('click', function (e) {
                 var t = e.target;
                 if (t.closest && t.closest('.home-nav')) return;          // 按钮自己处理
@@ -332,7 +369,12 @@
                 var img = slot.getAttribute('data-img');
                 // ★ 只给**正面**：封面是陈列，不是查阅。传第二张会让大图弹窗出现翻面箭头，
                 //   既与轮播自己的 ‹ › 语义打架，也破坏"一物一视"的观感（用户 2026-12 的口径）。
-                if (img && typeof openModal === 'function') openModal(img);
+                if (img && typeof openModal === 'function') {
+                    stopTimer();
+                    if (wrapEl) wrapEl.classList.add('is-paused');
+                    openModal(img);
+                    hookCloseModal();
+                }
             });
         }
         var prev = el.querySelector('.home-prev'), next = el.querySelector('.home-next');
