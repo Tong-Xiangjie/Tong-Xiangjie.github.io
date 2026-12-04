@@ -751,6 +751,18 @@
                 //   随后的 syncRoute 用**陈旧路由**（#settings）写回去，视图就停在设置页
                 //   （用户 2026-12 的 console：hash=#settings / mode=notes / 可见容器 view-settings_container）。
                 try { if (location.hash !== '#' + mode) location.hash = mode; } catch (e) { }
+                // ★ 校验兜底提到分支**之前**：有记忆时走 leave() 会提前 return，
+                //   原来兜底写在后面，那条分支根本得不到保护（用户复现的正是这条）。
+                setTimeout(function () {
+                    try {
+                        var target = document.getElementById('view-' + mode + '_container');
+                        var visible = !!target && getComputedStyle(target).display !== 'none';
+                        if (visible) return;
+                        try { if (typeof currentMode === 'string') currentMode = 'settings'; } catch (e) { }
+                        var tab = document.querySelector('.tab-item[data-target="' + mode + '"]');
+                        if (tab) tab.click();
+                    } catch (e) { }
+                }, 600);
                 if (leave(mode)) return;          // 有记忆：leave 内部已经 applyRoute（会写 hash）
                 // ★ 可靠路径：applyRoute 落地后**校验**一次；400ms 还没切过去就点那枚 tab 兜底。
                 //   主页 → 纸币 → 我的 → 主页 → 纸币 这条路上，applyRoute 有时会被"正在应用路由"
@@ -758,20 +770,7 @@
                 if (typeof applyRoute === 'function') {
                     try { applyRoute('#' + mode).catch(function () { }); } catch (e) { }
                 }
-                // ★★ 最终兜底（按用户 console 实测："再点一次底部纸币才真正进入"）：
-                //    600ms 后检查目标板块的容器是否**真的可见**；没可见就把当前模式临时改成别处，
-                //    再点那枚 tab —— 这样 tab 逻辑不会把它当"重复点击已激活 tab"吞掉。
-                setTimeout(function () {
-                    try {
-                        var target = document.getElementById('view-' + mode + '_container');
-                        var visible = !!target && getComputedStyle(target).display !== 'none';
-                        if (visible) return;
-                        try { if (typeof currentMode === 'string') currentMode = (mode === 'notes' ? 'settings' : 'settings'); } catch (e) { }
-                        var tab = document.querySelector('.tab-item[data-target="' + mode + '"]');
-                        if (tab) tab.click();
-                    } catch (e) { }
-                }, 600);
-                syncLater();
+                                syncLater();
             });
         });
         [].slice.call(el.querySelectorAll('[data-jump]')).forEach(function (a) {
