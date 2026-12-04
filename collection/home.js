@@ -55,9 +55,13 @@
             '.home-prev{left:4px;}',
             '.home-next{right:4px;}',
             /* 图注：一行 */
-            '.home-cap{margin:22px 0 0;text-align:center;font-family:var(--serif,Georgia,"Songti SC",serif);',
-            'font-size:13.5px;line-height:1.85;letter-spacing:.02em;color:var(--text,#f4f4f7);',
-            'font-variant-numeric:tabular-nums;min-height:26px;}',
+            // 图注：一行、不换行（用户 2026-12："这行字最好不换行"）——给它和轮播一样宽的居中行，
+            // 这样长一点的条目也不会在中间断开。
+            '.home-cap{white-space:nowrap;text-align:center;width:min(1120px,98vw);',
+            'margin:22px 0 0 50%;transform:translateX(-50%);',
+            'font-family:var(--serif,Georgia,"Songti SC",serif);',
+            'font-size:13px;line-height:1.85;letter-spacing:.02em;color:var(--text,#f4f4f7);',
+            'font-variant-numeric:tabular-nums;min-height:26px;overflow:hidden;text-overflow:ellipsis;}',
             // ★ 底部那个「进入档案」按用户要求删掉了（回板块只靠底部 tab 栏），相关样式一并移除
             // ★ 主页不显示任何"站点框架"（用户 2026-12："侧边栏和上面的那个东西都不应该有"）：
             //   顶部搜索条（含搜索框与提示行）、侧边栏、侧栏折叠按钮一律隐藏，主页就是一整幅封面。
@@ -201,25 +205,36 @@
         // ★ 画框比例：固定 1.31（原 1.75 的 0.75 倍，用户 2026-12："改成现在的 0.75 倍"）。
         //   宽度按 H 算定值，于是五格的尺寸与间距**不随当前展示的那张图变化** —— 换图时画面不重排。
         var FRAME = 1.31;
+        // ★ 每一"层"的参数：|k|=0/1/2 是可见的三档；|k|>=3 继续向外走、继续缩小、透明度归零。
+        //   上一版把 |k|>=3 的坐标**钉死在 ±2 的位置**上，于是第 1/5 张的出画与入画
+        //   变成了"原地淡出/原地冒出"，看着像没动画（用户 2026-12 的反馈）。
+        var LV = [
+            { sc: 1.00, dx: 0.00, op: 1, br: 1.00 },
+            { sc: 0.78, dx: 0.58, op: 0.9, br: 0.82 },
+            { sc: 0.60, dx: 0.98, op: 0.7, br: 0.62 }
+        ];
+        function levelOf(abs) {
+            if (abs < 3) return LV[abs];
+            // 越界的格子：按层继续外移 + 继续缩小（它们已经不可见，只为让"出画/入画"有位移）
+            var extra = abs - 2;
+            return { sc: Math.max(0.2, 0.60 - 0.14 * extra), dx: 0.98 + 0.34 * extra, op: 0, br: 0.5 };
+        }
         var slots = [].slice.call(document.querySelectorAll('.home-slot'));
         for (var i = 0; i < slots.length; i++) {
-            var k0 = offsetOf(i);
-            var a0 = Math.min(Math.abs(k0), 2);
-            var sc0 = a0 === 0 ? 1 : (a0 === 1 ? 0.78 : 0.6);
-            slots[i].style.height = Math.round(H * sc0) + 'px';
-            slots[i].style.width = Math.round(H * sc0 * FRAME) + 'px';
+            var lv0 = levelOf(Math.abs(offsetOf(i)));
+            slots[i].style.height = Math.round(H * lv0.sc) + 'px';
+            slots[i].style.width = Math.round(H * lv0.sc * FRAME) + 'px';
         }
         var cw = Math.round(H * FRAME);
         for (var j = 0; j < slots.length; j++) {
             var k = offsetOf(j);
-            var abs = Math.abs(k);
-            var visible = abs <= 2;
-            var dx = abs === 0 ? 0 : Math.round(cw * (abs === 1 ? 0.58 : 0.98));
+            var lv = levelOf(Math.abs(k));
+            var dx = Math.round(cw * lv.dx);
             slots[j].style.transform = 'translate(-50%,-50%) translateX(' + (k < 0 ? -dx : dx) + 'px)';
-            slots[j].style.zIndex = String(5 - abs);
-            slots[j].style.opacity = visible ? (abs === 0 ? '1' : (abs === 1 ? '0.9' : '0.7')) : '0';
-            slots[j].style.filter = abs === 0 ? 'none' : ('brightness(' + (abs === 1 ? 0.82 : 0.62) + ')');
-            slots[j].classList.toggle('is-center', abs === 0);
+            slots[j].style.zIndex = String(Math.max(1, 5 - Math.abs(k)));
+            slots[j].style.opacity = String(lv.op);
+            slots[j].style.filter = lv.br >= 1 ? 'none' : ('brightness(' + lv.br + ')');
+            slots[j].classList.toggle('is-center', Math.abs(k) === 0);
         }
         var cap = document.querySelector('.home-cap');
         if (cap) {
