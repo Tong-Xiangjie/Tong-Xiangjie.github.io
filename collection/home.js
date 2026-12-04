@@ -771,16 +771,15 @@
         // ★ 图版（纸币 / 硬币）：有"上次位置"就回那里，没有就进概览；次入口直接切 tab
         //   ★ 末尾那次 syncRoute 是保险：onTabClick 的入参形态（元素 vs 字符串）每个入口不完全一致，
         //     万一没把路由写进地址栏，刷新就会回到主页（用户 2026-12 报的现象）。
-        function syncLater() {
+        // ★ 只写"目标地址"，绝不调 syncRoute()：syncRoute 用 router 内部那份可能陈旧的记录反推地址，
+        //   从设置页出来点纸币时它仍返回 settings，会把 #settings 写回去（用户 2026-12 实测调用栈）。
+        function syncLater(target) {
             setTimeout(function () {
                 try {
-                    if (typeof syncRoute === 'function') syncRoute();
-                    // ★ 不只是"hash 为空时"才补：hash 有可能是旧值（比如 #settings）。
-                    //   实测 主页→点纸币 之后 mode 已变成 notes，但 hash 仍是 #settings ⇒ 页面停在"我的"
-                    //   （用户 2026-12 的 P0-1，最终定位就在这里）。
-                    if (typeof buildRoute === 'function') {
-                        var r = buildRoute();
-                        if (r && location.hash !== '#' + r) history.replaceState({ route: r }, '', '#' + r);
+                    if (!target) return;
+                    var want = '#' + target;
+                    if ((location.hash || '') !== want) {
+                        history.replaceState({ route: target }, '', location.pathname + location.search + want);
                     }
                 } catch (e) { }
             }, 80);
@@ -788,35 +787,47 @@
         [].slice.call(el.querySelectorAll('[data-plate]')).forEach(function (a) {
             a.addEventListener('click', function () {
                 var mode = a.getAttribute('data-plate');
-                // ★ 不再自己拼路由：先退出主页，然后**完全照着用户手动点底部 tab 的路径**走一遍。
-                //   实测"手动点 tab"永远是正确的（用户 2026-12："再点一次底部纸币才真正进入"），
-                //   所以图版直接复用那条已验证的路，就不会先错再自愈。
                 exit();
-                try { if (typeof currentMode === 'string') currentMode = 'settings'; } catch (e) { }
-                var tabEl = document.querySelector('.tab-item[data-target="' + mode + '"]');
-                if (tabEl) {
-                    tabEl.click();
-                } else if (typeof applyRoute === 'function') {
+                // ★ 直接走路由（applyRoute 按地址渲染，不继承内存里的模式状态），
+                //   **不再点 tab** —— 点 tab 在 currentMode 已等于目标时会被判成"重复点击 → 回主页"，
+                //   只能靠事后守卫纠正，必然带延迟（用户 2026-12 明确不接受）。
+                //   applyRoute 偶尔不落地（探针实测），所以补一个 120ms 的短校验，远低于感知阈值。
+                if (typeof applyRoute === 'function') {
                     try { applyRoute('#' + mode).catch(function () { }); } catch (e) { }
                 }
-                syncLater();
-                                syncLater();
+                setTimeout(function () {
+                    try {
+                        var box = document.getElementById('view-' + mode + '_overview');
+                        var fnName = mode === 'notes' ? 'enterNotesTab' : 'enterCoinsTab';
+                        if (!box || getComputedStyle(box).display === 'none') {
+                            // 容器没切过来就先切容器，再调入口（只调入口有时不改 display）
+                            // 容器 key 是 notes_overview / coins_overview（不是 notes），传错会新建一个空容器
+                            if (typeof switchViewContainer === 'function') switchViewContainer(mode + '_overview');
+                            if (typeof window[fnName] === 'function') window[fnName]();
+                        }
+                    } catch (e) { }
+                }, 120);
+                syncLater(mode);
             });
         });
         [].slice.call(el.querySelectorAll('[data-jump]')).forEach(function (a) {
             a.addEventListener('click', function () {
                 var t = a.getAttribute('data-jump');
                 exit();
-                // ★ 与图版同一套做法：直接点那枚 tab，并把 currentMode 临时挪开。
-                //   否则 currentMode 已等于目标时会被判成"重复点击已激活 tab" ⇒
-                //   路由写了、主页又被重新进入，页面卡在封面（用户 2026-12 的读数：
-                //   hash #settings / home true / cls gate-ok dsh-home / vis view-home）。
-                try { if (typeof currentMode === 'string' && currentMode === t) currentMode = '__jump'; } catch (e) { }
-                var tabEl = document.querySelector('.tab-item[data-target="' + t + '"]');
-                if (tabEl) tabEl.click();
-                else if (typeof onTabClick === 'function') onTabClick(t);
-                ensureLeft(t);       // 事后守卫：350ms 后若主页又被进入，再退一次并切容器
-                syncLater();
+                // ★ 与图版同一套：走路由 + 120ms 校验兜底，不点 tab（避免"重复点击"吞掉 + 事后纠正的延迟）。
+                var jumpFn = { settings: 'enterSettings', special: 'enterSpecialTab', articles: 'enterArticlesTab' }[t];
+                if (typeof applyRoute === 'function') {
+                    try { applyRoute('#' + t).catch(function () { }); } catch (e) { }
+                }
+                setTimeout(function () {
+                    try {
+                        var box = document.getElementById('view-' + t + '_container');
+                        if ((!box || getComputedStyle(box).display === 'none') && jumpFn && typeof window[jumpFn] === 'function') {
+                            window[jumpFn]();
+                        }
+                    } catch (e) { }
+                }, 120);
+                syncLater(t);
             });
         });
 
