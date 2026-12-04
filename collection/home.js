@@ -298,49 +298,41 @@
     // ★ 手动切换（‹ ›）时不能"啪"地跳回 0 —— 用户 2026-12："手动切换也要快速丝滑缩减至 0"。
     //   做法：先冻结在当前宽度，用 260ms 缓出缩到 0，再重新开始填满。
     //   自动切换时条子本来就已经走到 0（keyframes 最后一段），这段动画是 0→0，看不出来。
+    // ★ 进度条改成"每帧按时间算宽度"，不再用 CSS animation：
+    //   之前依赖 animationDuration + 重启时序，被暂停/重进/看门狗打断一次就会出现
+    //   "飞速满格然后卡住"（用户 2026-12 反复复现）。现在只有两个变量——
+    //   `barResetAt`（本次切换的时刻）和 `barFrom`（切换那一刻的宽度），其余全是算术。
+    var barResetAt = 0, barFrom = 0;
     function restartProg() {
         var p = document.querySelector('.home-prog');
-        if (!p) return;
-        var fill = p.querySelector('.data-loading-fill');
-        if (!fill) return;
-        // ★ 必须先量、再撤类：撤掉 is-run 的瞬间 fill 会立刻回到 CSS 里的 width:0。
-        var w = fill.getBoundingClientRect().width;
-        p.classList.remove('is-run');
-        try { if (fill.__shrink) { fill.__shrink.cancel(); fill.__shrink = null; } } catch (e) { }
+        var fill = p ? p.querySelector('.data-loading-fill') : null;
+        // 记下"切换这一刻的宽度"，作为缩回的起点（不是一律从 100% 掉下来）
+        barFrom = fill ? (fill.getBoundingClientRect().width / (p.clientWidth || 1)) * 100 : 0;
+        if (!(barFrom >= 0)) barFrom = 0;
+        if (barFrom > 100) barFrom = 100;
+        barResetAt = Date.now();
+        if (p) p.classList.remove('is-run');   // 停掉旧的 CSS 动画，之后全靠 rAF 画
+    }
 
-        // 开始填满。★ 时长按"本轮还剩多少"算：缩回本身要 SHRINK，加上 onfinish → 加类这段链路的延迟，
-        //   固定用 DWELL 会让条子差一点点不满（实测：约 0.95 处就切图）。这里用剩余预算补平，
-        //   保证**切图那一刻条子正好走满**。
-        var startFill = function () {
-            var now = Date.now();
-            var elapsed = lastSwitchAt ? (now - lastSwitchAt) : 0;
-            // ★ elapsed 必须是"这一轮已经过去的时间"；看图/重进主页时 lastSwitchAt 可能是很久以前，
-            //   直接算会得到负数 → 预算被夹到 400ms ⇒ 条子四分之一秒就满（用户 2026-12 报的
-            //   "飞速达到全满然后卡住"）。超出本轮时长就当作新一轮开始。
-            if (elapsed < 0 || elapsed >= DWELL) {
-                lastSwitchAt = now;
-                elapsed = 0;
+    function barLoop() {
+        if (!active) return;
+        var p = document.querySelector('.home-prog');
+        var fill = p ? p.querySelector('.data-loading-fill') : null;
+        if (fill) {
+            var m = document.getElementById('imageModal');
+            var modalOpen = !!m && getComputedStyle(m).display !== 'none';
+            if (!modalOpen && state.timer) {
+                var el = Date.now() - barResetAt;
+                var w;
+                if (el < SHRINK) {
+                    w = barFrom * (1 - el / SHRINK);              // 缩回 0（缓出感靠线性+短时长）
+                } else {
+                    w = Math.min(100, 100 * (el - SHRINK) / DWELL); // 重新填满
+                }
+                fill.style.width = w.toFixed(2) + '%';
             }
-            var budget = Math.max(2500, DWELL - elapsed);   // 下限 2.5s：绝不允许"飞速满格"
-            fill.style.animationDuration = budget + 'ms';
-            fill.style.width = '';
-            void fill.offsetWidth;
-            p.classList.add('is-run');
-        };
-
-        if (w > 0 && typeof fill.animate === 'function') {
-            fill.style.width = '0px';
-            var a = fill.animate([{ width: w + 'px' }, { width: '0px' }],
-                { duration: SHRINK, easing: 'cubic-bezier(.33,0,.2,1)' });
-            fill.__shrink = a;
-            a.onfinish = function () {
-                try { a.cancel(); } catch (e) { }
-                fill.__shrink = null;
-                startFill();
-            };
-            return;
         }
-        startFill();
+        requestAnimationFrame(barLoop);
     }
 
     function layout() {
@@ -712,6 +704,7 @@
         startWatch();             // 看门狗：盯弹窗可见性，自动停/续
         startClassGuard();        // class 被站点重写时立刻补回，防止框架闪出来
         lockSearchBar(true);      // 搜索条用行内 !important 锁死，重写类也动不到
+        requestAnimationFrame(barLoop);   // 进度条：每帧按时钟画
         return true;
     }
 
