@@ -54,6 +54,9 @@
             'transition:transform ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),height ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),',
             'width ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),opacity ' + MOVE + 'ms ease,filter ' + MOVE + 'ms ease;}',
             '.home-slot img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;}',
+            // ★ 进入主页的**第一次**布局不许过渡：否则所有格子会从默认位置"飞"到各自位置，
+            //   看起来像散牌（用户 2026-12）。由 enter() 挂 .no-anim，两次 rAF 后摘掉。
+            '.home-stage.no-anim .home-slot{transition:none !important;}',
             '.home-slot.is-center{pointer-events:auto;cursor:zoom-in;}',
             '.home-ph{height:100%;width:200px;display:flex;align-items:center;justify-content:center;',
             'border:1px dashed var(--border,rgba(255,255,255,.28));border-radius:2px;',
@@ -298,8 +301,16 @@
         //   固定用 DWELL 会让条子差一点点不满（实测：约 0.95 处就切图）。这里用剩余预算补平，
         //   保证**切图那一刻条子正好走满**。
         var startFill = function () {
-            var elapsed = lastSwitchAt ? (Date.now() - lastSwitchAt) : 0;
-            var budget = Math.max(400, DWELL - elapsed);
+            var now = Date.now();
+            var elapsed = lastSwitchAt ? (now - lastSwitchAt) : 0;
+            // ★ elapsed 必须是"这一轮已经过去的时间"；看图/重进主页时 lastSwitchAt 可能是很久以前，
+            //   直接算会得到负数 → 预算被夹到 400ms ⇒ 条子四分之一秒就满（用户 2026-12 报的
+            //   "飞速达到全满然后卡住"）。超出本轮时长就当作新一轮开始。
+            if (elapsed < 0 || elapsed >= DWELL) {
+                lastSwitchAt = now;
+                elapsed = 0;
+            }
+            var budget = Math.max(800, DWELL - elapsed);
             fill.style.animationDuration = budget + 'ms';
             fill.style.width = '';
             void fill.offsetWidth;
@@ -596,8 +607,20 @@
         });
 
         layout();                 // 先按窗口高度定一次尺寸
-        requestAnimationFrame(layout);   // 布局落地后再对一次（图片尺寸依赖容器高度）
+        // ★ 第一次布局关掉过渡（否则格子会从默认位置飞向各自位置 = "散牌"），两次 rAF 后再打开
+        if (stage) {
+            stage.classList.add('no-anim');
+            requestAnimationFrame(function () {
+                layout();
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () {
+                        stage.classList.remove('no-anim');
+                    });
+                });
+            });
+        }
         restartProg();            // 进入主页时从头开始走第一轮
+        lastSwitchAt = Date.now();   // 第一轮的计时起点，避免预算算出负数
         startTimer();
         return true;
     }
