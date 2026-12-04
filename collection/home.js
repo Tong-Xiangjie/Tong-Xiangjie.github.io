@@ -37,17 +37,18 @@
             /* 轮播 */
             '.home-stage{position:relative;height:clamp(210px,30vh,300px);margin:clamp(36px,7vh,72px) 0 0;',
             'overflow:hidden;}',
-            '.home-slot{position:absolute;top:50%;left:50%;transform-origin:center center;',
-            'transition:transform ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),opacity ' + MOVE + 'ms ease,filter ' + MOVE + 'ms ease;',
-            'will-change:transform,opacity;}',
+            // ★ 槽位：绝对定位在舞台中心，**高度由 JS 给像素**（不用 transform:scale ——
+            //   百分比位移是相对元素自身宽度的，五格宽窄不同，用百分比算必然错位）。
+            '.home-slot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);transform-origin:center center;',
+            'transition:transform ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),opacity ' + MOVE + 'ms ease,filter ' + MOVE + 'ms ease,height ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1);',
+            'will-change:transform,height,opacity;}',
             '.home-slot img{display:block;height:100%;width:auto;max-width:none;object-fit:contain;}',
             /* 占位（没有图时） */
-            '.home-ph{height:100%;width:220px;display:flex;align-items:center;justify-content:center;',
+            '.home-ph{height:100%;width:200px;display:flex;align-items:center;justify-content:center;',
             'border:1px dashed var(--border,rgba(255,255,255,.28));border-radius:2px;',
             'font-size:11px;letter-spacing:.12em;color:var(--text-secondary,#9aa0a6);text-align:center;padding:8px;}',
-            /* 中间那张的信息 */
-            '.home-cap{position:absolute;left:50%;transform:translateX(-50%);text-align:center;',
-            'margin-top:calc(clamp(210px,30vh,300px) / 2 + 18px);width:100%;}',
+            /* 中间那张的信息（正常文档流，紧跟舞台下方） */
+            '.home-cap{margin:24px 0 0;text-align:center;}',
             '.home-cap-1{font-family:var(--serif,Georgia,"Songti SC",serif);font-size:15px;letter-spacing:.04em;',
             'color:var(--text,#f4f4f7);}',
             '.home-cap-2{font-size:11px;letter-spacing:.08em;color:var(--text-secondary,#9aa0a6);margin-top:5px;',
@@ -148,18 +149,30 @@
     }
 
     function paintSlots() {
+        var stage = document.querySelector('.home-stage');
+        if (!stage) return;
+        var H = stage.clientHeight || 240;
         var slots = document.querySelectorAll('.home-slot');
+        // 第一遍：按层级定高度（用像素，不用 transform:scale —— 缩放会连带影响百分比位移的口径）
         for (var i = 0; i < slots.length; i++) {
-            var k = parseInt(slots[i].getAttribute('data-k'), 10);
+            var k0 = parseInt(slots[i].getAttribute('data-k'), 10) || 0;
+            var a0 = Math.abs(k0);
+            var sc0 = a0 === 0 ? 1 : (a0 === 1 ? 0.78 : 0.6);
+            slots[i].style.height = Math.round(H * sc0) + 'px';
+        }
+        // 第二遍：以**中间那张的实际宽度**为基准算像素位移
+        var center = document.querySelector('.home-slot[data-k="0"]');
+        var cw = center ? center.getBoundingClientRect().width : H * 1.4;
+        if (!cw) cw = H * 1.4;
+        for (var j = 0; j < slots.length; j++) {
+            var k = parseInt(slots[j].getAttribute('data-k'), 10) || 0;
             var abs = Math.abs(k);
-            var scale = abs === 0 ? 1 : (abs === 1 ? 0.78 : 0.6);
-            var dx = abs === 0 ? 0 : (abs === 1 ? 58 : 98);
-            var tx = (k < 0 ? -dx : dx);
-            slots[i].style.zIndex = String(5 - abs);
-            slots[i].style.opacity = abs === 0 ? '1' : (abs === 1 ? '0.9' : '0.7');
-            slots[i].style.filter = abs === 0 ? 'none' : ('brightness(' + (abs === 1 ? 0.82 : 0.62) + ')');
-            slots[i].style.transform = 'translate(-50%,-50%) translateX(' + tx + '%) scale(' + scale + ')';
-            slots[i].style.cursor = abs === 0 ? 'zoom-in' : 'default';
+            var dx = abs === 0 ? 0 : Math.round(cw * (abs === 1 ? 0.58 : 0.98));
+            slots[j].style.zIndex = String(5 - abs);
+            slots[j].style.opacity = abs === 0 ? '1' : (abs === 1 ? '0.9' : '0.7');
+            slots[j].style.filter = abs === 0 ? 'none' : ('brightness(' + (abs === 1 ? 0.82 : 0.62) + ')');
+            slots[j].style.transform = 'translate(-50%,-50%) translateX(' + (k < 0 ? -dx : dx) + 'px)';
+            slots[j].style.cursor = abs === 0 ? 'zoom-in' : 'default';
         }
     }
 
