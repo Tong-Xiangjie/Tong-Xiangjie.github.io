@@ -239,6 +239,8 @@ const sumProbe = await J(`var m = document.querySelector('.sheet-modal');
     tblBorder: tbl ? getComputedStyle(tbl).borderTopWidth : null,
     bodyPadTop: (function () { var b = m.querySelector('.sheet-body'); return b ? getComputedStyle(b).paddingTop : ''; })(),
     thTop: thCs ? thCs.top : '', thPadTop: thCs ? thCs.paddingTop : '',
+    gapH: (function () { var g = m.querySelector('.sheet-topgap'); return g ? Math.round(g.getBoundingClientRect().height) : null; })(),
+    gapBg: (function () { var g = m.querySelector('.sheet-topgap'); return g ? getComputedStyle(g).backgroundColor : ''; })(),
     td2Right: (function () { var td = tbl ? tbl.querySelector('tbody td:nth-child(2)') : null; return td ? getComputedStyle(td).borderRightWidth : null; })(),
     td2Left: (function () { var td = tbl ? tbl.querySelector('tbody td:nth-child(2)') : null; return td ? getComputedStyle(td).borderLeftWidth : null; })(),
     soldTitle: soldRows.length ? (soldRows[0].getAttribute('title') || '') : '',
@@ -258,26 +260,40 @@ ok(sumProbe.gap !== null && sumProbe.gap >= 4,
 //   与表格竖线对不齐，用户 2026-11 报的正是这个）。同时"格与格之间只有一条线"（不重叠）。
 ok(parseFloat(sumProbe.borderTop) > 0 && parseFloat(sumProbe.borderBottom) > 0 && parseFloat(sumProbe.td2Right) > 0 && parseFloat(sumProbe.td2Left) === 0,
     `⑧ 框线画在格子上且不重叠：表头上下 ${sumProbe.borderTop}/${sumProbe.borderBottom}、第 2 格左 ${sumProbe.td2Left} 右 ${sumProbe.td2Right}`);
-// ★★ "表头上面露字"的正确解法：**保留** 10px 上内边距（用户 2026-11 明确"不应该直接删掉"），
-//   让 sticky 表头**只在滚动时**向上长出来盖住那条缝 —— 静止时不改变表头高度（否则缝隙会翻倍，
-//   用户追问的"这不是会让表格变形？"指的就是这个）。判据：静止 padding-top=4px；滚动后 =14px。
-ok(sumProbe.bodyPadTop === '10px',
-    `⑧ 滚动容器上内边距保留 10px（实际 ${sumProbe.bodyPadTop}）`);
-ok(sumProbe.thTop === '-10px' && parseFloat(sumProbe.thPadTop) === 4,
-    `⑧ 静止时表头不变形（computed top=${sumProbe.thTop}、padding-top=${sumProbe.thPadTop}px）`);
+// ★★ "表头上面露字"的正确解法（用户 2026-11 最终口径）：
+//   "表头的大小和位置不应该动，你应该只要上面部分的效果是'挡住下面'而不是让表头变高挡住。"
+//   ⇒ 那 10px 留白改由**滚动容器外面**的一条不透明挡条承担（.sheet-topgap）：
+//     它在滚动区之外，滚动的行到不了它后面；表头的尺寸/位置一个像素都不变。
+const gapAlpha = (() => {
+    const m = String(sumProbe.gapBg || '').match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const parts = m[1].split(',').map(s => parseFloat(s));
+    return parts.length === 4 ? parts[3] : 1;
+})();
+ok(sumProbe.gapH >= 8 && gapAlpha === 1,
+    `⑧ 上方有一条**不透明**挡条承担那 10px 留白（高 ${sumProbe.gapH}px、backgroundColor=${sumProbe.gapBg}、alpha=${gapAlpha}）`);
+ok(sumProbe.bodyPadTop === '0px',
+    `⑧ 滚动容器自己**没有**上内边距（否则那段就是"窗口"；实际 ${sumProbe.bodyPadTop}）`);
+ok(sumProbe.thTop === '0px' && parseFloat(sumProbe.thPadTop) === 4,
+    `⑧ 表头尺寸/位置不动（computed top=${sumProbe.thTop}、padding-top=${sumProbe.thPadTop}px）`);
 const scrolledProbe = await J(`var m = document.querySelector('.sheet-modal');
   var b = m && m.querySelector('.sheet-body');
   if (!b) return { ok:false };
+  var th = m.querySelector('.sheet-table thead th');
+  var h0 = th ? Math.round(th.getBoundingClientRect().height) : null;
+  var p0 = th ? getComputedStyle(th).paddingTop : null;
   b.scrollTop = 160;
   await new Promise(r => setTimeout(r, 400));
-  var th = m.querySelector('.sheet-table thead th');
-  var cs = th ? getComputedStyle(th) : null;
+  var h1 = th ? Math.round(th.getBoundingClientRect().height) : null;
+  var p1 = th ? getComputedStyle(th).paddingTop : null;
   var tr = th ? th.getBoundingClientRect() : null, br = b.getBoundingClientRect();
-  return { ok:true, cls: b.classList.contains('sheet-scrolled'), padTop: cs ? cs.paddingTop : '',
+  return { ok:true, h0: h0, h1: h1, p0: p0, p1: p1, scrolled: b.scrollTop > 0,
     thTop: tr ? Math.round(tr.top) : null, bodyTop: Math.round(br.top),
     covers: !!(tr && tr.top <= br.top) };`);
-ok(scrolledProbe.ok && scrolledProbe.cls && parseFloat(scrolledProbe.padTop) >= 10 && scrolledProbe.covers,
-    `⑧ 滚动后表头加厚并盖住那条缝（.sheet-scrolled=${scrolledProbe.cls}、padding-top=${scrolledProbe.padTop}、表头顶 ${scrolledProbe.thTop} ≤ 容器顶 ${scrolledProbe.bodyTop}）`);
+ok(scrolledProbe.ok && scrolledProbe.scrolled && scrolledProbe.h0 === scrolledProbe.h1 && scrolledProbe.p0 === scrolledProbe.p1,
+    `⑧ 滚动后表头**高度与内边距一点没变**（${scrolledProbe.h0}px→${scrolledProbe.h1}px、padding ${scrolledProbe.p0}→${scrolledProbe.p1}）`);
+ok(scrolledProbe.covers,
+    `⑧ 滚动后表头仍贴住滚动口顶部（表头顶 ${scrolledProbe.thTop} ≤ 容器顶 ${scrolledProbe.bodyTop}），上面不漏字`);
 ok(sumProbe.soldTitle === '该藏品已售出，未入库',
     `⑨b 已售出行提示语 = "该藏品已售出，未入库"（实际 ${JSON.stringify(sumProbe.soldTitle)}）`);
 ok(sumProbe.soldCount >= 1 && sumProbe.soldCount < sumProbe.dataRows && sumProbe.soldDeco === 'line-through',

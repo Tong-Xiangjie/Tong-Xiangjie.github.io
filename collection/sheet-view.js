@@ -55,13 +55,14 @@
             '.sheet-close{flex:0 0 auto;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;',
             'border:0;background:rgba(0,0,0,.55);color:#fff;}',
             '.sheet-close:hover{background:rgba(0,0,0,.8);}',
-            // ★ 上内边距**保留**（10px 是抬头与表格之间该有的呼吸；用户 2026-11 明确"不应该直接删掉"）。
-            //   露字的真正原因是：sticky 表头贴在滚动口顶部(top:0)，而这段 10px 是滚动容器自己的内边距
-            //   ⇒ 它是一扇"窗口"，滚过的行会从那里露出来。
-            //   解法：让表头**自己向上盖住这条缝** —— th 用 top:-10px 把盒子顶到缝里，
-            //   同时把 padding-top 加到 14px，文字位置不变（仍是缝下方 4px），
-            //   而 th 的背景是**不透明**的，缝于是被一块与面板同色的实底盖住。
-            '.sheet-body{flex:1 1 auto;min-height:60px;overflow:auto;padding:10px 14px 8px;}',
+            // ★★ 抬头与表格之间那 10px 留白保留，但**不能放在滚动容器上**（用户 2026-11）：
+            //   滚动容器的内边距区域是"一扇窗"，滚过的行会从那里露出来。
+            //   ⇒ 改由滚动容器**外面**的一条不透明挡条（.sheet-topgap）承担 ——
+            //     它在滚动区之外，任何东西都滚不到它后面；表头自身的尺寸与位置一点不动。
+            //   用户原话："表头的大小和位置不应该动，你应该只要上面部分的效果是'挡住下面'。"
+            '.sheet-topgap{flex:0 0 auto;height:10px;',
+            'background-color:#0f0f12;background-image:linear-gradient(var(--bg-light,#1a1a1e),var(--bg-light,#1a1a1e));}',
+            '.sheet-body{flex:1 1 auto;min-height:60px;overflow:auto;padding:0 14px 8px;}',
             '.sheet-msg{padding:18px 4px;font-size:13px;color:var(--text-secondary,#9aa0a6);line-height:1.7;text-align:center;}',
             // ★ 表头（列名行）：与窗口抬头拉开距离（.sheet-body 的上内边距）、
             //   **上下都有框线**、背景用面板同色（不是更深的 var(--bg)，否则会出现一条色带）。
@@ -76,17 +77,12 @@
             '.sheet-table th,.sheet-table td{border:0;border-right:1px solid var(--border,rgba(255,255,255,.14));',
             'border-bottom:1px solid var(--border,rgba(255,255,255,.14));padding:4px 7px;vertical-align:middle;text-align:center;}',
             '.sheet-table th:first-child,.sheet-table td:first-child{border-left:1px solid var(--border,rgba(255,255,255,.14));}',
-            '.sheet-table thead th{position:sticky;top:-10px;z-index:2;font-weight:600;text-align:center;padding-top:4px;',
+            '.sheet-table thead th{position:sticky;top:0;z-index:2;font-weight:600;text-align:center;padding-top:4px;',
             // ★ 与面板同一套"不透明底 + 主题色叠层"：这样表头既不透明，颜色又与面板一致（无色带）。
             'background-color:#0f0f12;background-image:linear-gradient(var(--bg-light,#1a1a1e),var(--bg-light,#1a1a1e));',
             // 表头自己的上下框线（比格线略重）：滚起来它仍是一条完整的"表头带"
             'border-top:1px solid var(--border,rgba(255,255,255,.3));border-bottom:1px solid var(--border,rgba(255,255,255,.3));}',
             '.sheet-table tbody tr:last-child td{border-bottom:1px solid var(--border,rgba(255,255,255,.2));}',
-            // ★★ 只有**滚动时**才把表头加厚去盖那条缝（用户 2026-11 追问："这不是会让表格变形？"）：
-            //   静止时表头保持原样（4px 内边距），一旦滚动才加 10px —— 静态下不会有"表头变高、
-            //   缝隙翻倍"的观感变化；滚动时才向上长出来盖住内边距那条缝。
-            //   ★ top:-10px 一直挂着没关系：sticky 的偏移不影响布局，只在"贴住"时才生效。
-            '.sheet-body.sheet-scrolled .sheet-table thead th{padding-top:14px;}',
             '.sheet-table tr.sheet-total td{font-weight:700;}',
             // ★ 已售出/退回的行：灰化 + 删除线（不新开"已售出"列）
             '.sheet-table tr.sheet-sold td{color:var(--text-secondary,#9aa0a6);text-decoration:line-through;opacity:.75;}',
@@ -306,6 +302,9 @@
             '<a class="sheet-dl" href="#" target="_blank" rel="noopener">下载清单</a>' +
             '<button class="sheet-close" type="button" aria-label="关闭">×</button>' +
             '</div>' +
+            // ★ 不透明挡条：位置在滚动区**外面**，所以滚动的行永远到不了它后面。
+            //   抬头与表格之间那 10px 留白由它承担，表头自身的尺寸/位置完全不动。
+            '<div class="sheet-topgap"></div>' +
             '<div class="sheet-body cscroll-host"><div class="sheet-msg">正在读取清单…</div><div class="sheet-scroll" hidden></div></div>' +
             '</div>';
         document.body.appendChild(modal);
@@ -355,19 +354,9 @@
             scroll.innerHTML = r.html;
             scroll.hidden = false;
             msg.hidden = true;
-            // ★ 滚动时给滚动容器挂 .sheet-scrolled：表头这时才加厚去盖住内边距那条缝（静止时不变形）。
+            // ★ 每次打开把滚动位置归零（表头不再任何情况下改变尺寸/位置，这里只清残留的滚动位置）。
             var body = m.querySelector('.sheet-body');
-            if (body) {
-                if (!body.__sheetScrollBound) {
-                    body.__sheetScrollBound = true;
-                    body.addEventListener('scroll', function () {
-                        if (body.scrollTop > 2) body.classList.add('sheet-scrolled');
-                        else body.classList.remove('sheet-scrolled');
-                    });
-                }
-                body.classList.remove('sheet-scrolled');   // 每次打开都从"未滚动"状态开始
-                body.scrollTop = 0;
-            }
+            if (body) body.scrollTop = 0;
             // ★ 滚动条用站里**自绘**的那套（scrollbar.js）：挂上 cscroll-host 后让它重新扫一遍，
             //   横向溢出也走同一个滑块 —— 原生条又粗又不跟主题（用户 2026-11 要求移植）。
             try { if (typeof window.refreshCustomScrollbars === 'function') window.refreshCustomScrollbars(); } catch (e) { }
