@@ -758,22 +758,19 @@
                 if (typeof applyRoute === 'function') {
                     try { applyRoute('#' + mode).catch(function () { }); } catch (e) { }
                 }
-                // ★ 决定性兜底：500ms 后如果视图还不在目标板块，就直接调该板块自己的入场函数
-                //   + switchViewContainer。为什么不用 tab.click()：currentMode 已是 notes 时，
-                //   tab 逻辑会把它当"重复点已激活 tab"（甚至回主页），永远切不过去（实测三次）。
+                // ★★ 最终兜底（按用户 console 实测："再点一次底部纸币才真正进入"）：
+                //    600ms 后检查目标板块的容器是否**真的可见**；没可见就把当前模式临时改成别处，
+                //    再点那枚 tab —— 这样 tab 逻辑不会把它当"重复点击已激活 tab"吞掉。
                 setTimeout(function () {
                     try {
-                        var fnName = mode === 'notes' ? 'enterNotesTab' : 'enterCoinsTab';
-                        var cur = (window.currentMode !== undefined) ? window.currentMode
-                            : (typeof currentMode !== 'undefined' ? currentMode : null);
-                        if (cur === mode) {
-                            if (typeof window[fnName] === 'function') window[fnName]();
-                            if (typeof switchViewContainer === 'function') switchViewContainer(mode);
-                        }
-                        var pref = '#' + mode;
-                        if (location.hash !== pref && location.hash.indexOf(pref + '/') !== 0) location.hash = pref;
+                        var target = document.getElementById('view-' + mode + '_container');
+                        var visible = !!target && getComputedStyle(target).display !== 'none';
+                        if (visible) return;
+                        try { if (typeof currentMode === 'string') currentMode = (mode === 'notes' ? 'settings' : 'settings'); } catch (e) { }
+                        var tab = document.querySelector('.tab-item[data-target="' + mode + '"]');
+                        if (tab) tab.click();
                     } catch (e) { }
-                }, 500);
+                }, 600);
                 syncLater();
             });
         });
