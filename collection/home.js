@@ -97,7 +97,8 @@
             //   scale(1.06) 是为了吃掉虚化在边缘留下的半透明边。
             '.home-plates{display:flex;gap:14px;width:min(680px,92vw);margin:clamp(30px,5vh,52px) auto 0;}',
             '.home-plate{position:relative;flex:1 1 0;aspect-ratio:3/2;overflow:hidden;display:block;text-decoration:none;',
-            'background:rgba(255,255,255,.04);}',
+            // ★ 描边 + 小圆角（用户 2026-12）：只 3px，保持"图版"而不是"卡片"的观感
+            'background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:3px;}',
             // ★ 取景再放大一些（用户 2026-12："现在把评级标签都露出来了"）：
             //   在图版内部把图放大 1.45 倍、原点放在中线偏下，于是上方的评级标签被裁掉，
             //   画面聚焦到票面/币面本身。overflow:hidden 负责硬裁，不改图片本身。
@@ -108,15 +109,15 @@
             '.home-plate:hover::after{background:rgba(18,18,20,.28);}',
             '.home-plate-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;',
             // ★ 主页是门面，字要大一点（用户 2026-12）：19 → 24px
-            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:32px;letter-spacing:.22em;color:#fff;',
+            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:32px;letter-spacing:.22em;color:#fff;font-weight:700;',
             'text-shadow:0 1px 14px rgba(0,0,0,.6);transition:letter-spacing .3s ease;}',
             '.home-plate:hover .home-plate-label{letter-spacing:.18em;}',
             // ★ 下排三个小方块
             '.home-quick{display:flex;gap:14px;width:min(680px,92vw);margin:14px auto 0;}',
             '.home-quick a{flex:1 1 0;aspect-ratio:5/2;display:flex;align-items:center;justify-content:center;',
-            'text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);',
+            'text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:3px;',
             // ★ 与"纸币/硬币"同一套衬线字（用户 2026-12），字号 13 → 16px
-            'font-family:var(--serif,Georgia,"Songti SC",serif);',
+            'font-family:var(--serif,Georgia,"Songti SC",serif);font-weight:700;',
             'color:var(--text,#f4f4f7);font-size:21px;letter-spacing:.18em;opacity:.78;',
             'transition:opacity .2s ease,background .2s ease,letter-spacing .2s ease;}',
             '.home-quick a:hover{opacity:1;background:rgba(255,255,255,.09);letter-spacing:.14em;}',
