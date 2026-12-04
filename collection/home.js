@@ -35,8 +35,8 @@
             '.home-sec{display:flex;align-items:center;justify-content:center;gap:18px;',
             'width:min(1120px,98vw);margin:clamp(28px,5vh,48px) 0 0 50%;transform:translateX(-50%);}',
             '.home-sec i{flex:1 1 auto;height:1px;',
-            'background:linear-gradient(to right,rgba(255,255,255,0),rgba(255,255,255,.22));}',
-            '.home-sec i:last-child{background:linear-gradient(to left,rgba(255,255,255,0),rgba(255,255,255,.22));}',
+            'background:linear-gradient(to right,transparent,var(--border,rgba(255,255,255,.22)));}',
+            '.home-sec i:last-child{background:linear-gradient(to left,transparent,var(--border,rgba(255,255,255,.22)));}',
             '.home-sec span{flex:0 0 auto;font-family:var(--serif,Georgia,"Songti SC",serif);',
             'font-size:19px;letter-spacing:.34em;color:var(--text-secondary,#9aa0a6);text-indent:.34em;}',
             /* 舞台 */
@@ -75,7 +75,7 @@
             // ★ 尺寸按用户 2026-12 要求缩到原来的 0.6 倍（220×6 → 132×4，圆角 2）。
             //   ★ 空槽必须**看得见**（灰色）：原来沿用初始化加载的 rgba(0,0,0,.08)，
             //     在主页的深色底上等于隐形，看不出"还剩多少"。
-            '.home-prog{width:132px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;',
+            '.home-prog{width:132px;height:4px;border-radius:2px;background:var(--border,rgba(255,255,255,.16));overflow:hidden;',
             'margin:22px auto 0;}',
             '.home-prog .data-loading-fill{height:100%;width:100%;border-radius:2px;background:var(--theme);',
             // ★ 用 transform 画进度，不用 width：每帧改 width 会触发布局（用户 2026-12："切到主页卡"）
@@ -125,15 +125,15 @@
             '.home-plate{position:relative;flex:1 1 0;aspect-ratio:2.5;overflow:hidden;display:block;',
             // ★ <button> 的默认外观要清掉（背景/边框我们自己给，字体在下面单独设）
             'padding:0;font:inherit;color:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;',
-            'background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:3px;',
+            'background:var(--card-bg,rgba(255,255,255,.04));border:1px solid var(--border,rgba(255,255,255,.14));border-radius:3px;',
             'transition:border-color .2s ease;}',
             // 悬浮：描边高亮
-            '.home-plate:hover{border-color:rgba(255,255,255,.45);}',
+            '.home-plate:hover{border-color:var(--text-secondary,rgba(255,255,255,.45));}',
             '.home-plate img{width:100%;height:100%;object-fit:cover;object-position:50% 58%;display:block;',
             'filter:none;transform:scale(1.45);transform-origin:50% 60%;}',
             '.home-plate::after{content:"";position:absolute;inset:0;pointer-events:none;',
-            'background:rgba(18,18,20,.45);transition:background .3s ease;}',
-            '.home-plate:hover::after{background:rgba(18,18,20,.28);}',
+            'background:rgba(0,0,0,.42);transition:background .3s ease;}',
+            '.home-plate:hover::after{background:rgba(0,0,0,.24);}',
             '.home-plate-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;',
             // ★ 字号 1.5 倍（32 → 48），悬浮再放大一点点
             'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:48px;font-weight:700;letter-spacing:.22em;',
@@ -145,12 +145,12 @@
             '.home-quick button{flex:1 1 0;aspect-ratio:4.2;display:flex;align-items:center;justify-content:center;',
             // ★ 同样是 <button>：清掉默认外观，边框/背景/字体都自己给
             'padding:0;font:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;',
-            'background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:3px;',
+            'background:var(--card-bg,rgba(255,255,255,.05));border:1px solid var(--border,rgba(255,255,255,.14));border-radius:3px;',
             'font-family:var(--serif,Georgia,"Songti SC",serif);font-weight:700;',
             // ★ 字号 1.5 倍（21 → 32），悬浮再放大
             'color:var(--text,#f4f4f7);font-size:32px;letter-spacing:.18em;opacity:.82;',
             'transition:opacity .2s ease,background .2s ease,border-color .2s ease,font-size .25s ease;}',
-            '.home-quick button:hover{opacity:1;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.45);font-size:35px;}',
+            '.home-quick button:hover{opacity:1;background:var(--card-bg,rgba(255,255,255,.09));border-color:var(--text-secondary,rgba(255,255,255,.45));font-size:35px;}',
             // 窄屏必须收：48/32px 在小屏会把字挤出卡片
             '@media (max-width:1000px){.home-plate-label{font-size:34px;}.home-plate:hover .home-plate-label{font-size:37px;}',
             '.home-quick button{font-size:24px;}.home-quick button:hover{font-size:26px;}}',
