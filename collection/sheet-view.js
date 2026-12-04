@@ -61,13 +61,15 @@
             //     它在滚动区之外，任何东西都滚不到它后面；表头自身的尺寸与位置一点不动。
             //   用户原话："表头的大小和位置不应该动，你应该只要上面部分的效果是'挡住下面'。"
             // ★ 视觉顺序用 order 排（DOM 里滚动区在前、表头在后，见 ensureModal 里的说明）：
-            //   抬头(0) → 表头表(1) → 不透明挡条(2) → 滚动区(3)
-            '.sheet-topgap{flex:0 0 auto;order:2;height:10px;',
+            //   抬头(0) → 留白挡条(1) → 表头表(2) → 滚动区(3)
+            //   ★ 挡条必须在**表头上面**：表头现在在滚动区外面，留白是"抬头与表头之间"的呼吸；
+            //     放在表头与数据之间会把两张表拉开、看起来像两张不相干的表（用户 2026-11 反馈）。
+            '.sheet-topgap{flex:0 0 auto;order:1;height:10px;',
             'background-color:#0f0f12;background-image:linear-gradient(var(--bg-light,#1a1a1e),var(--bg-light,#1a1a1e));}',
-            // ★★ 表头独立成表、放在**滚动区外面**（纵向不滚、也不 sticky）：
+            // ★★ 表头独立成表、紧贴滚动区（纵向不滚、也不 sticky）：
             //   左右内边距必须与 .sheet-body 完全一致，两张表的可用宽度才会相同，
             //   共用一套 colgroup 之后列宽与竖线位置逐像素一致 —— 这就是用户要的"共享一条竖线"。
-            '.sheet-headwrap{flex:0 0 auto;order:1;overflow:hidden;padding:0 14px;}',
+            '.sheet-headwrap{flex:0 0 auto;order:2;overflow:hidden;padding:0 14px;}',
             '.sheet-headwrap .sheet-table{margin:0;}',
             '.sheet-body{flex:1 1 auto;order:3;min-height:60px;overflow:auto;padding:0 14px 8px;}',
             '.sheet-msg{padding:18px 4px;font-size:13px;color:var(--text-secondary,#9aa0a6);line-height:1.7;text-align:center;}',
