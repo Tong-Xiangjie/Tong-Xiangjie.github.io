@@ -57,7 +57,7 @@ const republic_kpbData = {
             year: "1934",
             varieties: [
                 {
-                    varietyName: "1934年 1毫",
+                    varietyName: "1934年 1毫 帆船",
                     copies: [
                         {
                             copyId: 26835261,
