@@ -110,25 +110,25 @@
             'background:rgba(18,18,20,.45);transition:background .3s ease;}',
             '.home-plate:hover::after{background:rgba(18,18,20,.28);}',
             '.home-plate-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;',
-            // ★ 字号 3 倍（32 → 96），悬浮再放大一点点
-            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:96px;font-weight:700;letter-spacing:.22em;',
+            // ★ 字号 1.5 倍（32 → 48），悬浮再放大一点点
+            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:48px;font-weight:700;letter-spacing:.22em;',
             'color:#fff;text-shadow:0 2px 22px rgba(0,0,0,.6);',
             'transition:font-size .25s ease,letter-spacing .3s ease;}',
-            '.home-plate:hover .home-plate-label{font-size:104px;letter-spacing:.18em;}',
+            '.home-plate:hover .home-plate-label{font-size:52px;letter-spacing:.18em;}',
             // ★ 下排三个小方块
             '.home-quick{display:flex;gap:14px;width:min(1120px,98vw);margin:14px auto 0;}',
             '.home-quick a{flex:1 1 0;aspect-ratio:4.2;display:flex;align-items:center;justify-content:center;',
             'text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:3px;',
             'font-family:var(--serif,Georgia,"Songti SC",serif);font-weight:700;',
-            // ★ 字号 3 倍（21 → 63），悬浮再放大
-            'color:var(--text,#f4f4f7);font-size:63px;letter-spacing:.18em;opacity:.82;',
+            // ★ 字号 1.5 倍（21 → 32），悬浮再放大
+            'color:var(--text,#f4f4f7);font-size:32px;letter-spacing:.18em;opacity:.82;',
             'transition:opacity .2s ease,background .2s ease,border-color .2s ease,font-size .25s ease;}',
-            '.home-quick a:hover{opacity:1;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.45);font-size:68px;}',
-            // 窄屏必须收：96/63px 在小屏会把字挤出卡片
-            '@media (max-width:1000px){.home-plate-label{font-size:52px;}.home-plate:hover .home-plate-label{font-size:56px;}',
-            '.home-quick a{font-size:34px;}.home-quick a:hover{font-size:37px;}}',
-            '@media (max-width:600px){.home-plate-label{font-size:32px;}.home-plate:hover .home-plate-label{font-size:34px;}',
-            '.home-quick a{font-size:20px;}.home-quick a:hover{font-size:22px;}}',
+            '.home-quick a:hover{opacity:1;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.45);font-size:35px;}',
+            // 窄屏必须收：48/32px 在小屏会把字挤出卡片
+            '@media (max-width:1000px){.home-plate-label{font-size:34px;}.home-plate:hover .home-plate-label{font-size:37px;}',
+            '.home-quick a{font-size:24px;}.home-quick a:hover{font-size:26px;}}',
+            '@media (max-width:600px){.home-plate-label{font-size:24px;}.home-plate:hover .home-plate-label{font-size:26px;}',
+            '.home-quick a{font-size:17px;}.home-quick a:hover{font-size:18px;}}',
             // ★ 底部 tab 栏：主页期间**落下去**（离开主页再升起来），带过渡而不是硬藏
             '.bottom-tabbar{transition:transform .34s cubic-bezier(.22,.61,.36,1),opacity .28s ease;}',
             'body.dsh-home-active .bottom-tabbar{transform:translateY(100%);opacity:0;pointer-events:none;}',
