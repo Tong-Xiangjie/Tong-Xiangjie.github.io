@@ -734,12 +734,12 @@
             setTimeout(function () {
                 try {
                     if (typeof syncRoute === 'function') syncRoute();
-                    // ★ 兜底：syncRoute 在某些路径下只同步内部状态、不写地址栏（或正在 applyingRoute
-                    //   时早退）。这里直接用 buildRoute() 落地，保证"第一次进入也带深链"
-                    //   （用户 2026-12："第一次进入哪个板块都没有深链接"）。
-                    if (!location.hash && typeof buildRoute === 'function') {
+                    // ★ 不只是"hash 为空时"才补：hash 有可能是旧值（比如 #settings）。
+                    //   实测 主页→点纸币 之后 mode 已变成 notes，但 hash 仍是 #settings ⇒ 页面停在"我的"
+                    //   （用户 2026-12 的 P0-1，最终定位就在这里）。
+                    if (typeof buildRoute === 'function') {
                         var r = buildRoute();
-                        if (r) history.replaceState({ route: r }, '', '#' + r);
+                        if (r && location.hash !== '#' + r) history.replaceState({ route: r }, '', '#' + r);
                     }
                 } catch (e) { }
             }, 80);
