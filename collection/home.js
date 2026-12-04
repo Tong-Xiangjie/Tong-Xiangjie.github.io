@@ -455,6 +455,24 @@
             }
         }, 400);
     }
+    // ★ 搜索条改用**行内 !important** 锁死，不依赖任何 class。
+    //   原因：站点启动收尾会重写 className ⇒ dsh-home 被抹掉的瞬间它恢复可见、把 max-height
+    //   过渡跑起来（"丝滑闪出来"），我的观察器补回类时又是 !important 直接拍死（"猛地消失"）。
+    //   行内 !important 优先级最高，重写类也动不到它，所以这里既不会漏、也不需要动画。
+    var TS_LOCK = [['max-height', '0px'], ['padding-top', '0px'], ['padding-bottom', '0px'],
+                   ['opacity', '0'], ['border-color', 'transparent']];
+    function lockSearchBar(on) {
+        var ts = document.querySelector('.top-search-container');
+        if (!ts) return;
+        for (var i = 0; i < TS_LOCK.length; i++) {
+            var k = TS_LOCK[i][0];
+            try {
+                if (on) ts.style.setProperty(k, TS_LOCK[i][1], 'important');
+                else ts.style.removeProperty(k);
+            } catch (e) { }
+        }
+    }
+
     function stopWatch() { if (watchTimer) { clearInterval(watchTimer); watchTimer = 0; } }
 
     // ★ 站点在启动收尾时会**整体重写 className**（站里注释："不能用 <html> 上的 class，
@@ -464,6 +482,7 @@
     var classGuard = null;
     function startClassGuard() {
         stopClassGuard();
+        lockSearchBar(false);
         if (typeof MutationObserver !== 'function') return;
         var fix = function () {
             try {
@@ -692,6 +711,7 @@
         startTimer();
         startWatch();             // 看门狗：盯弹窗可见性，自动停/续
         startClassGuard();        // class 被站点重写时立刻补回，防止框架闪出来
+        lockSearchBar(true);      // 搜索条用行内 !important 锁死，重写类也动不到
         return true;
     }
 
