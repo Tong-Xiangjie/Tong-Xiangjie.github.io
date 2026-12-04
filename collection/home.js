@@ -79,7 +79,7 @@
             '.home-cap{white-space:nowrap;text-align:center;width:min(1120px,98vw);',
             'margin:22px 0 0 50%;transform:translateX(-50%);',
             'font-family:var(--serif,Georgia,"Songti SC",serif);',
-            'font-size:13px;line-height:1.85;letter-spacing:.02em;color:var(--text,#f4f4f7);',
+            'font-size:15px;line-height:1.85;letter-spacing:.02em;color:var(--text,#f4f4f7);',
             'font-variant-numeric:tabular-nums;min-height:26px;overflow:hidden;text-overflow:ellipsis;',
             // ★ 图注换字用"原位淡出 → 换字 → 淡入"（用户 2026-12），不闪、不位移
             'opacity:1;transition:opacity .16s ease;}',
@@ -108,7 +108,7 @@
             '.home-plate:hover::after{background:rgba(18,18,20,.28);}',
             '.home-plate-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;',
             // ★ 主页是门面，字要大一点（用户 2026-12）：19 → 24px
-            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:24px;letter-spacing:.22em;color:#fff;',
+            'font-family:var(--serif,Georgia,"Songti SC",serif);font-size:32px;letter-spacing:.22em;color:#fff;',
             'text-shadow:0 1px 14px rgba(0,0,0,.6);transition:letter-spacing .3s ease;}',
             '.home-plate:hover .home-plate-label{letter-spacing:.18em;}',
             // ★ 下排三个小方块
@@ -117,7 +117,7 @@
             'text-decoration:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);',
             // ★ 与"纸币/硬币"同一套衬线字（用户 2026-12），字号 13 → 16px
             'font-family:var(--serif,Georgia,"Songti SC",serif);',
-            'color:var(--text,#f4f4f7);font-size:16px;letter-spacing:.18em;opacity:.78;',
+            'color:var(--text,#f4f4f7);font-size:21px;letter-spacing:.18em;opacity:.78;',
             'transition:opacity .2s ease,background .2s ease,letter-spacing .2s ease;}',
             '.home-quick a:hover{opacity:1;background:rgba(255,255,255,.09);letter-spacing:.14em;}',
             // ★ 底部 tab 栏：主页期间**落下去**（离开主页再升起来），带过渡而不是硬藏
