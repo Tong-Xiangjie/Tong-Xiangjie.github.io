@@ -754,16 +754,20 @@
                 if (typeof applyRoute === 'function') {
                     try { applyRoute('#' + mode).catch(function () { }); } catch (e) { }
                 }
-                // ★ 决定性的一步：500ms 后地址栏如果还不在目标板块下，就**直接改 hash**。
-                //   为什么不能靠 buildRoute() 比对：那种状态下 buildRoute() 自己也返回 settings，
-                //   等于没比（用户 2026-12 实测 hash=#settings / mode=notes）。
-                //   改 hash 会触发 hashchange，路由器随后按真地址重新渲染 —— 自我纠正。
+                // ★ 决定性兜底：500ms 后如果视图还不在目标板块，就直接调该板块自己的入场函数
+                //   + switchViewContainer。为什么不用 tab.click()：currentMode 已是 notes 时，
+                //   tab 逻辑会把它当"重复点已激活 tab"（甚至回主页），永远切不过去（实测三次）。
                 setTimeout(function () {
                     try {
-                        var pref = '#' + mode;
-                        if (location.hash !== pref && location.hash.indexOf(pref + '/') !== 0) {
-                            location.hash = pref;
+                        var fnName = mode === 'notes' ? 'enterNotesTab' : 'enterCoinsTab';
+                        var cur = (window.currentMode !== undefined) ? window.currentMode
+                            : (typeof currentMode !== 'undefined' ? currentMode : null);
+                        if (cur === mode) {
+                            if (typeof window[fnName] === 'function') window[fnName]();
+                            if (typeof switchViewContainer === 'function') switchViewContainer(mode);
                         }
+                        var pref = '#' + mode;
+                        if (location.hash !== pref && location.hash.indexOf(pref + '/') !== 0) location.hash = pref;
                     } catch (e) { }
                 }, 500);
                 syncLater();
