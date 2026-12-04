@@ -930,12 +930,10 @@ function dshChromeAnim() {
             document.body.classList.remove('mode-switching');
         }, 260);
 
-        // ④ 顺手把地址栏补齐：站点只在切 tab 时写 hash，同板块内下钻（列表 → 卡片）
-        //    从来不写 ⇒ 刷新就回概览（用户 2026-12 反复报的"深链没变"）。
-        //    用 replaceState（不产生历史项，保持"后退 = 离开站点"的约定），延后 80ms 避开
-        //    applyRoute 自己的收尾；applyRoute 成功后 hash 已正确时这里什么也不做。
-        if (window.__hashSyncTimer) clearTimeout(window.__hashSyncTimer);
-        window.__hashSyncTimer = setTimeout(dshEnsureHash, 80);
+        // ④ 这里**不再**用 buildRoute() 补写地址栏。
+        //   实测调用栈（用户 2026-12 的"从设置页出来点纸币又跳回设置页"）：
+        //   buildRoute() 读的是 router 内部那份可能陈旧的记录，从设置页出来时它仍返回 'settings'，
+        //   于是把 #settings 又写回去。深链的写入改由 home.js 的 syncLater(target) 明确指定目标。
     } catch (e) { }
 }
 window.dshChromeAnim = dshChromeAnim;
