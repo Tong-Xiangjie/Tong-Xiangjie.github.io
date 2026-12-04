@@ -140,20 +140,16 @@
         if (!it) return '';
         var cp = it.copy || {};
         var parts = [];
-        // 分类段：顶层板块 + 数据节点名（去重，避免"纪念钞 纪念钞"）
-        var cats = [];
-        if (it.cat) cats.push(it.cat);
-        if (it.dataName && cats.indexOf(it.dataName) < 0) cats.push(it.dataName);
-        for (var ci = 0; ci < cats.length; ci++) parts.push(cats[ci]);
+        // ★ 用户 2026-12 口径：**不去重、不剥年份，纯拼接**。
+        //   "民国纸币 1921年 震义银行 中华民国十年（1921年） 美钞版 兑换券 1元 知春亭" 这种重复是允许的，
+        //   统一按 分类 → 年份 → 数据节点名 → 机构 → 系列名 → 品种 拼即可。
+        if (it.cat) parts.push(it.cat);
         var y = parseInt(String(cp.year || '').replace(/[^0-9]/g, ''), 10);
-        // ★ 口径统一（用户 2026-12）：**总是**在分类后写「N年」，同时把系列名开头重复的年份去掉。
-        //   不能"有的补、有的不补"，否则同一行里一会儿有年份一会儿没有，看起来不统一。
         if (y > 1000) parts.push(y + '年');
+        if (it.dataName) parts.push(it.dataName);
         if (cp.bank) parts.push(String(cp.bank));
-        var sn = String(it.seriesName || '').replace(/^\s*\d{3,4}\s*年\s*/, '');
-        if (sn) parts.push(sn);
-        var vn = String(it.varietyName || '').replace(/^\s*\d{3,4}\s*年\s*/, '').trim();
-        if (vn) parts.push(vn);
+        if (it.seriesName) parts.push(String(it.seriesName));
+        if (it.varietyName) parts.push(String(it.varietyName));
         return parts.filter(Boolean).join(' ');
     }
 
