@@ -162,7 +162,11 @@
             // ★ 落下去之后**彻底不占位**（用户 2026-12："这个位置还是会挡住文字，应该去掉"）：
             //   动画播完再加 tabbar-gone，把 display 收掉；离开主页时先摘掉这个类，动画照样能升起来。
             'body.dsh-home-active.tabbar-gone .bottom-tabbar{display:none;}',
-            '@media (max-width:600px){.home-plates{flex-direction:column;gap:12px;}.home-plate{aspect-ratio:3/2;}}',
+            '@media (max-width:600px){.home-plates{flex-direction:column;gap:12px;}',
+            // ★ 竖排时必须取消 flex 伸缩：flex-direction:column 下 `flex:1 1 0` 会把高度算成 0，
+            //   实测 .home-plate 只剩 2px（用户 2026-12 的移动端报告：两个主入口几乎不可见）。
+            '.home-plate{flex:0 0 auto;aspect-ratio:3/2;}',
+            '.home-quick a{flex:0 0 auto;}}',
             '@media (prefers-reduced-motion: reduce){.home-slot{transition:none;}.home-prog{display:none;}.bottom-tabbar{transition:none;}}'
         ].join('');
         var s = document.createElement('style');
@@ -520,6 +524,12 @@
         } catch (e) { }
     }
     window.dshUnlockHome = unlockChrome;
+
+    // ★ 兜底（用户 2026-12 的 P0 报告）：地址栏已经离开主页，但主页仍 active ⇒ 强制退出。
+    //   之前"首访点纸币"会卡在主页：hash 变成 #notes、页面却还是主页，类守卫还把 dsh-home 补回来。
+    window.addEventListener('hashchange', function () {
+        if (location.hash && active) { try { exit(); } catch (e) { } }
+    });
 
     // ★ 站点在启动收尾时会**整体重写 className**（站里注释："不能用 <html> 上的 class，
     //   站点会整体重写 className"）。于是我们挂的 dsh-home / dsh-home-active 会被抹掉，
