@@ -947,10 +947,8 @@ function dshEnsureHash() {
         if (typeof buildRoute !== 'function') return;
         var r = String(buildRoute() || '');
         if (!r) return;
-        // ★ 'settings'（我的）不是可寻址路由：写 #settings 会被 gate/router 改回去 ⇒ 点不进我的
-        var want = (r === 'settings') ? '' : ('#' + r);
-        if ((location.hash || '') === want) return;
-        history.replaceState({ route: r }, '', location.pathname + location.search + want);
+        if (location.hash === '#' + r) return;
+        history.replaceState({ route: r }, '', '#' + r);
     } catch (e) { }
 }
 window.dshEnsureHash = dshEnsureHash;
