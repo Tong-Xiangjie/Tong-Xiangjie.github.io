@@ -452,7 +452,10 @@
     //   过渡跑起来（"丝滑闪出来"），我的观察器补回类时又是 !important 直接拍死（"猛地消失"）。
     //   行内 !important 优先级最高，重写类也动不到它，所以这里既不会漏、也不需要动画。
     var TS_LOCK = [['max-height', '0px'], ['padding-top', '0px'], ['padding-bottom', '0px'],
-                   ['opacity', '0'], ['border-color', 'transparent']];
+                   ['opacity', '0'], ['border-color', 'transparent'],
+                   // ★ 和侧栏的收起同档时长（.22s，--dur-2）：否则搜索条是"瞬间消失"、
+                   //   侧栏还要走 200px→0 的过渡，看起来就是侧栏晚半拍（用户 2026-12）。
+                   ['transition', 'max-height .22s ease, padding .22s ease, opacity .2s ease, border-color .2s ease']];
     function lockSearchBar(on) {
         var ts = document.querySelector('.top-search-container');
         if (!ts) return;
