@@ -332,6 +332,16 @@
             var cur = state.ring[state.pos];
             setCaption(cap, captionOf(cur));
         }
+        // ★ ‹ › 贴着**图片外沿**放（用户 2026-12："按钮可以在接近图片一点"）：
+        //   舞台有 1120px 宽，而图实际只占中间 ~700px，贴舞台边缘会显得很远。
+        //   这里按最外那两格（±2）的外沿 + 46px 安全距算，舞台再宽也不会飘走。
+        var half = Math.round(cw * 0.735 + (cw * 0.6) / 2);
+        var prevBtn = document.querySelector('.home-prev'), nextBtn = document.querySelector('.home-next');
+        if (prevBtn && nextBtn && stage.clientWidth) {
+            var inset = Math.max(6, Math.round(stage.clientWidth / 2 - half - 46));
+            prevBtn.style.left = inset + 'px';
+            nextBtn.style.right = inset + 'px';
+        }
         // ★ 注意：**不要**在这里 restartProg() —— layout() 在进入主页和窗口尺寸变化时也会跑，
         //   那样会把正在走的进度条中途清零（实测：3.2 秒时条子只剩 33px）。
         //   进度条只在"真的换了一张"时重置，见 step() 与 enter()。
