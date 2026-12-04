@@ -264,9 +264,8 @@
     // ---------- 轮播 ----------
     // ★ state.dir：当前"自动前进"的方向。点过 ‹ 之后就默认往左走（用户 2026-12），
     //   点 › 再恢复往右；只存在内存里，刷新即复位（用户明确要求"刷新后失效"）。
-    var state = { ring: [], pos: 0, timer: 0, hovering: false, dir: 1, speed: 1 };
-    var lastSwitchAt = 0;
-    state.speed = 1;   // 1 = 正常；0.33 = 悬停在主图上减速；0 = 冻结      // 上一次切图的时刻（用来算进度条"本轮还剩多少时间"）
+    var state = { ring: [], pos: 0, timer: 0, hovering: false, dir: 1 };
+    var lastSwitchAt = 0;      // 上一次切图的时刻（用来算进度条"本轮还剩多少时间"）
 
     function buildRing(idx) {
         var ids = (window.FEATURED_COPY_IDS || []).slice();
@@ -333,9 +332,8 @@
         if (fill) {
             // ★ 用看门狗缓存的可见性，不要每帧 getComputedStyle（强制样式计算 = 卡顿）
             var modalOpen = !!state.modalOpen;
-            if (!modalOpen && state.timer && state.speed > 0) {
-                var el = (Date.now() - barResetAt) * (state.speed == null ? 1 : state.speed);
-                if (el >= DWELL) { step(state.dir); return; }   // 到点由这个时钟触发切图
+            if (!modalOpen && state.timer) {
+                var el = Date.now() - barResetAt;
                 var w;
                 if (el < SHRINK) {
                     w = barFrom * (1 - el / SHRINK);              // 缩回 0（缓出感靠线性+短时长）
@@ -434,12 +432,11 @@
 
     function startTimer() {
         stopTimer();
-        // ★ 唯一的节拍来源：每 80ms 用"同一时钟 × 速度系数"判断是否到点。
-        //   切图与进度条因此永远同步；悬停减速（speed 0.33）、看图冻结（speed 0）都只是改这个数。
+        // ★ 周期就按 DWELL：缩回(320ms) 与填满(剩余预算) 加起来正好 = DWELL ⇒ 切图那一刻条子刚好走满。
         state.timer = setInterval(function () {
-            if (document.hidden || state.speed <= 0) return;
-            if ((Date.now() - barResetAt) * state.speed >= DWELL) step(state.dir);
-        }, 80);
+            if (document.hidden) return;   // 切到别的标签页时停（页面不可见，转了也没人看）
+            step(state.dir);          // 方向由最近一次手动切换决定
+        }, DWELL);
     }
     function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = 0; } }
 
@@ -709,18 +706,8 @@
             window.__homeModalHooked = true;
         }
         if (stage) {
-            // ★ 悬停减速：**只有指针在当前展示的主图（.home-slot.is-center）上**才生效（用户 2026-12 定的）。
-            //   用 mouseover/mouseout + closest 判断，不在主图上就恢复常速。
-            stage.addEventListener('mouseover', function (e) {
-                var t = e.target;
-                var onMain = !!(t && t.closest && t.closest('.home-slot.is-center'));
-                state.speed = onMain ? 0.33 : 1;
-            });
-            stage.addEventListener('mouseout', function (e) {
-                var t = e.target;
-                var fromMain = !!(t && t.closest && t.closest('.home-slot.is-center'));
-                if (fromMain) state.speed = 1;
-            });
+            // ★ 鼠标悬停**不再暂停**（用户 2026-12："鼠标悬浮在里面不影响进度条，别让它停下来"）。
+            //   只有"点开大图"才冻结：见下面 click 里的 stopTimer / is-paused，关图时由 closeModal 恢复。
             stage.addEventListener('click', function (e) {
                 var t = e.target;
                 if (t.closest && t.closest('.home-nav')) return;          // 按钮自己处理
