@@ -308,12 +308,17 @@
     function restartProg() {
         var p = document.querySelector('.home-prog');
         var fill = p ? p.querySelector('.data-loading-fill') : null;
-        // 记下"切换这一刻的宽度"，作为缩回的起点（不是一律从 100% 掉下来）
-        barFrom = 0;   // transform 版本：换图瞬间一律从 0 起算
-        if (!(barFrom >= 0)) barFrom = 0;
-        if (barFrom > 100) barFrom = 100;
+        // ★ 从"切换这一刻的实际进度"起缩，不是一律从 0（那样就没有回缩动画了）。
+        //   宽度是用 transform: scaleX(p) 画的，所以直接读回这个数即可 —— 不触发同步布局。
+        var from = 0;
+        if (fill) {
+            var m = /scaleX\(\s*([-\d.]+)\s*\)/.exec(fill.style.transform || '');
+            if (m) from = parseFloat(m[1]) * 100;
+        }
+        if (!(from >= 0)) from = 0;
+        if (from > 100) from = 100;
+        barFrom = from;
         barResetAt = Date.now();
-        if (fill) fill.style.transform = 'scaleX(0)';
     }
 
     function barLoop() {
@@ -760,7 +765,7 @@
         restartProg();            // 进入主页时从头开始走第一轮
         lastSwitchAt = Date.now();   // 第一轮的计时起点，避免预算算出负数
         startTimer();
-        startWatch();             // 看门狗：盯弹窗可见性，自动停/续
+        startWatch();             // 看门狗：盯弹窗可见性，自动停/续
         lockSearchBar(true);      // 搜索条用行内 !important 锁死，重写类也动不到
         requestAnimationFrame(barLoop);   // 进度条：每帧按时钟画
         return true;
