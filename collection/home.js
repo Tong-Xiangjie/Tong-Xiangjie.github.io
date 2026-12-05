@@ -53,7 +53,10 @@
             'transform-origin:center center;pointer-events:none;display:flex;align-items:center;justify-content:center;',
             'transition:transform ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),height ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),',
             'width ' + MOVE + 'ms cubic-bezier(.22,.61,.36,1),opacity ' + MOVE + 'ms ease,filter ' + MOVE + 'ms ease;}',
-            '.home-slot img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;}',
+            // ★ 图片盒 = 画框本身（width/height 100% + contain）：尺寸只由画框和图片比例决定，
+            //   与"当前挂的是 320px 缩略图还是原图"无关。上一版用 max-width/max-height + auto，
+            //   320px 的缩略图比画框小 ⇒ 按自然尺寸显示，原图换上来后突然撑满画框（用户 2026-12 抓到的"变大"）。
+            '.home-slot img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 50%;}',
             // ★ 进入主页的**第一次**布局不许过渡：否则所有格子会从默认位置"飞"到各自位置，
             //   看起来像散牌（用户 2026-12）。由 enter() 挂 .no-anim，两次 rAF 后摘掉。
             '.home-stage.no-anim .home-slot{transition:none !important;}',
@@ -265,7 +268,39 @@
     // ★ state.dir：当前"自动前进"的方向。点过 ‹ 之后就默认往左走（用户 2026-12），
     //   点 › 再恢复往右；只存在内存里，刷新即复位（用户明确要求"刷新后失效"）。
     var state = { ring: [], pos: 0, timer: 0, hovering: false, dir: 1 };
-    var lastSwitchAt = 0;      // 上一次切图的时刻（用来算进度条"本轮还剩多少时间"）
+
+    // ★ 自动前进的时钟（2026-12 重构，做"悬停减速"）：
+    //   只有一个累加器 progMs，在 rAF 里按 dt × 速度推进；setInterval 不再负责切图。
+    //   这样"悬停减速"只是改速度倍率，不会再出现前两次那种"时间清零"或"卡死满格"。
+    //   只有鼠标停在**最前面那张图**上时才算悬停（见 enter() 里的 mousemove/命中检测）。
+    var HOVER_SPEED = 0.35;        // 减速到 35%：5s 的一轮 ≈ 14s
+    var progMs = 0, progLast = 0;
+
+    // ★ 悬停判定：只认**最前面那张图**（中心格里的 <img>），不是整个舞台、也不是侧边两张。
+    //   用 mousemove 记坐标 + elementFromPoint 命中，而不是 mouseover 事件：
+    //   轮播把中心那张换掉时鼠标可能一动不动，事件不会重发，只有重新命中才知道还压不压在图上。
+    var pointer = null;
+    function syncHover() {
+        if (!pointer) return;
+        var el = document.elementFromPoint(pointer.x, pointer.y);
+        var img = (el && el.tagName === 'IMG' && el.closest && el.closest('.home-slot.is-center')) ? el : null;
+        if (!img) { state.hovering = false; return; }
+        // ★ 图片盒现在铺满画框（contain），竖票左右留白也属于 <img>；
+        //   这里再按"画面实际占的矩形"判一次，只有压在画上才算悬停。
+        var r = img.getBoundingClientRect();
+        var iw = img.naturalWidth, ih = img.naturalHeight;
+        if (!iw || !ih || !r.width || !r.height) { state.hovering = true; return; }
+        var s = Math.min(r.width / iw, r.height / ih);
+        var w = iw * s, h = ih * s;
+        var l = r.left + (r.width - w) / 2, t = r.top + (r.height - h) / 2;
+        state.hovering = pointer.x >= l && pointer.x <= l + w && pointer.y >= t && pointer.y <= t + h;
+    }
+    // mousemove 一秒能来上千次，命中检测每帧最多做一次（rAF 去重）
+    var hoverRaf = 0;
+    function scheduleHover() {
+        if (hoverRaf) return;
+        hoverRaf = requestAnimationFrame(function () { hoverRaf = 0; syncHover(); });
+    }
 
     // ★ 减弱动效（WCAG 2.2.2）：不只是关过渡，还**不启动自动轮播**。
     //   之前只靠 CSS 关过渡/隐藏进度条，自动前进照旧，等于"内容自动移动且无法暂停"。
@@ -278,7 +313,6 @@
         if (reduceMotion()) {
             stopTimer();
         } else if (!state.modalOpen) {
-            lastSwitchAt = Date.now();
             restartProg();
             startTimer();
         }
@@ -340,6 +374,47 @@
         }, true);
     }
 
+    // ★ 缩略图先上屏，原图在后台加载，加载好再换上去（用户 2026-12：
+    //   "缩略图好糊，先用缩略图兜底，同时加载原图，有原图就用原图替换掉"）。
+    //   换源时只改 src，不动任何尺寸/样式：槽位是固定画框，图片盒 width/height:100%，
+    //   缩略图与原图同宽高比 ⇒ 换上去画面尺寸不变（宽高比差 >1.5% 就干脆不换，
+    //   宁可留缩略图也不让画面在换源那一刻变大变小）。
+    function upgradeImages(host) {
+        if (!host) return;
+        var imgs = host.querySelectorAll('img[data-full]');
+        for (var i = 0; i < imgs.length; i++) upgradeImage(imgs[i]);
+    }
+
+    function upgradeImage(img) {
+        if (!img || img.__fullState) return;
+        img.__fullState = 1;
+        var full = img.getAttribute('data-full');
+        var small = img.getAttribute('src');
+        if (!full || !small || full === small) { img.__fullState = 2; return; }
+        var pre = new Image();
+        var thumbReady = !!(img.complete && img.naturalWidth);
+        var fullReady = false;
+        function ratioOk() {
+            var a = pre.naturalWidth / (pre.naturalHeight || 1);
+            var b = img.naturalWidth / (img.naturalHeight || 1);
+            if (!a || !b) return true;
+            return Math.abs(a - b) / a <= 0.015;
+        }
+        function go() {
+            if (img.__fullState === 2 || !thumbReady || !fullReady) return;
+            img.__fullState = 2;
+            if (!ratioOk()) return;
+            img.src = full;          // 只换源：尺寸由槽位决定，不会突然变大
+        }
+        pre.onload = function () { fullReady = true; go(); };
+        pre.onerror = function () { img.__fullState = 2; };
+        pre.src = full;
+        if (!thumbReady) {
+            img.addEventListener('load', function () { thumbReady = true; go(); }, { once: true });
+            img.addEventListener('error', function () { img.__fullState = 2; }, { once: true });
+        }
+    }
+
     // 环形距离：把 i-pos 折成 [-L/2, L/2)，这样前进时每张图只是各自挪一格
     function offsetOf(i) {
         var L = state.ring.length;
@@ -352,13 +427,12 @@
 
     // 进度条从头开始：
     // ★ 手动切换（‹ ›）时不能"啪"地跳回 0 —— 用户 2026-12："手动切换也要快速丝滑缩减至 0"。
-    //   做法：先冻结在当前宽度，用 260ms 缓出缩到 0，再重新开始填满。
-    //   自动切换时条子本来就已经走到 0（keyframes 最后一段），这段动画是 0→0，看不出来。
-    // ★ 进度条改成"每帧按时间算宽度"，不再用 CSS animation：
+    //   做法：先冻结在当前宽度，用 320ms 缓出缩到 0，再重新开始填满。
+    // ★ 进度条改成"每帧按累加器算宽度"，不再用 CSS animation：
     //   之前依赖 animationDuration + 重启时序，被暂停/重进/看门狗打断一次就会出现
     //   "飞速满格然后卡住"（用户 2026-12 反复复现）。现在只有两个变量——
-    //   `barResetAt`（本次切换的时刻）和 `barFrom`（切换那一刻的宽度），其余全是算术。
-    var barResetAt = 0, barFrom = 0;
+    //   `progMs`（本轮已累计的有效停留时间）和 `barFrom`（切换那一刻的宽度），其余全是算术。
+    var barFrom = 0;
     function restartProg() {
         var p = document.querySelector('.home-prog');
         var fill = p ? p.querySelector('.data-loading-fill') : null;
@@ -372,30 +446,47 @@
         if (!(from >= 0)) from = 0;
         if (from > 100) from = 100;
         barFrom = from;
-        barResetAt = Date.now();
+        progMs = 0;
+        progLast = Date.now();
+    }
+
+    var barRaf = 0;
+    function startBarLoop() {
+        if (barRaf) return;
+        barRaf = requestAnimationFrame(barLoop);
     }
 
     function barLoop() {
-        if (!active) return;
+        // ★ 离开主页就停（回调里把句柄清掉）；重进时 startBarLoop 会再起来。
+        if (!active) { barRaf = 0; return; }
+        var now = Date.now();
+        // ★ 唯一推进时钟的地方。暂停（大图/切标签页）时只刷新时间戳，不"欠账"。
+        if (state.timer && !state.modalOpen) {
+            var dt = now - progLast;
+            if (dt < 0) dt = 0;
+            if (dt > 250) dt = 250;    // 掉帧/后台被节流：一帧最多补 250ms，避免瞬间跳一张
+            progLast = now;
+            progMs += dt * (state.hovering ? HOVER_SPEED : 1);
+            // ★ 到点由 progMs 判定；切图、缩回、重新计时都在 step → restartProg 里
+            if (progMs >= DWELL) step(state.dir);
+        } else {
+            progLast = now;
+        }
         var p = document.querySelector('.home-prog');
         var fill = p ? p.querySelector('.data-loading-fill') : null;
         if (fill) {
-            // ★ 用看门狗缓存的可见性，不要每帧 getComputedStyle（强制样式计算 = 卡顿）
-            var modalOpen = !!state.modalOpen;
-            if (!modalOpen && state.timer) {
-                var el = Date.now() - barResetAt;
-                var w;
-                if (el < SHRINK) {
-                    w = barFrom * (1 - el / SHRINK);              // 缩回 0（缓出感靠线性+短时长）
-                } else {
-                    // ★ 填满的时长必须是 (DWELL − SHRINK)：回缩占掉前 320ms，剩下这段走完时
-                    //   正好到 DWELL 那一刻切图。之前按 DWELL 算，等于永远差 320ms（约 94% 就切）。
-                    w = Math.min(100, 100 * (el - SHRINK) / (DWELL - SHRINK));
-                }
-                fill.style.transform = 'scaleX(' + (w / 100).toFixed(4) + ')';
+            var w;
+            if (progMs < SHRINK) {
+                w = barFrom * (1 - progMs / SHRINK);                 // 缩回 0
+            } else {
+                // ★ 填满的时长是 (DWELL − SHRINK)：回缩占掉前 320ms，剩下这段走完时正好到 DWELL。
+                w = (progMs - SHRINK) / (DWELL - SHRINK) * 100;
             }
+            if (!(w >= 0)) w = 0;
+            if (w > 100) w = 100;
+            fill.style.transform = 'scaleX(' + (w / 100).toFixed(4) + ')';
         }
-        requestAnimationFrame(barLoop);
+        barRaf = requestAnimationFrame(barLoop);
     }
 
     function layout() {
@@ -480,23 +571,23 @@
         if (now - lastStepAt < 120) return;
         lastStepAt = now;
         state.pos = ((state.pos + dir) % L + L) % L;
-        lastSwitchAt = Date.now();   // 供 restartProg 算"本轮还剩多少时间要填"
         layout();
         // ★ 换图与缩回在**同一帧**开始（用户 2026-12："缩回要尽量与切图动画同步"）
         restartProg();
+        // ★ 中心那张换了 ⇒ 鼠标可能还压在原图上、但新图未必盖住同一个点，
+        //   重新用鼠标位置做一次命中检测（悬停判定只认"最前面那张图"）
+        syncHover();
     }
 
     function startTimer() {
         stopTimer();
         // ★ 减弱动效：不自动前进。进度条由 CSS 隐藏，手动 ‹ › 仍然走 step()。
         if (reduceMotion()) return;
-        // ★ 周期就按 DWELL：缩回(320ms) 与填满(剩余预算) 加起来正好 = DWELL ⇒ 切图那一刻条子刚好走满。
-        state.timer = setInterval(function () {
-            if (document.hidden) return;   // 切到别的标签页时停（页面不可见，转了也没人看）
-            step(state.dir);          // 方向由最近一次手动切换决定
-        }, DWELL);
+        state.timer = 1;           // 只是"自动前进在跑"的布尔，不再是 setInterval 句柄
+        progLast = Date.now();
+        startBarLoop();
     }
-    function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = 0; } }
+    function stopTimer() { state.timer = 0; }
 
     // ★ 看门狗：直接盯 #imageModal 的可见性来决定"停/续"。
     //   为什么不能只靠包装 closeModal：第二次关图可能走 Esc / 点遮罩等其它路径，
@@ -516,7 +607,7 @@
             } else {
                 if (w) w.classList.remove('is-paused');
                 // ★ 减弱动效下不要每 400ms 重启进度（自动轮播本来就没启动）
-                if (!state.timer && !reduceMotion()) { lastSwitchAt = Date.now(); restartProg(); startTimer(); }
+                if (!state.timer && !reduceMotion()) { restartProg(); startTimer(); }
             }
         }, 400);
     }
@@ -590,6 +681,11 @@
         if (location.hash && active) { try { exit(); } catch (e) { } }
     });
 
+    // ★ 滚动/改窗口大小后，鼠标相对图片的位置变了；鼠标不动时不会有 mousemove，
+    //   所以这里补一次悬停命中检测（否则会一直沿用"压在图上的"旧结论）。
+    window.addEventListener('scroll', function () { if (active) scheduleHover(); }, { passive: true });
+    window.addEventListener('resize', function () { if (active) scheduleHover(); });
+
     // ★ 切到别的标签页/窗口 = 暂停；回来重新给满一个停留周期。
     //   不这么做的话：后台期间节拍照走（还被浏览器节流），切回来会"跳一格 + 进度条瞬间满格"。
     //   用户在看的是一屏封面，看不到的时候不该消耗它。
@@ -598,7 +694,6 @@
         if (document.hidden) {
             stopTimer();
         } else {
-            lastSwitchAt = Date.now();
             restartProg();
             startTimer();
         }
@@ -760,6 +855,7 @@
             el.appendChild(render());
         }
         installImgFallback(el);
+        upgradeImages(el);
         active = true;
         window.__homeActive = true;
         document.body.classList.add('dsh-home-active');
@@ -800,8 +896,11 @@
             };
             window.__homeModalHooked = true;
         }
-        if (stage) {
-            // ★ 鼠标悬停**不再暂停**（用户 2026-12："鼠标悬浮在里面不影响进度条，别让它停下来"）。
+        if (stage && !stage.__homeStageBound) {
+            // ★ 事件只绑一次：enter() 每次进来都会跑，直接 addEventListener 会一层层叠加，
+            //   点一次图版/箭头实际触发好几遍（这是"切换偶发跳两下"的来源之一）。
+            stage.__homeStageBound = true;
+            // ★ 鼠标悬停不暂停（用户 2026-12："鼠标悬浮在里面不影响进度条，别让它停下来"）。
             //   只有"点开大图"才冻结：见下面 click 里的 stopTimer / is-paused，关图时由 closeModal 恢复。
             stage.addEventListener('click', function (e) {
                 var t = e.target;
@@ -818,10 +917,20 @@
                     hookCloseModal();
                 }
             });
+            // ★ 悬停减速（只认最前面那张图）：移动时记录坐标并即时命中；
+            //   离开舞台立刻恢复常速（不暂停、不跳格）。
+            stage.addEventListener('mousemove', function (e) {
+                pointer = { x: e.clientX, y: e.clientY };
+                scheduleHover();
+            });
+            stage.addEventListener('mouseleave', function () {
+                pointer = null;
+                state.hovering = false;
+            });
         }
         var prev = el.querySelector('.home-prev'), next = el.querySelector('.home-next');
-        if (prev) prev.addEventListener('click', function (e) { e.stopPropagation(); state.dir = -1; step(-1); startTimer(); });
-        if (next) next.addEventListener('click', function (e) { e.stopPropagation(); state.dir = 1; step(1); startTimer(); });
+        if (prev && !prev.__homeBound) { prev.__homeBound = true; prev.addEventListener('click', function (e) { e.stopPropagation(); state.dir = -1; step(-1); startTimer(); }); }
+        if (next && !next.__homeBound) { next.__homeBound = true; next.addEventListener('click', function (e) { e.stopPropagation(); state.dir = 1; step(1); startTimer(); }); }
         // ★ 图版（纸币 / 硬币）：有"上次位置"就回那里，没有就进概览；次入口直接切 tab
         //   ★ 末尾那次 syncRoute 是保险：onTabClick 的入参形态（元素 vs 字符串）每个入口不完全一致，
         //     万一没把路由写进地址栏，刷新就会回到主页（用户 2026-12 报的现象）。
@@ -839,6 +948,8 @@
             }, 80);
         }
         [].slice.call(el.querySelectorAll('[data-plate]')).forEach(function (a) {
+            if (a.__homeBound) return;
+            a.__homeBound = true;
             a.addEventListener('click', function () {
                 var mode = a.getAttribute('data-plate');
                 exit();
@@ -865,6 +976,8 @@
             });
         });
         [].slice.call(el.querySelectorAll('[data-jump]')).forEach(function (a) {
+            if (a.__homeBound) return;
+            a.__homeBound = true;
             a.addEventListener('click', function () {
                 var t = a.getAttribute('data-jump');
                 exit();
@@ -899,11 +1012,10 @@
             });
         }
         restartProg();            // 进入主页时从头开始走第一轮
-        lastSwitchAt = Date.now();   // 第一轮的计时起点，避免预算算出负数
         startTimer();
         startWatch();             // 看门狗：盯弹窗可见性，自动停/续
         lockSearchBar(true);      // 搜索条用行内 !important 锁死，重写类也动不到
-        requestAnimationFrame(barLoop);   // 进度条：每帧按时钟画
+        startBarLoop();           // 进度条 / 自动轮播：同一个 rAF 时钟
         return true;
     }
 
@@ -917,6 +1029,8 @@
         var barEl = document.querySelector('.bottom-tabbar');
         if (barEl) void barEl.offsetHeight;
         document.body.classList.remove('dsh-home-active');
+        state.hovering = false;
+        pointer = null;
         stopTimer();
         stopWatch();
         stopClassGuard();
