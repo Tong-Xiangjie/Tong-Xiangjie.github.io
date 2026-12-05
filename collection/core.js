@@ -945,14 +945,27 @@ function cancelViewFade(el, show) {
     if (show) el.style.display = 'block';
 }
 
+// ★ 交叉淡出只在"用户自己发起的切换"里生效。
+//   首屏 / 深链的自动切换如果也淡出，刷新主页时会先看到默认渲染的纸币列表
+//   在下面淡出（用户 2026-12 的截图：两页叠在一起）。第一次真实交互之后才允许淡出。
+let viewFadeArmed = false;
+function dshArmViewFade() { viewFadeArmed = true; }
+try {
+    window.addEventListener('pointerdown', dshArmViewFade, { capture: true, once: true });
+    // 老浏览器/特殊情况没有 pointerdown 时兜底
+    window.addEventListener('mousedown', dshArmViewFade, { capture: true, once: true });
+    window.addEventListener('keydown', dshArmViewFade, { capture: true, once: true });
+} catch (e) { }
+
 function switchViewContainer(key) {
     // 1. 隐藏其它容器（进出主页时交叉淡出，其余硬切）
     const reduced = (typeof prefersReducedMotion === 'function' && prefersReducedMotion());
+    const allowFade = viewFadeArmed && !reduced;
     for (const k of Object.keys(viewScrollContainers)) {
         if (k === key) continue;
         const el = viewScrollContainers[k];
         if (!el || el.style.display === 'none') continue;
-        if (!reduced && (k === 'home' || key === 'home')) fadeOutView(el);
+        if (allowFade && (k === 'home' || key === 'home')) fadeOutView(el);
         else el.style.display = 'none';
     }
     // 2. 隐藏 #app
