@@ -17,6 +17,33 @@ const hk_scData = {
         { key: "krause", label: "纸币目录编号" }
     ],
     series: [
+        // ==================== 1970～1977年版 ====================
+        {
+            seriesName: "1970～1977年版",
+            year: "1970～1977",
+            varieties: [
+                {
+                    varietyName: "港币10元",
+                    copies: [
+                        {
+                            copyId: 26978735,
+                            year: 1981,
+                            version: "F2961096",
+                            bank: "渣打银行",
+                            condition: "ACG 65E",
+                            price: "188元",
+                            purchaseDate: "2026年12月5日",
+                            krause: "74c",
+                            signature: "",
+                            faceDate: "1977年1月1日",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/hk_sc/26978735-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/hk_sc/26978735-2.jpg"
+                        }
+                    ]
+                }
+            ]
+        },
         // ==================== 1979～1982年版 ====================
         {
             seriesName: "1979～1982年版",
@@ -165,8 +192,26 @@ const hk_scData = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/hk_sc/FK389601-2.jpg"
                         }
                     ]
-                },
-                {
+                },{
+                    varietyName: "港币50元",
+                    copies: [
+                        {
+                            copyId: 25038884,
+                            year: 2014,
+                            version: "BT368553",
+                            bank: "渣打银行（香港）",
+                            condition: "ACG 66E",
+                            price: "68元",
+                            purchaseDate: "2026年12月5日",
+                            krause: "298d",
+                            signature: "",
+                            faceDate: "2014年1月1日",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/hk_sc/25038884-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/hk_sc/25038884-2.jpg"
+                        }
+                    ]
+                },{
                     varietyName: "港币100元",
                     copies: [
                         {
