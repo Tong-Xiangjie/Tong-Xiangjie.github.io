@@ -908,10 +908,52 @@ function switchToCurrentContainer() {
     switchViewContainer(key);
 }
 
+// ★ 进出主页时的交叉淡出（用户 2026-12："主页切换到其他页面的时候加上淡入淡出"）。
+//   视图容器是兄弟节点、各自 height:100%，直接两张都留着会撑出滚动条；
+//   做法是把"正在离开"的那张**原地钉住**（position:fixed 到它当前的矩形）再淡出，
+//   它脱离文档流后新视图立刻在下面接管位置，视觉上就是一次干净的交叉淡出。
+//   只做主页 ↔ 其它板块：板块之间的切换保持原来的硬切（那套已经很快，不需要再叠）。
+function fadeOutView(el) {
+    if (!el) return;
+    if (el.__fadeTimer) { clearTimeout(el.__fadeTimer); el.__fadeTimer = 0; }
+    if (!el.__fadeCss) el.__fadeCss = el.style.cssText;   // 记住原始行内样式，结束后还原
+    const r = el.getBoundingClientRect();
+    el.style.position = 'fixed';
+    el.style.left = r.left + 'px';
+    el.style.top = r.top + 'px';
+    el.style.width = r.width + 'px';
+    el.style.height = r.height + 'px';
+    el.style.margin = '0';
+    el.style.zIndex = '40';
+    el.style.pointerEvents = 'none';
+    el.style.transition = 'opacity .26s ease';
+    el.style.opacity = '1';
+    void el.offsetHeight;
+    el.style.opacity = '0';
+    el.__fadeTimer = setTimeout(function () {
+        el.__fadeTimer = 0;
+        if (el.__fadeCss != null) { el.style.cssText = el.__fadeCss; el.__fadeCss = null; }
+        el.style.display = 'none';
+    }, 300);
+}
+
+// 取消一个正在淡出的容器并恢复它的行内样式（例如用户很快又切回来）
+function cancelViewFade(el, show) {
+    if (!el) return;
+    if (el.__fadeTimer) { clearTimeout(el.__fadeTimer); el.__fadeTimer = 0; }
+    if (el.__fadeCss != null) { el.style.cssText = el.__fadeCss; el.__fadeCss = null; }
+    if (show) el.style.display = 'block';
+}
+
 function switchViewContainer(key) {
-    // 1. 隐藏所有容器
+    // 1. 隐藏其它容器（进出主页时交叉淡出，其余硬切）
+    const reduced = (typeof prefersReducedMotion === 'function' && prefersReducedMotion());
     for (const k of Object.keys(viewScrollContainers)) {
-        viewScrollContainers[k].style.display = 'none';
+        if (k === key) continue;
+        const el = viewScrollContainers[k];
+        if (!el || el.style.display === 'none') continue;
+        if (!reduced && (k === 'home' || key === 'home')) fadeOutView(el);
+        else el.style.display = 'none';
     }
     // 2. 隐藏 #app
     const app = document.getElementById('app');
@@ -920,6 +962,9 @@ function switchViewContainer(key) {
     // 3. 获取或创建目标容器
     const container = ensureViewContainer(key);
     if (!container) return;
+
+    // ★ 目标容器可能正处在淡出中途（快速切回来）：取消淡出，恢复成正常布局
+    cancelViewFade(container, false);
 
     // ★ 不要清空内容，不要重置滚动，由各渲染函数自行处理
     container.style.display = 'block';

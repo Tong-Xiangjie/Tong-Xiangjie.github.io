@@ -101,6 +101,7 @@ syncLater(target);                           // 只写目标地址
 9. **兜底入口函数名别写错**：纸币/硬币是 `enterNotesOrCoinsTab(mode)`（**没有** `enterNotesTab` / `enterCoinsTab`），专题是 `enterSpecialFromTab`（**没有** `enterSpecialTab`），文章容器是 `articles_list` / `articles_reader_<n>`（**不是** `articles_container`）。写错的 `typeof` 判断永远为 false，兜底等于没写。
 10. **`applyRoute` 会清空视图容器**（`invalidateRenderedViews`），但**裸概览 `#notes`/`#coins` 与 `#settings` 例外**：这两类容器的内容与 URL 无关，保留它们省掉一次全量重渲染（实测 `#notes` 103ms → ~50ms，主页点图版的动画能立刻开始）。分类/搜索/文章/专题仍然全量作废。判断"落地"必须看容器里有没有内容，不能只看 `display`。主页容器也**不**被清空（保住图片解码，回主页不卡），但也因此不会自动重渲染。
 11. **tab 栏收起时它的"占位"必须一起收**（用户 2026-12："遮盖要过一会儿才突然消失"）：tab 栏是 flex 里的普通元素，只做 `transform` 的话它仍占着 ~41px 布局高度，要等 380ms 的 `display:none` 才突然腾出来 ⇒ 内容区在动画结束后跳一下。`home.js` 的 `collapseTabbar()/expandTabbar()` 会量出自然高度、用 `height` 过渡让它和下滑/升起同一条曲线；**不要**把 `.bottom-tabbar` 过渡里的 `height` 删掉，也不要把这两个函数当成多余。
+12. **交叉淡出只做"进出主页"**：`switchViewContainer()` 里若离开/目标是 `home`，把正在离开的容器 `position:fixed` 钉在它当前的矩形上淡出 0.26s，新容器照常在下面淡入；300ms 后 `display:none` 并把行内样式还原（`__fadeCss`）。`cancelViewFade()` 处理"淡出中途又切回来"。**别**把这个套到板块之间——大列表淡入很重，而且现有硬切已经够快。`prefers-reduced-motion` 下整段跳过。
 
 
 ### 4.3 复现与验证（先跑探针，再改代码）
@@ -121,6 +122,7 @@ syncLater(target);                           // 只写目标地址
 | `matrix2.mjs` | 深链直开 #settings / #notes、设置页返回、连点 | 全部 `✓` |
 | `repro-blank.mjs` | 用户报的空白页路径（真鼠标） | ④ 应为 `view-notes_overview` 非空、侧栏 200 |
 | `tabbar.mjs` | 进出主页时 tab 栏高度 / body-row 高度轨迹 | 41 ⇄ 0 平滑过渡，单帧突变 0 次 |
+| `fade.mjs` | 主页 ⇄ 纸币 的交叉淡出 | 旧容器 opacity 1→0（fixed 钉住），新容器淡入，300ms 后旧容器 display:none 且样式还原 |
 
 > `trail.mjs` 是抓"地址栏被谁写脏"的利器：它 hook `history.replaceState/pushState` 并打印调用栈。**遇到"页面跳到不该去的地方"，先跑它。**
 
@@ -134,6 +136,7 @@ syncLater(target);                           // 只写目标地址
 | 框架重入（侧栏 / tab 栏） | `core.js` `dshChromeAnim()`：借侧栏自己的"收起→展开"过渡；tab 栏取"落下去→升起来"的反过程 | 侧栏 0.22s、tab 栏 0.34s |
 | 主页进出 | 侧栏/搜索条/tab/☰ 通过 `#dsh-home-static` 静态规则收起；离开时 `unlockChrome()` 恢复 | 同上（与站点变量一致） |
 | tab 栏占位 | `home.js` 的 `collapseTabbar()/expandTabbar()` 先量自然高度，再让 `height` 与 `transform` 同一条过渡（41px ⇄ 0）；动画完把行内高度交回 `auto` | 0.34s |
+| 主页 ⇄ 板块交叉淡出 | `core.js` `fadeOutView()`：把正在离开的视图 `position:fixed` 钉在原位淡出，新视图照常 `.content-enter` 淡入；板块之间不套这层；`prefers-reduced-motion` 下跳过 | 0.26s |
 | 轮播换图 | `.home-slot` 的 `transform/height/width/opacity` 过渡 | 620ms `cubic-bezier(.22,.61,.36,1)` |
 | 进度条 / 自动轮播 | **共用一个 rAF 时钟**：`progMs` 累加器（dt × 速度），写 `transform: scaleX()`；去掉 `setInterval`。悬停只改速度倍率 | 5s 填满 + 320ms 回缩 |
 | 减弱动效 | `prefers-reduced-motion` 下关过渡、隐藏进度条、**停自动轮播**（手动 ‹ › 仍可用） | — |
