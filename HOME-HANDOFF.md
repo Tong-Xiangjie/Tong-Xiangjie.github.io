@@ -1,0 +1,200 @@
+# 主页（封面）交接文档
+
+> 交接时间：2026-12-05　交接人：上一轮 agent　接手对象：新 agent
+> 一句话现状：**封面主页本体是稳定的，但"封面 ⇄ 其他板块"的切换是最脆弱的一环，历史上反复出问题。**
+
+---
+
+## 0. 先读这三段（能省你两小时）
+
+1. **`collection/home.js` 是主页的全部逻辑**（约 900 行），用 IIFE 包着，只对外暴露 `window.dshHome`。
+2. **主页 = 空 hash**。进主页会 `history.replaceState` 抹掉 hash，并让 `syncRoute()` 闭嘴（`window.__homeActive`）。
+3. **改动后必须推送到 GitHub 并报告 `git rev-parse HEAD`**（用户长期口令："你可以推送到GitHub上面去，接下来都是如此"）。
+
+---
+
+## 1. 文件地图
+
+| 文件 | 与主页的关系 |
+|---|---|
+| `collection/home.js` | **主页全部逻辑**：样式注入、图版、轮播、进度条、进出、事件 |
+| `collection/featured.js` | 主页的两串名单（轮播 copyId、两块图版候选图）——用户改内容只动这个文件 |
+| `collection/index.html` | ① `<head>` 末尾的**早判脚本**（空 hash → 给 `<html>` 挂 `dsh-home`）② 常驻静态样式 `<style id="dsh-home-static">` ③ 引入 `featured.js` / `home.js` |
+| `collection/core.js` | `switchViewContainer()`（视图容器切换，唯一收口）、`dshChromeAnim()`（框架重入动画） |
+| `collection/router.js` | `applyRoute()` / `buildRoute()` / `syncRoute()`；`applyRoute` 里被加了一行 `window.dshChromeAnim()` |
+| `collection/gate.js` | 访问闸门 + 管理员令牌（`#k=` / `?k=`）。**它会读、也会改写地址栏**，是主页外最需要小心的地方 |
+| `collection/tab-switcher.js` | 底部 tab 逻辑；`onTabClickInner` 里有主页相关分支（点两下 tab 回主页） |
+| `collection/share.js` / `share-core.js` | 分享；主页分享 = **没有深链 + 范围空 = 只放行主页** |
+
+---
+
+## 2. 主页的内容从哪来
+
+全部在 `collection/featured.js`：
+
+```js
+window.FEATURED_COPY_IDS = [ ... ];        // 轮播；只写 copyId；顺序=显示顺序；不足 5 张自动循环补齐
+window.HOME_PLATE_IMAGES = {               // 两块大图版；每次打开随机取一张
+    notes: [16866863, 26288342, 16865470],
+    coins: [89387685, 20912587]
+};
+```
+
+- copyId 必须**有图**（`img1`/`img2`），否则轮播显示「暂无图片」占位框
+- 取不到的 id 静默跳过，不报错
+- 图注是**纯拼接**（用户明确定的口径）：`父专题 → 年份 → 子专题 → 系列名 → 品种名`，不去重、不剥年份
+
+---
+
+## 3. 主页生命周期
+
+```
+enter()   渲染（★已有 DOM 就复用，不重建，否则 12 张图重新解码会卡）
+          → active = true, window.__homeActive = true
+          → body/html 挂 dsh-home 相关标记（静态 CSS 靠它对框架做隐藏）
+          → switchViewContainer('home')
+          → replaceState 抹掉 hash
+          → layout() + rAF 二次布局（首次布局加 .no-anim，避免"散牌"）
+          → 启动轮播计时、进度条 rAF、两只观测器
+
+exit()    active = false
+          → 摘掉主页标记（★ 必须彻底：行内锁 + html/body 上的类）
+          → 停轮播计时与观测器
+
+leave(mode)  exit() 之后：notes/coins 有"上次位置"就 applyRoute 回去，返回 true；否则返回 false
+remember(route)  只记 notes/coins 的最后位置（localStorage: dsh:last-route:<mode>）
+```
+
+**刷新落地就是主页时**：`<head>` 里的早判脚本会在首帧之前给 `<html>` 挂 `dsh-home`，配合 `#dsh-home-static` 的静态规则，框架（侧栏/搜索条/tab 栏/☰）**从第一帧起就是收起的**。这是唯一正确的做法——**不要再回到"先渲染再隐藏"或"用 class + 观察器补回去"**，那条路试了五轮，必然闪。
+
+---
+
+## 4. ★ 封面 → 其他板块：这是最脆弱的一环
+
+### 4.1 现在的实现（`home.js` 约 L790 / L810）
+
+```js
+// 图版（纸币/硬币）
+exit();
+applyRoute('#' + mode);                 // 按地址渲染，不继承内存里的模式
+setTimeout(120ms) {                     // 短校验：applyRoute 偶尔不落地
+    if (目标容器不可见) {
+        switchViewContainer(mode + '_overview');   // ★ key 是 notes_overview / coins_overview
+        enterNotesTab() / enterCoinsTab();
+    }
+}
+syncLater(mode);                        // 只写目标地址
+
+// 次入口（专题/文章/我的）
+exit();
+applyRoute('#' + t);
+setTimeout(120ms) {
+    if (view-<t>_container 不可见) enterSettings() / enterSpecialTab() / enterArticlesTab();
+}
+syncLater(t);
+```
+
+### 4.2 踩过的坑（**别再踩**）
+
+1. **不要用 `tab.click()` 切板块**。`currentMode` 已等于目标时，tab 逻辑把它判成"重复点击已激活 tab"（手势是"回主页"），于是路由写了、页面却回封面。
+2. **不要用 `syncRoute()` 补写地址栏**。它用 router 内部那份可能**陈旧**的记录反推地址：从设置页出来点纸币时它仍返回 `settings`，把 `#settings` 写回去 ⇒ 页面跳回设置页。正确做法是 `syncLater(target)` 直接写目标。
+3. **`core.js` 的 `dshEnsureHash` 已从 `dshChromeAnim()` 里移除**，不要加回来（同上原因，它是第二个写手）。
+4. **`switchViewContainer` 的 key 是 `notes` / `notes_overview` / `coins_overview` / `settings_container`**，传错会**新建一个空容器**（页面直接白）。
+5. **`#settings` 是合法路由**（router.js L30/L229/L457），别把它当"不可寻址"清掉——我犯过这个错。
+6. **`hashchange` 兜底**：`if (location.hash && active) exit()`。地址栏已经不是主页了，就不许再自称主页。
+7. **`step()` 有 120ms 防连发**：点击与计时器同时触发会一次跳两张。
+
+### 4.3 复现与验证（先跑探针，再改代码）
+
+探针都在 `%TEMP%\dsh-probe\`（`node <file>` 直接跑，自带本地静态服务器 + 无头 Chrome）：
+
+| 探针 | 覆盖路径 | 期望 |
+|---|---|---|
+| `flow.mjs` | 主页 → 图版 → 我的 → 回主页 → 图版 | ⑥ `#notes` + `view-notes_overview` |
+| `jump.mjs` | 我的卡片 → 我的 tab → 我的卡片 | ④ `#settings` + `view-settings_container` |
+| `setplate.mjs` | 我的 → 封面 → 纸币/硬币图版 | ③ `#notes` / ④ `#coins`，容器正确 |
+| `cover2settings.mjs` | 封面 ↔ 我的 来回三轮 | 全部正确 |
+| `timing.mjs` | 量"点击 → 容器可见"耗时 | 纸币 ≈ 80ms、我的 ≈ 75–135ms |
+| `bar.mjs` | 进度条回缩 | `30 → 25 → 15 → 2` |
+| `trail.mjs` | 抓"谁把 #settings 写进地址栏" | 修改后**应为空** |
+| `err.mjs` | 主页渲染 + 运行时异常 | `异常: 无`，`plates: 2`，`tabbar` 为隐藏 |
+
+> `trail.mjs` 是抓"地址栏被谁写脏"的利器：它 hook `history.replaceState/pushState` 并打印调用栈。**遇到"页面跳到不该去的地方"，先跑它。**
+
+---
+
+## 5. 动画系统
+
+| 位置 | 实现 | 时长 |
+|---|---|---|
+| 内容容器入场 | `.content-enter`（`contentFadeIn`）/ `.content-enter-nav`（`navContentIn`） | `--dur-enter` 0.36s |
+| 框架重入（侧栏 / tab 栏） | `core.js` `dshChromeAnim()`：借侧栏自己的"收起→展开"过渡；tab 栏取"落下去→升起来"的反过程 | 侧栏 0.22s、tab 栏 0.34s |
+| 主页进出 | 侧栏/搜索条/tab/☰ 通过 `#dsh-home-static` 静态规则收起；离开时 `unlockChrome()` 恢复 | 同上（与站点变量一致） |
+| 轮播换图 | `.home-slot` 的 `transform/height/width/opacity` 过渡 | 620ms `cubic-bezier(.22,.61,.36,1)` |
+| 进度条 | **不用 CSS 动画**：`rAF` + `Date.now()` 算宽度，写 `transform: scaleX()`（不触发布局） | 5s 填满 + 320ms 回缩 |
+| 减弱动效 | `prefers-reduced-motion` 下关过渡、隐藏进度条 | — |
+
+**注意**：
+- `dshChromeAnim()` 里只允许**一次**强制重排（`void document.body.offsetWidth`）。之前侧栏和 tab 栏各来一次，切板块会顿。
+- 主页样式一律用主题变量（`--card-bg` / `--border` / `--text-secondary`），**不要写死 `rgba(255,255,255,…)`**——亮色主题下会几乎看不见（已踩过）。
+
+---
+
+## 6. 轮播的当前口径（用户逐条定的）
+
+| 项 | 值 |
+|---|---|
+| 数据 | `featured.js` 的 `FEATURED_COPY_IDS`，给几张转几张 |
+| 形态 | 五格覆盖式：中心 1.0、±1 0.78、±2 0.60；偏移 0.435 / 0.735 倍框宽；明暗 1 / 0.82 / 0.62 |
+| 尺寸 | 舞台高 `clamp(220px,32vh,320px)`；画框比 1.31（宽度按舞台高算定值，换图不重排） |
+| 节奏 | 5s 自动前进；进度条 5s 填满 → 320ms 回缩 → 切图 |
+| ‹ › | 手动切换；按过 ‹ 之后自动前进改为向左（仅内存，刷新复位） |
+| 点击中心图 | 开大图（**只给正面，不翻面**），期间冻结，关掉后重新计时 |
+| 悬停 | **无任何影响**（用户明确要求；"悬停减速"试过两次都退回上去了） |
+| 切标签页 | `visibilitychange` → 暂停；回来重新给满 5s |
+| 图注 | 纯拼接，一行不换行 |
+
+---
+
+## 7. 工作方式约定（重要）
+
+1. **不要跑全量回归**。用户明确说过"你别跑回归了…直接问我效果，你自己跑慢死了"。只跑 `%TEMP%\dsh-probe\` 里与改动相关的 1–2 个探针。
+2. **改了就要推**：`git add <paths>` → `git commit -m "…"` → `git push origin main` → 报告 `git rev-parse HEAD`。
+3. **不要用 PowerShell 改源码**（`Get-Content`/`Set-Content`/`-replace`、`node -e "…"` 里的中文与引号会被吞坏，本次交接前就因此损坏过文件）。改源码用 `edit` / `write` 工具；需要脚本就用 `write` 写 `.mjs` 再 `node` 跑。
+4. 工作区里 `route-report.txt` 常被工具改动，提交前 `git checkout -- route-report.txt`。
+5. 用户会直接看效果并给结论，**不要用"我这边通过"当结论**——本次有两处 bug 正是"探针通过、真机失败"（程序化 click 与真鼠标不同）。
+
+---
+
+## 8. 已知未完成（按优先级）
+
+| # | 事项 | 说明 |
+|---|---|---|
+| P1 | 12 张原图 16.9MB | 应改用 `/image/thumb/…`（约 230KB）；中间那张可用 800px 中间图 |
+| P1 | `prefers-reduced-motion` 未真正停掉自动轮播 | 目前只关过渡、隐藏进度条；WCAG 2.2.2 要求可暂停/停止 |
+| P1 | 悬停减速 | 试过两次：一次"时间清零"、一次"卡死满格"，都已回滚。正确做法见下 |
+| P2 | 设置页首屏略慢（≈135ms vs 纸币 80ms） | 是渲染量，不是路由等待 |
+| P2 | 主页底部仍留一点空白 | 需微调 `.home-wrap` 的 padding |
+
+### 若要做"悬停减速"，正确做法（别再走弯路）
+
+```
+1. 只在 rAF 里推进唯一累加器 progMs += (now - tick) * speed；定时器只读不写
+2. running 用独立布尔，不要拿 setTimeout/setInterval 的句柄兼作标志（clearInterval 后是 0）
+3. 到点由 progMs >= DWELL 判定，切完 progMs = 0 / tick = now
+4. 先用 bar.mjs 验三件事：静止 5s 一切 / 悬停变慢但不后退 / 移开继续
+```
+
+---
+
+## 9. 一分钟自检清单（接手后第一件事）
+
+```powershell
+cd C:\Users\57891\tong-xiangjie.github.io
+node collection/tools/tests/../..\  # 不需要
+node "$env:TEMP\dsh-probe\err.mjs"       # 主页能渲染、无异常
+node "$env:TEMP\dsh-probe\flow.mjs"      # 封面 → 图版 → 我的 → 回封面 → 图版
+node "$env:TEMP\dsh-probe\setplate.mjs"  # 我的 → 封面 → 图版（最容易坏的一条）
+```
+
+三条都绿再动手；任何一条红，先修它，别叠加新功能。
