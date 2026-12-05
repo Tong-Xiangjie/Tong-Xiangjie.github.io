@@ -132,7 +132,7 @@ syncLater(t);
 | 主页进出 | 侧栏/搜索条/tab/☰ 通过 `#dsh-home-static` 静态规则收起；离开时 `unlockChrome()` 恢复 | 同上（与站点变量一致） |
 | 轮播换图 | `.home-slot` 的 `transform/height/width/opacity` 过渡 | 620ms `cubic-bezier(.22,.61,.36,1)` |
 | 进度条 | **不用 CSS 动画**：`rAF` + `Date.now()` 算宽度，写 `transform: scaleX()`（不触发布局） | 5s 填满 + 320ms 回缩 |
-| 减弱动效 | `prefers-reduced-motion` 下关过渡、隐藏进度条 | — |
+| 减弱动效 | `prefers-reduced-motion` 下关过渡、隐藏进度条、**停自动轮播**（手动 ‹ › 仍可用） | — |
 
 **注意**：
 - `dshChromeAnim()` 里只允许**一次**强制重排（`void document.body.offsetWidth`）。之前侧栏和 tab 栏各来一次，切板块会顿。
@@ -170,9 +170,9 @@ syncLater(t);
 
 | # | 事项 | 说明 |
 |---|---|---|
-| P1 | 12 张原图 16.9MB | 应改用 `/image/thumb/…`（约 230KB）；中间那张可用 800px 中间图 |
-| P1 | `prefers-reduced-motion` 未真正停掉自动轮播 | 目前只关过渡、隐藏进度条；WCAG 2.2.2 要求可暂停/停止 |
-| P1 | 悬停减速 | 试过两次：一次"时间清零"、一次"卡死满格"，都已回滚。正确做法见下 |
+| ✅ | 12 张原图 16.9MB | 已改用 `/image/thumb/…`（实测原图 17.78MB → 缩略图 0.26MB）；缩略图 404 自动回退原图；大图弹窗仍取原图 `data-img`/`data-full` |
+| ✅ | `prefers-reduced-motion` 未真正停掉自动轮播 | 已改：匹配时 `startTimer()` 直接不启动（进度条 CSS 隐藏），手动 ‹ › 仍可用；系统设置中途改回来会重新计时 |
+| P1 | 悬停减速 | 试过两次：一次"时间清零"、一次"卡死满格"，都已回滚。**与第 6 节"悬停无任何影响"冲突，动手前先跟用户确认**。正确做法见下 |
 | P2 | 设置页首屏略慢（≈135ms vs 纸币 80ms） | 是渲染量，不是路由等待 |
 | P2 | 主页底部仍留一点空白 | 需微调 `.home-wrap` 的 padding |
 

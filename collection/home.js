@@ -267,6 +267,27 @@
     var state = { ring: [], pos: 0, timer: 0, hovering: false, dir: 1 };
     var lastSwitchAt = 0;      // 上一次切图的时刻（用来算进度条"本轮还剩多少时间"）
 
+    // ★ 减弱动效（WCAG 2.2.2）：不只是关过渡，还**不启动自动轮播**。
+    //   之前只靠 CSS 关过渡/隐藏进度条，自动前进照旧，等于"内容自动移动且无法暂停"。
+    //   现在：系统开了"减弱动态效果"就停在当前这张，‹ › 手动切换仍然可用；
+    //   系统设置中途改回来时，从当前这张重新给满一轮。
+    var motionQuery = (window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null);
+    function reduceMotion() { return !!(motionQuery && motionQuery.matches); }
+    function onMotionChange() {
+        if (!active) return;
+        if (reduceMotion()) {
+            stopTimer();
+        } else if (!state.modalOpen) {
+            lastSwitchAt = Date.now();
+            restartProg();
+            startTimer();
+        }
+    }
+    if (motionQuery) {
+        if (motionQuery.addEventListener) motionQuery.addEventListener('change', onMotionChange);
+        else if (motionQuery.addListener) motionQuery.addListener(onMotionChange);   // 老 Safari
+    }
+
     function buildRing(idx) {
         var ids = (window.FEATURED_COPY_IDS || []).slice();
         var picked = [];
@@ -284,10 +305,39 @@
 
     function slotHtml(it, i) {
         var img = it && it.copy ? (it.copy.img1 || it.copy.img2 || '') : '';
-        var body = img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async">'
+        // ★ 轮播/图版一律走缩略图（320px，约 13–30KB/张）：原来直接挂原图，
+        //   12 张合计 16.9MB，首屏排队解码，用户 2026-12 明确要求换掉。
+        //   大图弹窗仍用原图（data-img / data-full），所以点开看到的画质不变。
+        var small = img ? thumbOf(img) : '';
+        var body = img ? '<img src="' + esc(small) + '" data-full="' + esc(img) + '" alt="" loading="lazy" decoding="async">'
             : '<div class="home-ph">暂无图片</div>';
         return '<div class="home-slot" data-i="' + i + '"' + (img ? ' data-img="' + esc(img) + '" data-img2="' + esc(it.copy.img2 || img) + '"' : '') + '>'
             + body + '</div>';
+    }
+
+    // 缩略图地址：core.js 的 getThumbUrl 会按同一套目录规则换算，取不到就退回原图。
+    // 这里用 typeof 兜底：home.js 可能比 core.js 先执行，但调用都发生在渲染时。
+    function thumbOf(u) {
+        if (!u) return '';
+        try {
+            if (typeof getThumbUrl === 'function') return getThumbUrl(u) || u;
+        } catch (e) { }
+        return u;
+    }
+
+    // ★ 缩略图漏生成（404）时回退原图 —— 与 core.js 的约定一致：只会多耗流量，不会破图。
+    //   用捕获阶段的 error 监听（图片的 error 不冒泡），每个容器只装一次。
+    function installImgFallback(host) {
+        if (!host || host.__imgFallback) return;
+        host.__imgFallback = true;
+        host.addEventListener('error', function (e) {
+            var img = e.target;
+            if (!img || img.tagName !== 'IMG' || img.__fullTried) return;
+            var full = img.getAttribute('data-full');
+            if (!full || full === img.getAttribute('src')) return;
+            img.__fullTried = true;
+            img.src = full;
+        }, true);
     }
 
     // 环形距离：把 i-pos 折成 [-L/2, L/2)，这样前进时每张图只是各自挪一格
@@ -438,6 +488,8 @@
 
     function startTimer() {
         stopTimer();
+        // ★ 减弱动效：不自动前进。进度条由 CSS 隐藏，手动 ‹ › 仍然走 step()。
+        if (reduceMotion()) return;
         // ★ 周期就按 DWELL：缩回(320ms) 与填满(剩余预算) 加起来正好 = DWELL ⇒ 切图那一刻条子刚好走满。
         state.timer = setInterval(function () {
             if (document.hidden) return;   // 切到别的标签页时停（页面不可见，转了也没人看）
@@ -463,7 +515,8 @@
                 if (w) w.classList.add('is-paused');
             } else {
                 if (w) w.classList.remove('is-paused');
-                if (!state.timer) { lastSwitchAt = Date.now(); restartProg(); startTimer(); }
+                // ★ 减弱动效下不要每 400ms 重启进度（自动轮播本来就没启动）
+                if (!state.timer && !reduceMotion()) { lastSwitchAt = Date.now(); restartProg(); startTimer(); }
             }
         }, 400);
     }
@@ -636,7 +689,7 @@
             // ★ 用 <button> 而不是 <a href="javascript:void(0)">：后者鼠标悬停时状态栏会显示
             //   "javascript:void(0)"（用户 2026-12 看到的那行），语义也不对。
             return '<button class="home-plate" type="button" data-plate="' + mode + '">'
-                + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '')
+                + (src ? '<img src="' + esc(thumbOf(src)) + '" data-full="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '')
                 + '<span class="home-plate-label">' + label + '</span></button>';
         }
         // ★ 分区标题：两侧各一条两端渐隐的发丝线（用户 2026-12）
@@ -706,6 +759,7 @@
             el.innerHTML = '';
             el.appendChild(render());
         }
+        installImgFallback(el);
         active = true;
         window.__homeActive = true;
         document.body.classList.add('dsh-home-active');
