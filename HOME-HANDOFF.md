@@ -115,6 +115,8 @@ syncLater(target);                           // 只写目标地址
     - `applyRoute` 的 `revealCopyInCategory()` 会**滚到展开的系列**，把刚恢复的滚动位置覆盖掉 → 记忆路径传 `{ noRevealScroll: true }`；
     - `render` 时 `restoreCategoryScroll()` 设的位置也可能被 reveal 覆盖 → 点击时快照 `categoryScrollMemory`，路由落定后 `restoreSavedScroll()` 再放回去。
 15. **tooltip 的 `focusin` 会误弹**（不是主页专属，但排查时撞到）：侧边栏 ☰ 被鼠标点过后一直带着焦点，alt-tab 回来浏览器把焦点还给它时会触发 `focusin`，气泡按**上次鼠标位置**飘在任意处（用户 2026-12 的截图：切窗口后冒出"收起侧边栏"）。`tooltip.js` 已改成 `focusin` 只认 `:focus-visible`（键盘焦点），并在 `window blur` / `visibilitychange(hidden)` 时收起；键盘弹出的气泡改为贴着元素、不跟鼠标跑。
+16. **整页空状态垂直居中**（用户 2026-12）：`core.js` 的 `emptyPage(kind, text)` 生成 `.empty-fill`，渲染后调 `fitEmptyFillsSoon(container)`；`fitEmptyFill()` 按"标题栏以下的剩余高度"写 `min-height`，窗口 `resize` 时重算。**只给整页空状态用**（搜索无结果 / 分类为空 / 概览为空 / 专题空 / 文章空）；行内空状态（价格列表、设置页提示、`renderCopiesList`）保持原来的 `.empty-state`，不要包 `.empty-fill`。
+17. **主页切板块后 500ms 内吞掉"双击的第二下"**（`guardDoubleClick()`）：主页图版是单击直接换页，手快双击时第二下会落在新页面的卡片上，误开一个分类/文章，还会把那个位置写进"上次位置"。单击（`detail === 1`）不受影响。
 
 
 ### 4.3 复现与验证（先跑探针，再改代码）

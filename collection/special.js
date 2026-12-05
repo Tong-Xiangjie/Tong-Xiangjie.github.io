@@ -253,8 +253,9 @@ function renderSpecialOverview() {
     let html = `<div class="overview-header"><h2>专题收藏</h2><p>选择专题查看详情</p></div>`;
 
     if (!configs || configs.length === 0) {
-        html += '<div class="empty-state">' + emptyArt('special') + '还木有专题</div>';
+        html += emptyPage('special', '还木有专题');
         app.innerHTML = html;
+        if (typeof fitEmptyFillsSoon === 'function') fitEmptyFillsSoon(app);
         triggerViewAnimation();
         // ★★★ 恢复概览滚动 ★★★
         if (specialPageCaches['__overview__']?.scrollY !== undefined) {
@@ -395,10 +396,18 @@ function renderSpecialContent() {
     }
 
     const data = getData(config.dataKey);
-    if (!data) { app.innerHTML = '<div class="empty-state">' + emptyArt('special') + '啥都木有</div>'; return; }
+    if (!data) {
+        app.innerHTML = emptyPage('special', '啥都木有');
+        if (typeof fitEmptyFillsSoon === 'function') fitEmptyFillsSoon(app);
+        return;
+    }
 
     const items = data.items || data;
-    if (!items || items.length === 0) { app.innerHTML = '<div class="empty-state">' + emptyArt('special') + '啥都木有</div>'; return; }
+    if (!items || items.length === 0) {
+        app.innerHTML = emptyPage('special', '啥都木有');
+        if (typeof fitEmptyFillsSoon === 'function') fitEmptyFillsSoon(app);
+        return;
+    }
 
     if (config.view === 'map') {
         renderShanheContent(config);

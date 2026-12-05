@@ -986,6 +986,8 @@ function switchViewContainer(key) {
 
     // ★ 不要清空内容，不要重置滚动，由各渲染函数自行处理
     container.style.display = 'block';
+    // 空状态可能是"容器还隐藏着"的时候渲染的：显示后补量一次剩余高度
+    if (typeof fitEmptyFillsSoon === 'function') fitEmptyFillsSoon(container);
 
     dshChromeAnim();
 }
@@ -1490,6 +1492,47 @@ function emptyArt(kind, small) {
     return '<span class="empty-art' + (small ? ' empty-art-sm' : '') +
            ' empty-art-' + kind + '" aria-hidden="true"></span>';
 }
+
+// ========== 整页空状态：在标题栏以下垂直居中（用户 2026-12） ==========
+// "整页只有空状态"的页面（搜索无结果 / 分类为空 / 概览为空 / 专题概览为空…）
+// 图标和文字应该在标题栏以下的剩余区域里上下居中；行内空状态不要用这一套。
+function emptyPage(kind, text) {
+    return '<div class="empty-fill"><div class="empty-state">' + emptyArt(kind) + text + '</div></div>';
+}
+
+// 量"空状态顶部 → 滚动容器底部"的剩余高度写成 min-height。
+// 容器取最近的 .view-scroll-container，标题栏/筛选条的高度因此自动扣掉。
+function fitEmptyFill(fill) {
+    if (!fill || !fill.isConnected) return;
+    let sc = null, p = fill.parentElement;
+    while (p) {
+        if (p.classList && p.classList.contains('view-scroll-container')) { sc = p; break; }
+        p = p.parentElement;
+    }
+    if (!sc) return;
+    const cr = sc.getBoundingClientRect();
+    if (!(cr.height > 0)) return;              // 容器隐藏着（display:none）：等显示时再量
+    const fr = fill.getBoundingClientRect();
+    const top = fr.top - cr.top + (sc.scrollTop || 0);
+    const h = sc.clientHeight - top;
+    fill.style.minHeight = h > 0 ? Math.round(h) + 'px' : '';
+}
+
+function fitEmptyFills(root) {
+    const list = (root || document).querySelectorAll('.empty-fill');
+    for (const el of list) fitEmptyFill(el);
+}
+
+// 渲染完 / 切换视图后调用：连排两帧，等布局稳定（首次进来时容器可能刚显示）。
+function fitEmptyFillsSoon(root) {
+    const raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    raf(function () {
+        raf(function () { fitEmptyFills(root); });
+    });
+}
+window.addEventListener('resize', function () {
+    try { fitEmptyFills(); } catch (e) { }
+});
 
 // ★ 插图预热：这些 SVG 平时只是 CSS 里的 mask-image，浏览器要等到**某个元素第一次真的用到**时
 //   才去取它们 —— 于是首个缺图/空状态会先空一下、再"啪"地跳出钱币或线稿。

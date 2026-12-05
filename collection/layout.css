@@ -1675,6 +1675,19 @@ body.modal-open {
 /* ========== 绌虹姸鎬?========== */
 .empty-state { text-align: center; padding: 40px 20px; color: var(--text-secondary); font-size: 0.9rem; }
 
+/* 整页空状态（用户 2026-12）：在标题栏以下的剩余区域里垂直居中。
+   min-height 由 core.js 的 fitEmptyFill() 按实际剩余高度写；行内空状态不加 .empty-fill。 */
+.empty-fill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+.empty-fill .empty-state {
+    max-width: 100%;
+}
+
 /* 鈽?鏃堕棿杞寸殑绌虹姸鎬佹贰鍏ワ細浠?鏈?绛涘埌"鏃?鏃讹紝鏉＄洰浼氭粦鍑哄幓锛坧layTimelineFlip 鐨勯€€鍦烘浛韬級锛?
    绌虹姸鎬佽嚜宸变篃璇ヨ窡鐫€娣″叆锛岃€屼笉鏄‖韫﹀嚭鏉ャ€傚彧鎸傚湪 .timeline-empty-enter 涓婏紝
    鍏跺畠鏉垮潡鐨?.empty-state 涓嶅彈褰卞搷銆?*/

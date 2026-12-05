@@ -837,6 +837,18 @@
         } catch (e) { }
     }
 
+    // ★ 刚切到板块的 500ms 内吞掉"双击的第二下"（用户 2026-12 回归发现）：
+    //   主页图版单击就直接换页，若用户手快双击，第二下会落在新页面的卡片上，
+    //   误开一个分类/文章，还把那个位置写进"上次位置"。单击（detail === 1）不受影响。
+    function guardDoubleClick() {
+        var until = Date.now() + 500;
+        var h = function (e) {
+            if (Date.now() > until) { document.removeEventListener('click', h, true); return; }
+            if (e.detail > 1) { e.preventDefault(); e.stopPropagation(); }
+        };
+        document.addEventListener('click', h, true);
+    }
+
     // 目标板块"落地"了没有：容器可见**且非空**（只看 display 不够 —— 空容器也是 block）。
     function jumpLanded(t) {
         function ok(id) {
@@ -1113,6 +1125,7 @@
                     }
                 } catch (e) { }
                 exit();
+                guardDoubleClick();
                 // ★ 直接走路由（applyRoute 按地址渲染，不继承内存里的模式状态），
                 //   **不再点 tab** —— 点 tab 在 currentMode 已等于目标时会被判成"重复点击 → 回主页"，
                 //   只能靠事后守卫纠正，必然带延迟（用户 2026-12 明确不接受）。
@@ -1174,6 +1187,7 @@
             a.addEventListener('click', function () {
                 var t = a.getAttribute('data-jump');
                 exit();
+                guardDoubleClick();
                 // ★ 与图版同一套：走路由 + 落地校验兜底，不点 tab（避免"重复点击"吞掉 + 事后纠正的延迟）。
                 var pending = null;
                 if (typeof applyRoute === 'function') {
