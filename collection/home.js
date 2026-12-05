@@ -166,7 +166,11 @@
             '@media (max-width:600px){.home-plate-label{font-size:24px;}.home-plate:hover .home-plate-label{font-size:26px;}',
             '.home-quick button{font-size:17px;}.home-quick button:hover{font-size:18px;}}',
             // ★ 底部 tab 栏：主页期间**落下去**（离开主页再升起来），带过渡而不是硬藏
-            '.bottom-tabbar{transition:transform .34s cubic-bezier(.22,.61,.36,1),opacity .28s ease;}',
+            // ★ 高度也要一起过渡：只做 transform 的话，它仍占着 ~41px 的布局高度，
+            //   要等 380ms 的 display:none 才"啪"地腾出来（用户 2026-12：
+            //   "tab 栏收起后，它产生的遮盖要过一会儿才突然消失"）。高度由 JS 量出来后写死。
+            '.bottom-tabbar{transition:transform .34s cubic-bezier(.22,.61,.36,1),opacity .28s ease,'
+                + 'height .34s cubic-bezier(.22,.61,.36,1);}',
             'body.dsh-home-active .bottom-tabbar{transform:translateY(100%);opacity:0;pointer-events:none;}',
             // ★ 落下去之后**彻底不占位**（用户 2026-12："这个位置还是会挡住文字，应该去掉"）：
             //   动画播完再加 tabbar-gone，把 display 收掉；离开主页时先摘掉这个类，动画照样能升起来。
@@ -755,6 +759,55 @@
     }
     function stopClassGuard() { if (classGuard) { try { classGuard.disconnect(); } catch (e) { } classGuard = null; } }
 
+    // ★ 底部 tab 栏的"占位"要跟着收起动画一起消失/出现。
+    //   只改 transform 的话，它的布局高度（~41px + 安全区）还留着，要等 380ms 的
+    //   display:none 才突然腾出来 —— 就是用户看到的"遮盖过一会儿才突然消失"。
+    //   这里量出自然高度，用 height 过渡让它和下滑/升起同一条曲线。
+    var tabbarH = 0, tabbarRestoreTimer = 0;
+
+    function measureTabbar() {
+        var bar = document.querySelector('.bottom-tabbar');
+        if (!bar) return 0;
+        var gone = document.body.classList.contains('tabbar-gone');
+        if (gone) document.body.classList.remove('tabbar-gone');
+        var saved = bar.style.height;
+        bar.style.height = '';          // 先回到自然高度再量
+        var h = bar.offsetHeight;
+        bar.style.height = saved;
+        if (gone) document.body.classList.add('tabbar-gone');
+        if (h > 0) tabbarH = h;
+        return tabbarH;
+    }
+
+    function collapseTabbar() {
+        var bar = document.querySelector('.bottom-tabbar');
+        // 首屏落地时它已经被静态规则藏掉了：本来就没有动画，别凭空加一个
+        if (!bar || document.body.classList.contains('tabbar-gone')) return;
+        if (tabbarRestoreTimer) { clearTimeout(tabbarRestoreTimer); tabbarRestoreTimer = 0; }
+        var h = measureTabbar();
+        if (!(h > 0)) return;
+        bar.style.height = h + 'px';
+        bar.style.overflow = 'hidden';
+        void bar.offsetHeight;          // 先把起始高度落到 h
+        bar.style.height = '0px';       // 再过渡到 0（与 transform 同帧开始）
+    }
+
+    function expandTabbar() {
+        var bar = document.querySelector('.bottom-tabbar');
+        if (!bar) return;
+        if (tabbarRestoreTimer) { clearTimeout(tabbarRestoreTimer); tabbarRestoreTimer = 0; }
+        var h = tabbarH > 0 ? tabbarH : measureTabbar();
+        if (!(h > 0)) return;
+        bar.style.height = h + 'px';
+        bar.style.overflow = 'hidden';
+        // 升起动画结束后交回 auto：否则窗口缩放/安全区变化时高度被写死
+        tabbarRestoreTimer = setTimeout(function () {
+            tabbarRestoreTimer = 0;
+            var b = document.querySelector('.bottom-tabbar');
+            if (b) { b.style.height = ''; b.style.overflow = ''; }
+        }, 420);
+    }
+
     // ★ 主页不是任何板块：进来时把"别的板块 / 设置页留下的外壳状态"收干净。
     //   用户 2026-12 的空白页（主页 → 我的卡片 → 点「我的」tab 回主页 → 纸币卡片）：
     //   点 tab 回主页走的是 dshHome.enter()，**没有**经过 leaveSettingsToTarget，
@@ -920,6 +973,8 @@
         upgradeImages(el);
         active = true;
         window.__homeActive = true;
+        // ★ 先量高度并把 tab 栏的占位一起收掉，再挂主页类（两个过渡同帧开始）
+        collapseTabbar();
         document.body.classList.add('dsh-home-active');
         // ★ 同步给 <html> 打 dsh-home：index.html 的内联样式靠它做"首帧即收起"
         try { document.documentElement.classList.add('dsh-home'); } catch (e) { }
@@ -1101,6 +1156,8 @@
         document.body.classList.remove('tabbar-gone');
         var barEl = document.querySelector('.bottom-tabbar');
         if (barEl) void barEl.offsetHeight;
+        // ★ 占位高度一起升回来（0 → 自然高度），否则内容区还是少 41px，等行内高度清掉再跳一下
+        expandTabbar();
         document.body.classList.remove('dsh-home-active');
         state.hovering = false;
         pointer = null;
