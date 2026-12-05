@@ -538,7 +538,7 @@ async function applyRoute(hash, opts) {
 
         // 定位到具体条目：展开对应手风琴并滚到视野中央
         if (route.view === VIEW.CATEGORY && route.sIdx !== undefined) {
-            await revealCopyInCategory(route);
+            await revealCopyInCategory(route, opts);
         }
 
         return true;
@@ -566,7 +566,7 @@ async function applyRoute(hash, opts) {
 //
 // ★ 支持多条：链接可以是 #…/s1,3/v1.0,3.2，这里把每个目标都打开，
 //   滚动条只滚到**第一个**目标（滚多个等于没滚，最后一个是随机的）。
-async function revealCopyInCategory(route) {
+async function revealCopyInCategory(route, opts) {
     // 归一成"要处理的目标列表"：新链接给 sIdxList/vPairList，旧调用方给单个 sIdx/vIdx
     const sTargets = (route.sIdxList && route.sIdxList.length)
         ? route.sIdxList.slice()
@@ -652,7 +652,9 @@ async function revealCopyInCategory(route) {
                     ? findCopyElement(firstVis[0], route.cIdx)
                     : null;
                 const el = target || vList || seriesBody;
-                if (el && typeof scrollIntoViewSmooth === 'function') scrollIntoViewSmooth(el, 'center');
+                // ★ 从主页图版"恢复上次位置"时不要滚到系列：那会覆盖刚恢复的滚动位置。
+                //   opts.noRevealScroll 只在 home.js 的记忆恢复路径上传。
+                if (!(opts && opts.noRevealScroll) && el && typeof scrollIntoViewSmooth === 'function') scrollIntoViewSmooth(el, 'center');
                 syncAfter();
             }, 120);
         } else {
@@ -663,7 +665,7 @@ async function revealCopyInCategory(route) {
                     el.style.maxHeight = 'none';
                     el.style.opacity = '1';
                 }
-                if (el && typeof scrollIntoViewSmooth === 'function') scrollIntoViewSmooth(el, 'center');
+                if (!(opts && opts.noRevealScroll) && el && typeof scrollIntoViewSmooth === 'function') scrollIntoViewSmooth(el, 'center');
                 syncAfter();
             }, 120);
         }

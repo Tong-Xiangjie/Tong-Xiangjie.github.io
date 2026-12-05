@@ -74,7 +74,14 @@ remember(route)  只记 notes/coins 的最后位置（localStorage: dsh:last-rou
 ### 4.1 现在的实现（`home.js`，2026-12 已重构）
 
 ```js
-// 图版（纸币/硬币）/ 次入口（专题/文章/我的）同一套：
+// 图版（纸币/硬币）：
+//   ① 先读 localStorage 里的"上次位置"（dsh:last-route:<mode>，syncRoute 每次导航都会写）
+//   ② 有记忆 → 目标路由 = 记忆（分类/搜索/展开段都在里面）；没有 → 裸概览
+//   ③ 落地判定用 modeLanded()（可能是分类/搜索容器，不能只认 notes_overview）
+//   ④ 记忆路径给 applyRoute 传 { noRevealScroll: true }（防止"滚到展开系列"覆盖滚动记忆）
+//   ⑤ 点击时快照 categoryScrollMemory，路由落定后 restoreSavedScroll() 放回去
+
+// 次入口（专题/文章/我的）：
 exit();
 const pending = applyRoute('#' + target);   // 按地址渲染，不继承内存里的模式
 ensureLanded(pending, () => {                // 等 applyRoute 真正结束，再校验"落地"
@@ -103,6 +110,10 @@ syncLater(target);                           // 只写目标地址
 11. **tab 栏收起时它的"占位"必须一起收**（用户 2026-12："遮盖要过一会儿才突然消失"）：tab 栏是 flex 里的普通元素，只做 `transform` 的话它仍占着 ~41px 布局高度，要等 380ms 的 `display:none` 才突然腾出来 ⇒ 内容区在动画结束后跳一下。`home.js` 的 `collapseTabbar()/expandTabbar()` 会量出自然高度、用 `height` 过渡让它和下滑/升起同一条曲线；**不要**把 `.bottom-tabbar` 过渡里的 `height` 删掉，也不要把这两个函数当成多余。
 12. **交叉淡出只做"进出主页"**：`switchViewContainer()` 里若离开/目标是 `home`，把正在离开的容器 `position:fixed` 钉在它当前的矩形上淡出 0.26s，新容器照常在下面淡入；300ms 后 `display:none` 并把行内样式还原（`__fadeCss`）。`cancelViewFade()` 处理"淡出中途又切回来"。**别**把这个套到板块之间——大列表淡入很重，而且现有硬切已经够快。`prefers-reduced-motion` 下整段跳过。
 13. **淡出只在用户交互后才允许**（`viewFadeArmed`，第一次 `pointerdown`/`mousedown`/`keydown` 置位）：首屏/深链的自动切换如果也淡出，**刷新主页时会先看到默认渲染的纸币列表在下面淡出**（用户 2026-12 的截图：两页叠在一起）。`boot-fade.mjs` 验过：首屏两页同时可见的帧 = 0，用户点击后淡出照常。
+14. **点图版要恢复"上次位置"**（用户 2026-12：展开状态、滚动程度等等）：`syncRoute` 每次导航把当前路由写进 `localStorage['dsh:last-route:<mode>']`（`home.js` 的 `remember()`），图版点击先读它当目标路由，没有才落裸概览。三个坑：
+    - 落地判定不能只认 `notes_overview`（记忆可能是分类/搜索容器）→ 用 `modeLanded(mode)`；
+    - `applyRoute` 的 `revealCopyInCategory()` 会**滚到展开的系列**，把刚恢复的滚动位置覆盖掉 → 记忆路径传 `{ noRevealScroll: true }`；
+    - `render` 时 `restoreCategoryScroll()` 设的位置也可能被 reveal 覆盖 → 点击时快照 `categoryScrollMemory`，路由落定后 `restoreSavedScroll()` 再放回去。
 
 
 ### 4.3 复现与验证（先跑探针，再改代码）
@@ -125,6 +136,8 @@ syncLater(target);                           // 只写目标地址
 | `tabbar.mjs` | 进出主页时 tab 栏高度 / body-row 高度轨迹 | 41 ⇄ 0 平滑过渡，单帧突变 0 次 |
 | `fade.mjs` | 主页 ⇄ 纸币 的交叉淡出 | 旧容器 opacity 1→0（fixed 钉住），新容器淡入，300ms 后旧容器 display:none 且样式还原 |
 | `boot-fade.mjs` | 刷新落地主页 | 首屏"两页同时可见"的帧 = 0；真实点击后淡出仍生效 |
+| `memory.mjs` | 纸币分类 + 展开系列 + 滚动 → 主页 → 图版 | 路由 `#notes/<cat>/s0`、展开系列、scrollTop 全部回来 |
+| `memory2.mjs` | 概览滚动往返 / 关闭分类后回概览 / 深链展开 | 全部 `✓`，深链的 reveal 不受影响 |
 
 > `trail.mjs` 是抓"地址栏被谁写脏"的利器：它 hook `history.replaceState/pushState` 并打印调用栈。**遇到"页面跳到不该去的地方"，先跑它。**
 

@@ -854,6 +854,19 @@
         return false;
     }
 
+    // 纸币/硬币的"落地"可能落在任何容器上：概览 / 分类 / 搜索（同前缀）。
+    // 图版恢复"上次位置"后不能只认 notes_overview，否则会被判成没落地。
+    function modeLanded(mode) {
+        var vs = document.querySelectorAll('.view-scroll-container');
+        for (var i = 0; i < vs.length; i++) {
+            var id = vs[i].id || '';
+            if (id.indexOf('view-' + mode + '_') === 0
+                && getComputedStyle(vs[i]).display !== 'none'
+                && vs[i].children.length > 0) return true;
+        }
+        return false;
+    }
+
     // 地址栏现在还是不是这次导航的目标板块（防止"用户已经切走、兜底又把人拽回来"）。
     function stillOn(target) {
         var head = String(location.hash || '').replace(/^#/, '').split('/')[0];
@@ -1080,6 +1093,25 @@
             a.__homeBound = true;
             a.addEventListener('click', function () {
                 var mode = a.getAttribute('data-plate');
+                // ★ 恢复"上次位置"（用户 2026-12：展开状态、滚动程度、停在哪个分类都算记忆）。
+                //   syncRoute 每次导航都会把当前路由写进 localStorage（见 remember()），
+                //   这里按板块读回来；没有记忆（从没进过）才落到概览。
+                var want = mode;
+                try {
+                    var mem = localStorage.getItem(LS_PREFIX + mode);
+                    if (mem && String(mem).split('/')[0] === mode) want = mem;
+                } catch (e) { }
+                // ★ 先快照"离开时的滚动位置"：applyRoute 为了展开 URL 里的系列会主动滚到那条，
+                //   会覆盖 core.js 的滚动记忆。等路由落定后再把快照放回去。
+                var savedScroll = null;
+                try {
+                    if (typeof categoryScrollMemory !== 'undefined' && categoryScrollMemory[mode]) {
+                        savedScroll = {};
+                        for (var sk in categoryScrollMemory[mode]) {
+                            if (Object.prototype.hasOwnProperty.call(categoryScrollMemory[mode], sk)) savedScroll[sk] = categoryScrollMemory[mode][sk];
+                        }
+                    }
+                } catch (e) { }
                 exit();
                 // ★ 直接走路由（applyRoute 按地址渲染，不继承内存里的模式状态），
                 //   **不再点 tab** —— 点 tab 在 currentMode 已等于目标时会被判成"重复点击 → 回主页"，
@@ -1087,23 +1119,53 @@
                 //   applyRoute 偶尔不落地（探针实测），所以等它结束后补一次落地校验。
                 var pending = null;
                 if (typeof applyRoute === 'function') {
-                    try { pending = applyRoute('#' + mode); } catch (e) { }
+                    try {
+                        // 恢复记忆（want 不是裸概览）时，别让路由的"滚到展开系列"覆盖滚动位置
+                        pending = applyRoute('#' + want, want !== mode ? { noRevealScroll: true } : undefined);
+                    } catch (e) { }
                 }
                 ensureLanded(pending, function () {
                     // ★ 用户已经切到别的板块了：这次导航作废，别再抢回来
                     if (!stillOn(mode)) return true;
                     // ★ 容器可见**且非空**才算落地：只要 display 不看内容的话，
                     //   被 clear 过的空容器也会被判成"已经好了"（用户 2026-12 的空白页）。
-                    var box = document.getElementById('view-' + mode + '_overview');
-                    return !!(box && getComputedStyle(box).display !== 'none' && box.children.length > 0);
+                    //   恢复记忆时可能落在分类/搜索容器上，所以不能只认 notes_overview。
+                    return modeLanded(mode);
                 }, function () {
                     if (!stillOn(mode)) return;
+                    // ★ 记忆里的位置打不开（分类被删等）→ 退回概览，保证不白屏
+                    if (want !== mode && typeof applyRoute === 'function') {
+                        try {
+                            var p2 = applyRoute('#' + mode);
+                            ensureLanded(p2, function () { return modeLanded(mode); }, function () {
+                                if (typeof enterNotesOrCoinsTab === 'function') enterNotesOrCoinsTab(mode);
+                            });
+                        } catch (e) { }
+                        return;
+                    }
                     // ★ 入口函数就叫 enterNotesOrCoinsTab。以前的 enterNotesTab / enterCoinsTab
                     //   根本不存在，typeof 判断永远为 false —— 兜底只切了个空容器。
                     if (typeof enterNotesOrCoinsTab === 'function') enterNotesOrCoinsTab(mode);
                     else if (typeof switchViewContainer === 'function') switchViewContainer(mode + '_overview');
                 });
-                syncLater(mode);
+                syncLater(want);
+                // ★ 路由落定后再把快照里的滚动位置放回去（applyRoute 的 reveal 会滚到展开的系列）
+                function restoreSavedScroll() {
+                    try {
+                        if (!stillOn(mode) || !modeLanded(mode) || !savedScroll) return;
+                        var key = (typeof getContainerKey === 'function') ? getContainerKey() : '';
+                        if (!key || !(savedScroll[key] > 0)) return;
+                        var box = (typeof viewScrollContainers !== 'undefined') ? viewScrollContainers[key] : null;
+                        if (!box) return;
+                        requestAnimationFrame(function () { box.scrollTop = savedScroll[key]; });
+                    } catch (e) { }
+                }
+                if (pending && typeof pending.then === 'function') {
+                    pending.then(function () { setTimeout(restoreSavedScroll, 140); },
+                        function () { setTimeout(restoreSavedScroll, 140); });
+                } else {
+                    setTimeout(restoreSavedScroll, 300);
+                }
             });
         });
         [].slice.call(el.querySelectorAll('[data-jump]')).forEach(function (a) {
