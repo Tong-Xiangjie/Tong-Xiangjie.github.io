@@ -99,7 +99,7 @@ syncLater(target);                           // 只写目标地址
 7. **`step()` 有 120ms 防连发**：点击与计时器同时触发会一次跳两张。
 8. **回主页必须先收掉"外壳状态"**（用户 2026-12 的空白页就是这条）：点当前 tab 回主页走 `dshHome.enter()`，**不经过** `leaveSettingsToTarget`，`isSettingsMode` / `.settings-mode` / `.sidebar-hidden` / `.special-overview-mode` 会残留。之后从主页点图版时 `getContainerKey()` 仍返回 `settings_container`，概览渲染进隐藏容器 ⇒ 纸币容器空白、侧栏不回来。`home.js` 的 `clearForeignModes()` 在 `enter()` 开头统一收掉，**别删**。
 9. **兜底入口函数名别写错**：纸币/硬币是 `enterNotesOrCoinsTab(mode)`（**没有** `enterNotesTab` / `enterCoinsTab`），专题是 `enterSpecialFromTab`（**没有** `enterSpecialTab`），文章容器是 `articles_list` / `articles_reader_<n>`（**不是** `articles_container`）。写错的 `typeof` 判断永远为 false，兜底等于没写。
-10. **`applyRoute` 会清空所有视图容器**（`invalidateRenderedViews`；`settings_container` 和 `home` 例外）⇒ 判断"落地"必须看容器里有没有内容，不能只看 `display`。主页容器现在**不**被清空（保住图片解码，回主页不卡），但它也因此不会自动重渲染。
+10. **`applyRoute` 会清空视图容器**（`invalidateRenderedViews`），但**裸概览 `#notes`/`#coins` 与 `#settings` 例外**：这两类容器的内容与 URL 无关，保留它们省掉一次全量重渲染（实测 `#notes` 103ms → ~50ms，主页点图版的动画能立刻开始）。分类/搜索/文章/专题仍然全量作废。判断"落地"必须看容器里有没有内容，不能只看 `display`。主页容器也**不**被清空（保住图片解码，回主页不卡），但也因此不会自动重渲染。
 
 
 ### 4.3 复现与验证（先跑探针，再改代码）

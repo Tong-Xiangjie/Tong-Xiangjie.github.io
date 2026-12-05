@@ -451,7 +451,12 @@ async function applyRoute(hash, opts) {
 
         // ★ 清空各视图容器：enter* 只在"容器为空"时才重新渲染，
         //   不清的话 URL 里写的分类/搜索就不会生效（会停在原页面上）。
-        if (typeof invalidateRenderedViews === 'function') invalidateRenderedViews();
+        // ★ 例外：裸概览路由（#notes / #coins，无分类、无搜索）和 #settings 的容器内容与 URL 无关，
+        //   保留它们能省掉一次全量重渲染（实测 #notes 103ms → ~30–50ms，主页点图版的动画因此
+        //   能立刻开始，而不是先冻~100ms）。分类/搜索/文章/专题仍然全量作废。
+        const keepViews = route.mode === 'settings'
+            || ((route.mode === 'notes' || route.mode === 'coins') && route.view === VIEW.OVERVIEW);
+        if (!keepViews && typeof invalidateRenderedViews === 'function') invalidateRenderedViews();
 
         // ---------- 设置页 ----------
         if (route.mode === 'settings') {
