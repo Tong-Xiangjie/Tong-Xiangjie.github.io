@@ -222,6 +222,33 @@ function setGridUseOriginal(on) {
     try { localStorage.setItem(GRID_ORIGINAL_KEY, on ? '1' : '0'); } catch (e) {}
 }
 
+// ========== 封面轮播偏好（「我的」→ 封面轮播）==========
+// 默认：自动播放开、停留 5 秒（与主页原有口径一致）。
+// 关掉后封面停在当前这张，左右箭头仍可手动切换；进度条隐藏。
+const HOME_CAROUSEL_KEY = 'collection-home-carousel';
+const HOME_DWELL_KEY = 'collection-home-dwell';
+const HOME_DWELLS = [3000, 5000, 8000];
+
+function homeCarouselOn() {
+    try { return localStorage.getItem(HOME_CAROUSEL_KEY) !== '0'; } catch (e) { return true; }
+}
+
+function setHomeCarouselOn(on) {
+    try { localStorage.setItem(HOME_CAROUSEL_KEY, on ? '1' : '0'); } catch (e) {}
+}
+
+function homeCarouselDwell() {
+    var n = 0;
+    try { n = parseInt(localStorage.getItem(HOME_DWELL_KEY), 10); } catch (e) {}
+    return HOME_DWELLS.indexOf(n) >= 0 ? n : 5000;
+}
+
+function setHomeCarouselDwell(ms) {
+    var n = parseInt(ms, 10);
+    if (HOME_DWELLS.indexOf(n) < 0) n = 5000;
+    try { localStorage.setItem(HOME_DWELL_KEY, String(n)); } catch (e) {}
+}
+
 // 网格 / 列表里的所有图片位统一走这里。
 // 返回 { src, fallback }：fallback 交给 thumbFallbackAttr()，用原图时为空
 // （原图都加载不出来，缩略图更不可能有 —— 缩略图就是从原图生成的）。

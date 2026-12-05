@@ -22,6 +22,10 @@
     var DWELL = 5000;
     var SHRINK = 320;          // 进度条填满后"丝滑缩回 0"的时长
     var MOVE = 620;
+    // ★ 「我的」里可以改的两个偏好（core.js 的 homeCarouselOn / homeCarouselDwell）：
+    //   每次进主页读取一次；改了设置后回主页即生效。
+    var dwell = DWELL;         // 3s / 5s / 8s
+    var autoplay = true;       // 关掉后停在当前这张，只留 ‹ › 手动切换
 
     // ---------- 样式 ----------
     function ensureStyle() {
@@ -80,6 +84,8 @@
             //     在主页的深色底上等于隐形，看不出"还剩多少"。
             '.home-prog{width:132px;height:4px;border-radius:2px;background:var(--border,rgba(255,255,255,.16));overflow:hidden;',
             'margin:22px auto 0;}',
+            // ★ 「我的」里关掉自动轮播时，这一轮没有"进度"可言，整条收起
+            '.home-wrap.is-manual .home-prog{display:none;}',
             '.home-prog .data-loading-fill{height:100%;width:100%;border-radius:2px;background:var(--theme);',
             // ★ 用 transform 画进度，不用 width：每帧改 width 会触发布局（用户 2026-12："切到主页卡"）
             'transform-origin:left center;transform:scaleX(0);transition:none;will-change:transform;}',
@@ -468,7 +474,7 @@
             progLast = now;
             progMs += dt * (state.hovering ? HOVER_SPEED : 1);
             // ★ 到点由 progMs 判定；切图、缩回、重新计时都在 step → restartProg 里
-            if (progMs >= DWELL) step(state.dir);
+            if (progMs >= dwell) step(state.dir);
         } else {
             progLast = now;
         }
@@ -479,8 +485,8 @@
             if (progMs < SHRINK) {
                 w = barFrom * (1 - progMs / SHRINK);                 // 缩回 0
             } else {
-                // ★ 填满的时长是 (DWELL − SHRINK)：回缩占掉前 320ms，剩下这段走完时正好到 DWELL。
-                w = (progMs - SHRINK) / (DWELL - SHRINK) * 100;
+                // ★ 填满的时长是 (dwell − SHRINK)：回缩占掉前 320ms，剩下这段走完时正好到点。
+                w = (progMs - SHRINK) / (dwell - SHRINK) * 100;
             }
             if (!(w >= 0)) w = 0;
             if (w > 100) w = 100;
@@ -581,8 +587,9 @@
 
     function startTimer() {
         stopTimer();
-        // ★ 减弱动效：不自动前进。进度条由 CSS 隐藏，手动 ‹ › 仍然走 step()。
-        if (reduceMotion()) return;
+        // ★ 减弱动效 / 「我的」里关掉了自动轮播：都不自动前进。
+        //   进度条由 CSS 隐藏，手动 ‹ › 仍然走 step()。
+        if (reduceMotion() || !autoplay) return;
         state.timer = 1;           // 只是"自动前进在跑"的布尔，不再是 setInterval 句柄
         progLast = Date.now();
         startBarLoop();
@@ -877,6 +884,10 @@
 
         var stage = el.querySelector('.home-stage');
         var wrapEl = el.querySelector('.home-wrap');
+        // ★ 「我的」→ 封面轮播：开关 + 停留时长。每次进主页读一次（改完设置回主页即生效）
+        dwell = (typeof homeCarouselDwell === 'function') ? homeCarouselDwell() : DWELL;
+        autoplay = (typeof homeCarouselOn === 'function') ? homeCarouselOn() : true;
+        if (wrapEl) wrapEl.classList.toggle('is-manual', !autoplay);
         function hookCloseModal() {
             if (window.__homeModalHooked || typeof window.closeModal !== 'function') return;
             var orig = window.closeModal;

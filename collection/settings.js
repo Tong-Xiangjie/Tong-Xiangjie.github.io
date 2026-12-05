@@ -261,6 +261,17 @@ function renderSettingsPage() {
         gridUseOriginal(), 'toggleGridOriginal()');
     html += `</div>`;
 
+    // ★ 封面（主页）轮播：开关 + 停留时长（用户 2026-12 提出）。
+    //   存 localStorage，回主页时由 home.js 读取；默认开 / 5 秒，与原有口径一致。
+    html += `<div class="settings-section">`;
+    html += `<h3>封面轮播</h3>`;
+    html += renderToggleRow('homeCarouselSwitch', '自动轮播',
+        homeCarouselOn(), 'toggleHomeCarousel()');
+    html += renderSegmented('homeDwellSeg', '停留时长',
+        [['3000', '3 秒'], ['5000', '5 秒'], ['8000', '8 秒']], String(homeCarouselDwell()), 'pickHomeDwell');
+    html += `<div class="toggle-desc">关闭后封面停在当前这张，可用左右箭头手动切换。系统开启「减弱动态效果」时也不会自动播放。</div>`;
+    html += `</div>`;
+
     // 图片缓存
     html += `<div class="settings-section">`;
     html += `<h3>图片缓存</h3>`;
@@ -533,6 +544,17 @@ function toggleGridOriginal() {
     setSwitchState('gridOriginalSwitch', next);
     // ★ 已渲染视图里的 <img src> 还是旧的，必须主动作废，否则要刷新页面才生效
     if (typeof invalidateRenderedViews === 'function') invalidateRenderedViews();
+}
+
+// 封面轮播开关 / 停留时长：只写偏好，回主页时 home.js 的 enter() 读取
+function toggleHomeCarousel() {
+    const next = !(typeof homeCarouselOn === 'function' && homeCarouselOn());
+    setHomeCarouselOn(next);
+    setSwitchState('homeCarouselSwitch', next);
+}
+
+function pickHomeDwell(v) {
+    setHomeCarouselDwell(v);
 }
 
 // ★ 展开时让**每一条**都错开淡入（用户要求，原来只动了前 6 条）。
