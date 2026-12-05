@@ -27,7 +27,7 @@ const hk_scData = {
                     copies: [
                         {
                             copyId: 26978735,
-                            year: 1981,
+                            year: 1977,
                             version: "F2961096",
                             bank: "渣打银行",
                             condition: "ACG 65E",
