@@ -1272,6 +1272,9 @@ function focusFromDom() {
 function invalidateRenderedViews() {
     for (const k of Object.keys(viewScrollContainers)) {
         if (k === 'settings_container') continue;   // 设置页自己不用动
+        // ★ 主页也跳过：home.js 特意复用 DOM（重建会让 12 张图重新解码 = 回主页卡一下），
+        //   而且主页不依赖「网格画质」这类会改 <img src> 的全局设置。
+        if (k === 'home') continue;
         const el = viewScrollContainers[k];
         if (el) el.innerHTML = '';
     }

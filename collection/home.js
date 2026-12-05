@@ -691,7 +691,23 @@
     // ★ 滚动/改窗口大小后，鼠标相对图片的位置变了；鼠标不动时不会有 mousemove，
     //   所以这里补一次悬停命中检测（否则会一直沿用"压在图上的"旧结论）。
     window.addEventListener('scroll', function () { if (active) scheduleHover(); }, { passive: true });
-    window.addEventListener('resize', function () { if (active) scheduleHover(); });
+    // ★ 窗口缩放必须重排轮播：舞台高度是 vh 的 clamp，而每格尺寸是按舞台高度算死的像素。
+    //   不重排的话缩窗后格子还是旧尺寸（实测 1000x700 时舞台 224、格子仍 320，直接溢出画面）。
+    var resizeRaf = 0;
+    window.addEventListener('resize', function () {
+        if (!active) return;
+        scheduleHover();
+        if (resizeRaf) return;
+        resizeRaf = requestAnimationFrame(function () {
+            resizeRaf = 0;
+            var stage = document.querySelector('.home-stage');
+            if (!stage) return;
+            // 缩放瞬间别让 620ms 的槽位过渡把画面拖歪：这一帧直接到位
+            stage.classList.add('no-anim');
+            layout();
+            requestAnimationFrame(function () { stage.classList.remove('no-anim'); });
+        });
+    });
 
     // ★ 切到别的标签页/窗口 = 暂停；回来重新给满一个停留周期。
     //   不这么做的话：后台期间节拍照走（还被浏览器节流），切回来会"跳一格 + 进度条瞬间满格"。
@@ -739,25 +755,56 @@
     }
     function stopClassGuard() { if (classGuard) { try { classGuard.disconnect(); } catch (e) { } classGuard = null; } }
 
-    // ★ 事后守卫：点完卡片/tab 后，站点某些入口会把主页**重新进入**（实测 ④ home:true），
-    //   表现就是"地址栏有深链、页面停在封面、tab 栏只剩位置"。350ms 后再检查一次并纠正。
-    function ensureLeft(mode) {
-        setTimeout(function () {
-            try {
-                if (!active) return;
-                var target = mode ? document.getElementById('view-' + mode + '_container') : null;
-                if (location.hash && !(target && getComputedStyle(target).display !== 'none')) {
-                    exit();
-                    // ★ 站点自己的入口可能没跑（tab 的点击用 replaceState 写路由，不触发 hashchange，
-                    //   就不会重新渲染）⇒ 这里补调一次对应板块的入口函数。
-                    try {
-                        if (mode === 'settings' && typeof enterSettings === 'function') enterSettings();
-                        else if (mode === 'special' && typeof enterSpecialTab === 'function') enterSpecialTab();
-                        else if (mode === 'articles' && typeof enterArticlesTab === 'function') enterArticlesTab();
-                    } catch (e) { }
-                }
-            } catch (e) { }
-        }, 350);
+    // ★ 主页不是任何板块：进来时把"别的板块 / 设置页留下的外壳状态"收干净。
+    //   用户 2026-12 的空白页（主页 → 我的卡片 → 点「我的」tab 回主页 → 纸币卡片）：
+    //   点 tab 回主页走的是 dshHome.enter()，**没有**经过 leaveSettingsToTarget，
+    //   于是 isSettingsMode 还是 true ⇒ 之后 applyRoute('#notes') 里 getContainerKey()
+    //   仍返回 settings_container，概览渲染进了隐藏的设置容器，纸币容器是空的。
+    //   侧栏 / 搜索条 / ☰ 同理：settings-mode、sidebar-hidden、special-overview-mode
+    //   这些外壳状态残留，离开主页后侧栏就不回来了。
+    function clearForeignModes() {
+        try {
+            if (typeof isSettingsMode !== 'undefined' && isSettingsMode) isSettingsMode = false;
+            var row = document.querySelector('.body-row');
+            if (row) {
+                row.classList.remove('settings-mode');
+                row.classList.remove('special-overview-mode');
+                row.classList.remove('sidebar-hidden');
+            }
+            var sc = document.querySelector('.top-search-container');
+            if (sc) sc.classList.remove('hidden');
+            var toggle = document.getElementById('sidebarToggle');
+            if (toggle && toggle.style.display === 'none') toggle.style.display = '';
+        } catch (e) { }
+    }
+
+    // 目标板块"落地"了没有：容器可见**且非空**（只看 display 不够 —— 空容器也是 block）。
+    function jumpLanded(t) {
+        function ok(id) {
+            var b = document.getElementById(id);
+            return !!(b && getComputedStyle(b).display !== 'none' && b.children.length > 0);
+        }
+        if (t === 'settings') return ok('view-settings_container');
+        if (t === 'special') return ok('view-special_container');
+        // 文章：列表容器 articles_list，阅读器 articles_reader_<n>
+        var vs = document.querySelectorAll('.view-scroll-container');
+        for (var i = 0; i < vs.length; i++) {
+            var id = vs[i].id || '';
+            if (id.indexOf('view-articles_') === 0 && getComputedStyle(vs[i]).display !== 'none' && vs[i].children.length > 0) return true;
+        }
+        return false;
+    }
+
+    // ★ applyRoute 是 async：等它真的结束再校验，别用固定 120ms 和它赛跑
+    //   （文章板块要等全文索引，固定延时必然误判成"没落地"，两边同时渲染）。
+    function ensureLanded(pending, test, fix) {
+        function run() {
+            setTimeout(function () {
+                try { if (!test()) fix(); } catch (e) { }
+            }, 120);
+        }
+        if (pending && typeof pending.then === 'function') pending.then(run, run);
+        else run();
     }
 
     // ---------- 渲染 ----------
@@ -855,6 +902,8 @@
         var el = container();
         if (!el) return false;
         ensureStyle();
+        // ★ 先收掉可能残留的"设置页 / 专题 / 侧栏收起"状态（见 clearForeignModes）
+        clearForeignModes();
         // ★ 回到主页不要重建 DOM：每次 innerHTML 重置会让 12 张图重新解码/布局，那正是"回来时卡一下"
         //   的主因（用户 2026-12）。已有内容就只重排 + 重新计时。
         if (!el.querySelector('.home-wrap')) {
@@ -967,22 +1016,22 @@
                 // ★ 直接走路由（applyRoute 按地址渲染，不继承内存里的模式状态），
                 //   **不再点 tab** —— 点 tab 在 currentMode 已等于目标时会被判成"重复点击 → 回主页"，
                 //   只能靠事后守卫纠正，必然带延迟（用户 2026-12 明确不接受）。
-                //   applyRoute 偶尔不落地（探针实测），所以补一个 120ms 的短校验，远低于感知阈值。
+                //   applyRoute 偶尔不落地（探针实测），所以等它结束后补一次落地校验。
+                var pending = null;
                 if (typeof applyRoute === 'function') {
-                    try { applyRoute('#' + mode).catch(function () { }); } catch (e) { }
+                    try { pending = applyRoute('#' + mode); } catch (e) { }
                 }
-                setTimeout(function () {
-                    try {
-                        var box = document.getElementById('view-' + mode + '_overview');
-                        var fnName = mode === 'notes' ? 'enterNotesTab' : 'enterCoinsTab';
-                        if (!box || getComputedStyle(box).display === 'none') {
-                            // 容器没切过来就先切容器，再调入口（只调入口有时不改 display）
-                            // 容器 key 是 notes_overview / coins_overview（不是 notes），传错会新建一个空容器
-                            if (typeof switchViewContainer === 'function') switchViewContainer(mode + '_overview');
-                            if (typeof window[fnName] === 'function') window[fnName]();
-                        }
-                    } catch (e) { }
-                }, 120);
+                ensureLanded(pending, function () {
+                    // ★ 容器可见**且非空**才算落地：只要 display 不看内容的话，
+                    //   被 clear 过的空容器也会被判成"已经好了"（用户 2026-12 的空白页）。
+                    var box = document.getElementById('view-' + mode + '_overview');
+                    return !!(box && getComputedStyle(box).display !== 'none' && box.children.length > 0);
+                }, function () {
+                    // ★ 入口函数就叫 enterNotesOrCoinsTab。以前的 enterNotesTab / enterCoinsTab
+                    //   根本不存在，typeof 判断永远为 false —— 兜底只切了个空容器。
+                    if (typeof enterNotesOrCoinsTab === 'function') enterNotesOrCoinsTab(mode);
+                    else if (typeof switchViewContainer === 'function') switchViewContainer(mode + '_overview');
+                });
                 syncLater(mode);
             });
         });
@@ -992,19 +1041,20 @@
             a.addEventListener('click', function () {
                 var t = a.getAttribute('data-jump');
                 exit();
-                // ★ 与图版同一套：走路由 + 120ms 校验兜底，不点 tab（避免"重复点击"吞掉 + 事后纠正的延迟）。
-                var jumpFn = { settings: 'enterSettings', special: 'enterSpecialTab', articles: 'enterArticlesTab' }[t];
+                // ★ 与图版同一套：走路由 + 落地校验兜底，不点 tab（避免"重复点击"吞掉 + 事后纠正的延迟）。
+                var pending = null;
                 if (typeof applyRoute === 'function') {
-                    try { applyRoute('#' + t).catch(function () { }); } catch (e) { }
+                    try { pending = applyRoute('#' + t); } catch (e) { }
                 }
-                setTimeout(function () {
-                    try {
-                        var box = document.getElementById('view-' + t + '_container');
-                        if ((!box || getComputedStyle(box).display === 'none') && jumpFn && typeof window[jumpFn] === 'function') {
-                            window[jumpFn]();
-                        }
-                    } catch (e) { }
-                }, 120);
+                ensureLanded(pending, function () {
+                    return jumpLanded(t);
+                }, function () {
+                    // ★ 函数名要对上：专题是 enterSpecialFromTab（enterSpecialTab 不存在），
+                    //   文章容器是 articles_list / articles_reader_<n>（不是 articles_container）。
+                    if (t === 'settings' && typeof enterSettings === 'function') enterSettings();
+                    else if (t === 'special' && typeof enterSpecialFromTab === 'function') enterSpecialFromTab();
+                    else if (t === 'articles' && typeof enterArticlesTab === 'function') enterArticlesTab();
+                });
                 syncLater(t);
             });
         });

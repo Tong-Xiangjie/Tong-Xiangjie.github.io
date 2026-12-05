@@ -71,28 +71,22 @@ remember(route)  只记 notes/coins 的最后位置（localStorage: dsh:last-rou
 
 ## 4. ★ 封面 → 其他板块：这是最脆弱的一环
 
-### 4.1 现在的实现（`home.js` 约 L790 / L810）
+### 4.1 现在的实现（`home.js`，2026-12 已重构）
 
 ```js
-// 图版（纸币/硬币）
+// 图版（纸币/硬币）/ 次入口（专题/文章/我的）同一套：
 exit();
-applyRoute('#' + mode);                 // 按地址渲染，不继承内存里的模式
-setTimeout(120ms) {                     // 短校验：applyRoute 偶尔不落地
-    if (目标容器不可见) {
-        switchViewContainer(mode + '_overview');   // ★ key 是 notes_overview / coins_overview
-        enterNotesTab() / enterCoinsTab();
-    }
-}
-syncLater(mode);                        // 只写目标地址
-
-// 次入口（专题/文章/我的）
-exit();
-applyRoute('#' + t);
-setTimeout(120ms) {
-    if (view-<t>_container 不可见) enterSettings() / enterSpecialTab() / enterArticlesTab();
-}
-syncLater(t);
+const pending = applyRoute('#' + target);   // 按地址渲染，不继承内存里的模式
+ensureLanded(pending, () => {                // 等 applyRoute 真正结束，再校验"落地"
+    // 落地 = 目标容器可见 **且非空**
+    // 空容器也算 display:block，只看 display 会把"被清空的页面"判成已落地
+}, () => {
+    // 兜底入口：enterNotesOrCoinsTab / enterSettings / enterSpecialFromTab / enterArticlesTab
+});
+syncLater(target);                           // 只写目标地址
 ```
+
+> **为什么不用固定 120ms**：`applyRoute` 是 async，文章板块要等全文索引；固定延时必然和它抢跑，两边同时渲染。
 
 ### 4.2 踩过的坑（**别再踩**）
 
@@ -103,6 +97,10 @@ syncLater(t);
 5. **`#settings` 是合法路由**（router.js L30/L229/L457），别把它当"不可寻址"清掉——我犯过这个错。
 6. **`hashchange` 兜底**：`if (location.hash && active) exit()`。地址栏已经不是主页了，就不许再自称主页。
 7. **`step()` 有 120ms 防连发**：点击与计时器同时触发会一次跳两张。
+8. **回主页必须先收掉"外壳状态"**（用户 2026-12 的空白页就是这条）：点当前 tab 回主页走 `dshHome.enter()`，**不经过** `leaveSettingsToTarget`，`isSettingsMode` / `.settings-mode` / `.sidebar-hidden` / `.special-overview-mode` 会残留。之后从主页点图版时 `getContainerKey()` 仍返回 `settings_container`，概览渲染进隐藏容器 ⇒ 纸币容器空白、侧栏不回来。`home.js` 的 `clearForeignModes()` 在 `enter()` 开头统一收掉，**别删**。
+9. **兜底入口函数名别写错**：纸币/硬币是 `enterNotesOrCoinsTab(mode)`（**没有** `enterNotesTab` / `enterCoinsTab`），专题是 `enterSpecialFromTab`（**没有** `enterSpecialTab`），文章容器是 `articles_list` / `articles_reader_<n>`（**不是** `articles_container`）。写错的 `typeof` 判断永远为 false，兜底等于没写。
+10. **`applyRoute` 会清空所有视图容器**（`invalidateRenderedViews`；`settings_container` 和 `home` 例外）⇒ 判断"落地"必须看容器里有没有内容，不能只看 `display`。主页容器现在**不**被清空（保住图片解码，回主页不卡），但它也因此不会自动重渲染。
+
 
 ### 4.3 复现与验证（先跑探针，再改代码）
 
@@ -118,6 +116,9 @@ syncLater(t);
 | `bar.mjs` | 进度条回缩 | `30 → 25 → 15 → 2` |
 | `trail.mjs` | 抓"谁把 #settings 写进地址栏" | 修改后**应为空** |
 | `err.mjs` | 主页渲染 + 运行时异常 | `异常: 无`，`plates: 2`，`tabbar` 为隐藏 |
+| `matrix.mjs` | 真鼠标：主页 ⇄ 我的/纸币/硬币/专题/文章 共 15 步 | 每步 `✓`（容器可见且非空、侧栏 200、无 settingsMode 残留） |
+| `matrix2.mjs` | 深链直开 #settings / #notes、设置页返回、连点 | 全部 `✓` |
+| `repro-blank.mjs` | 用户报的空白页路径（真鼠标） | ④ 应为 `view-notes_overview` 非空、侧栏 200 |
 
 > `trail.mjs` 是抓"地址栏被谁写脏"的利器：它 hook `history.replaceState/pushState` 并打印调用栈。**遇到"页面跳到不该去的地方"，先跑它。**
 
@@ -155,6 +156,8 @@ syncLater(t);
 | 自动轮播开关 / 时长 | 「我的 → 封面轮播」：开关 + 3/5/8 秒（`localStorage`: `collection-home-carousel` / `collection-home-dwell`）；默认开 / 5s；关掉后停在当前张、进度条隐藏、‹ › 仍可用；系统减弱动效时同样不自动播放 |
 | 切标签页 | `visibilitychange` → 暂停；回来重新给满 5s |
 | 图注 | 纯拼接，一行不换行 |
+
+★ **窗口缩放**：`resize` 时先给 `.home-stage` 挂 `.no-anim` 再 `layout()`，下一帧摘掉。舞台高度是 vh 的 clamp，不重排的话格子会保持旧像素尺寸（实测 1000×700 时舞台 224、格子仍 320，直接溢出）。
 
 ---
 
