@@ -114,6 +114,7 @@ syncLater(target);                           // 只写目标地址
     - 落地判定不能只认 `notes_overview`（记忆可能是分类/搜索容器）→ 用 `modeLanded(mode)`；
     - `applyRoute` 的 `revealCopyInCategory()` 会**滚到展开的系列**，把刚恢复的滚动位置覆盖掉 → 记忆路径传 `{ noRevealScroll: true }`；
     - `render` 时 `restoreCategoryScroll()` 设的位置也可能被 reveal 覆盖 → 点击时快照 `categoryScrollMemory`，路由落定后 `restoreSavedScroll()` 再放回去。
+15. **tooltip 的 `focusin` 会误弹**（不是主页专属，但排查时撞到）：侧边栏 ☰ 被鼠标点过后一直带着焦点，alt-tab 回来浏览器把焦点还给它时会触发 `focusin`，气泡按**上次鼠标位置**飘在任意处（用户 2026-12 的截图：切窗口后冒出"收起侧边栏"）。`tooltip.js` 已改成 `focusin` 只认 `:focus-visible`（键盘焦点），并在 `window blur` / `visibilitychange(hidden)` 时收起；键盘弹出的气泡改为贴着元素、不跟鼠标跑。
 
 
 ### 4.3 复现与验证（先跑探针，再改代码）

@@ -26,12 +26,15 @@
     // 鼠标位置（用户："有时候出现的地方会距离鼠标有点远" —— 原来按**元素矩形**居中，
     // 元素一宽（整行、整块卡片），鼠标在左边、气泡却跑到中间去了）。改成贴着鼠标放。
     var mouse = { x: 0, y: 0, ok: false };
+    var curByFocus = false;   // 当前气泡是不是键盘 focus 弹出的（是的话别跟着鼠标跑）
 
     function onMove(e) {
         mouse.x = e.clientX;
         mouse.y = e.clientY;
         mouse.ok = true;
         // 已经弹出来的：跟着鼠标走（rAF 合并，别每个 mousemove 都排版）
+        // ★ 键盘 focus 弹出的那种不跟：它应该贴着元素，不然会飘到鼠标那边去。
+        if (curByFocus) return;
         if (!cur || !tipEl || !tipEl.classList.contains('tip-in')) return;
         if (rafId) return;
         rafId = requestAnimationFrame(function () {
@@ -125,15 +128,16 @@
         }
     }
 
-    function place(el, tip) {
+    function place(el, tip, byFocus) {
         var r = el.getBoundingClientRect();
         var tw = tip.offsetWidth;
         var th = tip.offsetHeight;
         var vw = window.innerWidth || document.documentElement.clientWidth;
         var vh = window.innerHeight || document.documentElement.clientHeight;
-        // 锚点：有鼠标就用**鼠标位置**；键盘 focus 进来的没有鼠标，退回元素中心/上沿。
-        var ax0 = mouse.ok ? mouse.x : (r.left + r.width / 2);
-        var ay0 = mouse.ok ? mouse.y : r.top;
+        // 锚点：鼠标悬停用鼠标位置；键盘 focus 用元素本身（否则会按上次鼠标位置乱飘）
+        var useMouse = mouse.ok && !byFocus;
+        var ax0 = useMouse ? mouse.x : (r.left + r.width / 2);
+        var ay0 = useMouse ? mouse.y : r.top;
         var above = ay0 - th - 14 >= 6;
         var top = above ? (ay0 - th - 14) : (ay0 + 20);
         var left = ax0 - tw / 2;
@@ -154,22 +158,24 @@
         tip.classList.toggle('tip-below', !above);
     }
 
-    function show(el) {
+    function show(el, byFocus) {
         var txt = textOf(el);
         if (!txt) return;
         injectStyle();
         var tip = ensureEl();
         tip.textContent = txt;
         tip.style.display = 'block';
-        place(el, tip);
+        place(el, tip, byFocus);
         // 先量再开过渡：新节点直接加 .tip-in 有时不触发（同一帧内样式合并）
         void tip.offsetWidth;
         tip.classList.add('tip-in');
         cur = el;
+        curByFocus = !!byFocus;
     }
 
     function hide() {
         if (showTimer) { clearTimeout(showTimer); showTimer = 0; }
+        curByFocus = false;
         if (!tipEl) return;
         tipEl.classList.remove('tip-in');
         if (hideTimer) clearTimeout(hideTimer);
@@ -191,7 +197,7 @@
         return null;
     }
 
-    function onOver(e) {
+    function onOver(e, byFocus) {
         var el = findTarget(e.target);
         if (!el || el === cur) return;
         hide();
@@ -200,7 +206,7 @@
         showTimer = setTimeout(function () {
             showTimer = 0;
             if (!el.isConnected) return;
-            show(el);
+            show(el, byFocus);
         }, SHOW_DELAY);
     }
 
@@ -217,7 +223,18 @@
     document.addEventListener('mousemove', onMove, true);
     document.addEventListener('mouseover', onOver, true);
     document.addEventListener('mouseout', onOut, true);
-    document.addEventListener('focusin', onOver, true);
+    // ★ 键盘 focus 才弹：`focusin` 也会在"切换窗口回来、浏览器把焦点还给上次点过的元素"时触发。
+    //   侧边栏的 ☰ 被鼠标点过之后一直带着焦点，alt-tab 回来就冒出一个"收起侧边栏"气泡、
+    //   而且按上次的鼠标位置飘在任意地方（用户 2026-12 的 bug）。
+    //   `:focus-visible` 能区分"键盘聚焦"和"鼠标点过留下的焦点"，后者不再弹。
+    document.addEventListener('focusin', function (e) {
+        var el = findTarget(e.target);
+        if (!el) return;
+        try {
+            if (el.matches && !el.matches(':focus-visible')) return;
+        } catch (err) { /* 老浏览器没有 focus-visible 就按原来的来 */ }
+        onOver(e, true);
+    }, true);
     document.addEventListener('focusout', hide, true);
     document.addEventListener('click', hide, true);
     document.addEventListener('keydown', function (e) {
@@ -225,6 +242,11 @@
     }, true);
     window.addEventListener('scroll', hide, true);
     window.addEventListener('resize', hide);
+    // ★ 切走窗口 / 标签页时收起：否则气泡会停在原地，回来还以为它"自己冒出来"了
+    window.addEventListener('blur', hide);
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) hide();
+    });
 
     // 给测试/控制台一个显式入口
     window.dshTooltip = {
