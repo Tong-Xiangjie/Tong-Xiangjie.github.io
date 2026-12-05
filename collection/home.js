@@ -340,6 +340,12 @@
             if (hit) picked.push(hit);            // 取不到的 id 静默跳过
         }
         if (!picked.length) return [];
+        // ★ 展示顺序随机（用户 2026-12）：featured.js 只决定"哪些入选"，不再决定先后。
+        //   每次渲染主页（刷新 / 首次进主页）洗一次牌；这一轮里顺序不变，轮播循环才稳定。
+        for (var j = picked.length - 1; j > 0; j--) {
+            var k = Math.floor(Math.random() * (j + 1));
+            var tmp = picked[j]; picked[j] = picked[k]; picked[k] = tmp;
+        }
         // ★ 全部入选的都要参与轮播（用户给了几张就转几张）。
         //   只有**不足五张**时才循环补齐 —— 上一版把条件写成"凑够 5 就停"，10 张被砍成了 5 张。
         var ring = picked.slice();

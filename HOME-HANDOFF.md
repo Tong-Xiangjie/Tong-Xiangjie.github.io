@@ -33,7 +33,7 @@
 全部在 `collection/featured.js`：
 
 ```js
-window.FEATURED_COPY_IDS = [ ... ];        // 轮播；只写 copyId；顺序=显示顺序；不足 5 张自动循环补齐
+window.FEATURED_COPY_IDS = [ ... ];        // 轮播；只写 copyId；顺序无关（每次渲染随机洗牌）；不足 5 张自动循环补齐
 window.HOME_PLATE_IMAGES = {               // 两块大图版；每次打开随机取一张
     notes: [16866863, 26288342, 16865470],
     coins: [89387685, 20912587]
@@ -154,7 +154,7 @@ syncLater(target);                           // 只写目标地址
 
 | 项 | 值 |
 |---|---|
-| 数据 | `featured.js` 的 `FEATURED_COPY_IDS`，给几张转几张 |
+| 数据 | `featured.js` 的 `FEATURED_COPY_IDS`，给几张转几张；**每次渲染随机打乱顺序**（数组中先后无含义） |
 | 形态 | 五格覆盖式：中心 1.0、±1 0.78、±2 0.60；偏移 0.435 / 0.735 倍框宽；明暗 1 / 0.82 / 0.62 |
 | 尺寸 | 舞台高 `clamp(220px,32vh,320px)`；画框比 1.31（宽度按舞台高算定值，换图不重排） |
 | 节奏 | 5s 自动前进；进度条 5s 填满 → 320ms 回缩 → 切图 |
