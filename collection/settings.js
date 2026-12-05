@@ -267,9 +267,7 @@ function renderSettingsPage() {
     html += `<h3>封面轮播</h3>`;
     html += renderToggleRow('homeCarouselSwitch', '自动轮播',
         homeCarouselOn(), 'toggleHomeCarousel()');
-    html += renderSegmented('homeDwellSeg', '停留时长',
-        [['3000', '3 秒'], ['5000', '5 秒'], ['8000', '8 秒']], String(homeCarouselDwell()), 'pickHomeDwell');
-    html += `<div class="toggle-desc">关闭后封面停在当前这张，可用左右箭头手动切换。系统开启「减弱动态效果」时也不会自动播放。</div>`;
+    html += homeDwellControlHtml();
     html += `</div>`;
 
     // 图片缓存
@@ -551,10 +549,103 @@ function toggleHomeCarousel() {
     const next = !(typeof homeCarouselOn === 'function' && homeCarouselOn());
     setHomeCarouselOn(next);
     setSwitchState('homeCarouselSwitch', next);
+    setHomeDwellEnabled(next);
 }
 
-function pickHomeDwell(v) {
-    setHomeCarouselDwell(v);
+// 关掉自动轮播时，停留时长那张卡变灰 + 不可操作（不占位变化，避免设置页跳动）
+function setHomeDwellEnabled(on) {
+    const card = document.getElementById('homeDwellCard');
+    if (card) card.classList.toggle('is-off', !on);
+    ['homeDwellRange', 'homeDwellInput'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !on;
+    });
+}
+
+// ===== 封面轮播：停留时长滑杆（2.0–10.0 秒，0.1 秒一档）=====
+// 用户 2026-12：「某区间内连续可调；拉动的条倾向于整数；时间保留一位小数；可以自己输入」。
+// 吸附规则：离整秒 ±0.08s 以内就吸到整秒，其余保留一位小数。
+function homeDwellSec() {
+    return Math.round(homeCarouselDwell() / 100) / 10;
+}
+
+function dwellPct(sec) {
+    const min = HOME_DWELL_MIN / 1000, max = HOME_DWELL_MAX / 1000;
+    const p = (sec - min) / (max - min) * 100;
+    return Math.max(0, Math.min(100, p)).toFixed(1);
+}
+
+function clampDwellRaw(v) {
+    const min = HOME_DWELL_MIN / 1000, max = HOME_DWELL_MAX / 1000;
+    let n = parseFloat(v);
+    if (!isFinite(n)) n = 5;
+    return Math.min(max, Math.max(min, n));
+}
+
+function magnetDwell(v) {
+    const n = Math.round(v);
+    return Math.abs(v - n) < 0.08 ? n : Math.round(v * 10) / 10;
+}
+
+function clampDwellSec(v) {
+    return magnetDwell(clampDwellRaw(v));
+}
+
+function paintDwell(sec) {
+    const r = document.getElementById('homeDwellRange');
+    if (r) {
+        r.value = sec.toFixed(1);
+        r.style.setProperty('--p', dwellPct(sec) + '%');
+    }
+    // 正在输入时不要改写用户敲的文本
+    const i = document.getElementById('homeDwellInput');
+    if (i && document.activeElement !== i) i.value = sec.toFixed(1);
+}
+
+function homeDwellControlHtml() {
+    const sec = homeDwellSec();
+    const min = HOME_DWELL_MIN / 1000, max = HOME_DWELL_MAX / 1000;
+    const off = !homeCarouselOn();
+    const dis = off ? ' disabled' : '';
+    return `<div class="toggle-card home-dwell-card${off ? ' is-off' : ''}" id="homeDwellCard">`
+        + `<div class="toggle-label">停留时长</div>`
+        + `<div class="home-dwell-row">`
+        + `<input type="range" class="home-dwell-range" id="homeDwellRange" min="${min}" max="${max}" step="0.01"`
+        + ` value="${sec.toFixed(1)}" style="--p:${dwellPct(sec)}%"${dis}`
+        + ` oninput="onHomeDwellRange(this.value)" aria-label="轮播停留时长">`
+        + `<span class="home-dwell-value">`
+        + `<input type="number" class="home-dwell-input" id="homeDwellInput" min="${min}" max="${max}" step="0.1"`
+        + ` value="${sec.toFixed(1)}" oninput="onHomeDwellNumber(this.value)"`
+        + ` onchange="commitHomeDwellNumber(this)" onblur="commitHomeDwellNumber(this)"${dis}`
+        + ` aria-label="轮播停留秒数">`
+        + `<span class="home-dwell-unit">秒</span></span>`
+        + `</div></div>`;
+}
+
+function onHomeDwellRange(v) {
+    const sec = magnetDwell(clampDwellRaw(v));   // 先按原始精度吸附整数，再落一位小数
+    setHomeCarouselDwell(Math.round(sec * 1000));
+    paintDwell(sec);
+}
+
+function onHomeDwellNumber(v) {
+    const n = parseFloat(v);
+    if (!isFinite(n)) return;
+    const sec = clampDwellSec(n);
+    setHomeCarouselDwell(Math.round(sec * 1000));
+    // 只推滑条，不改写正在输入的文本框
+    const r = document.getElementById('homeDwellRange');
+    if (r) {
+        r.value = sec.toFixed(1);
+        r.style.setProperty('--p', dwellPct(sec) + '%');
+    }
+}
+
+function commitHomeDwellNumber(el) {
+    const sec = magnetDwell(clampDwellSec(el.value));
+    el.value = sec.toFixed(1);
+    setHomeCarouselDwell(Math.round(sec * 1000));
+    paintDwell(sec);
 }
 
 // ★ 展开时让**每一条**都错开淡入（用户要求，原来只动了前 6 条）。

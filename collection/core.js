@@ -225,9 +225,11 @@ function setGridUseOriginal(on) {
 // ========== 封面轮播偏好（「我的」→ 封面轮播）==========
 // 默认：自动播放开、停留 5 秒（与主页原有口径一致）。
 // 关掉后封面停在当前这张，左右箭头仍可手动切换；进度条隐藏。
+// 停留时长是连续可调的：2.0–10.0 秒（0.1 秒一档），存毫秒。
 const HOME_CAROUSEL_KEY = 'collection-home-carousel';
 const HOME_DWELL_KEY = 'collection-home-dwell';
-const HOME_DWELLS = [3000, 5000, 8000];
+const HOME_DWELL_MIN = 2000;
+const HOME_DWELL_MAX = 10000;
 
 function homeCarouselOn() {
     try { return localStorage.getItem(HOME_CAROUSEL_KEY) !== '0'; } catch (e) { return true; }
@@ -238,14 +240,17 @@ function setHomeCarouselOn(on) {
 }
 
 function homeCarouselDwell() {
-    var n = 0;
-    try { n = parseInt(localStorage.getItem(HOME_DWELL_KEY), 10); } catch (e) {}
-    return HOME_DWELLS.indexOf(n) >= 0 ? n : 5000;
+    var ms = 0;
+    try { ms = parseInt(localStorage.getItem(HOME_DWELL_KEY), 10); } catch (e) {}
+    // 越界/脏数据回落到默认 5s（老的 3/5/8s 预设仍落在区间内，无需迁移）
+    if (!(ms >= HOME_DWELL_MIN && ms <= HOME_DWELL_MAX)) ms = 5000;
+    return Math.round(ms / 100) * 100;
 }
 
 function setHomeCarouselDwell(ms) {
     var n = parseInt(ms, 10);
-    if (HOME_DWELLS.indexOf(n) < 0) n = 5000;
+    if (!(n >= HOME_DWELL_MIN && n <= HOME_DWELL_MAX)) n = 5000;
+    n = Math.round(n / 100) * 100;
     try { localStorage.setItem(HOME_DWELL_KEY, String(n)); } catch (e) {}
 }
 

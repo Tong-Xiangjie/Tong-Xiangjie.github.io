@@ -4369,3 +4369,116 @@ html[data-ui-style="glass"] .glass-blur-host::before { opacity: 1; }
     body.mode-switching .top-search-container { animation: none; }
     .bottom-tabbar { transition: none; }
 }
+
+/* ============================================================
+   封面轮播：停留时长滑杆（用户 2026-12）
+   ------------------------------------------------------------
+   2.0–10.0 秒连续可调，0.1 秒一档；靠近整秒会自动吸附。
+   轨道填充用 --p（百分比）画，滑块/输入框都用主题变量，亮暗主题通用。
+   ============================================================ */
+.home-dwell-card {
+    display: block;
+    transition: opacity .22s ease;
+}
+/* 自动轮播关掉时：整张卡变灰、不可操作（保留占位，避免设置页跳动） */
+.home-dwell-card.is-off {
+    opacity: .42;
+    pointer-events: none;
+}
+.home-dwell-card.is-off .home-dwell-range,
+.home-dwell-card.is-off .home-dwell-input {
+    cursor: default;
+}
+.home-dwell-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+}
+.home-dwell-range {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 22px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.home-dwell-range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right,
+        var(--theme) 0%, var(--theme) var(--p, 50%),
+        var(--border) var(--p, 50%), var(--border) 100%);
+}
+.home-dwell-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--theme);
+    border: 2px solid var(--card-bg);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+    transition: transform .15s ease;
+}
+.home-dwell-range:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+}
+.home-dwell-range::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+}
+.home-dwell-range::-moz-range-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--theme);
+}
+.home-dwell-range::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--theme);
+    border: 2px solid var(--card-bg);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+.home-dwell-value {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+.home-dwell-input {
+    width: 60px;
+    padding: 4px 6px;
+    text-align: right;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    outline: none;
+}
+.home-dwell-input:focus {
+    border-color: var(--theme);
+}
+.home-dwell-input::-webkit-outer-spin-button,
+.home-dwell-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.home-dwell-input {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+.home-dwell-unit {
+    color: var(--text-secondary);
+    font-size: .85em;
+}
+@media (prefers-reduced-motion: reduce) {
+    .home-dwell-range::-webkit-slider-thumb { transition: none; }
+}
