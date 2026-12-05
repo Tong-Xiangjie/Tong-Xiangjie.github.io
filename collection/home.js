@@ -795,6 +795,12 @@
         return false;
     }
 
+    // 地址栏现在还是不是这次导航的目标板块（防止"用户已经切走、兜底又把人拽回来"）。
+    function stillOn(target) {
+        var head = String(location.hash || '').replace(/^#/, '').split('/')[0];
+        return !!head && head === target;
+    }
+
     // ★ applyRoute 是 async：等它真的结束再校验，别用固定 120ms 和它赛跑
     //   （文章板块要等全文索引，固定延时必然误判成"没落地"，两边同时渲染）。
     function ensureLanded(pending, test, fix) {
@@ -1000,10 +1006,11 @@
             setTimeout(function () {
                 try {
                     if (!target) return;
-                    var want = '#' + target;
-                    if ((location.hash || '') !== want) {
-                        history.replaceState({ route: target }, '', location.pathname + location.search + want);
-                    }
+                    // ★ 只在地址栏还是空的时候补写：路由自己写好了（#notes）就别动；
+                    //   万一用户这 80ms 内已经切去别的板块（#settings），更不能把地址栏抢回来
+                    //   —— 那正是"页面在设置页、地址栏却是 #notes"这类脏状态的来源。
+                    if ((location.hash || '') !== '') return;
+                    history.replaceState({ route: target }, '', location.pathname + location.search + '#' + target);
                 } catch (e) { }
             }, 80);
         }
@@ -1022,11 +1029,14 @@
                     try { pending = applyRoute('#' + mode); } catch (e) { }
                 }
                 ensureLanded(pending, function () {
+                    // ★ 用户已经切到别的板块了：这次导航作废，别再抢回来
+                    if (!stillOn(mode)) return true;
                     // ★ 容器可见**且非空**才算落地：只要 display 不看内容的话，
                     //   被 clear 过的空容器也会被判成"已经好了"（用户 2026-12 的空白页）。
                     var box = document.getElementById('view-' + mode + '_overview');
                     return !!(box && getComputedStyle(box).display !== 'none' && box.children.length > 0);
                 }, function () {
+                    if (!stillOn(mode)) return;
                     // ★ 入口函数就叫 enterNotesOrCoinsTab。以前的 enterNotesTab / enterCoinsTab
                     //   根本不存在，typeof 判断永远为 false —— 兜底只切了个空容器。
                     if (typeof enterNotesOrCoinsTab === 'function') enterNotesOrCoinsTab(mode);
@@ -1047,8 +1057,10 @@
                     try { pending = applyRoute('#' + t); } catch (e) { }
                 }
                 ensureLanded(pending, function () {
+                    if (!stillOn(t)) return true;
                     return jumpLanded(t);
                 }, function () {
+                    if (!stillOn(t)) return;
                     // ★ 函数名要对上：专题是 enterSpecialFromTab（enterSpecialTab 不存在），
                     //   文章容器是 articles_list / articles_reader_<n>（不是 articles_container）。
                     if (t === 'settings' && typeof enterSettings === 'function') enterSettings();

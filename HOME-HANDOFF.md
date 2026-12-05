@@ -91,7 +91,7 @@ syncLater(target);                           // 只写目标地址
 ### 4.2 踩过的坑（**别再踩**）
 
 1. **不要用 `tab.click()` 切板块**。`currentMode` 已等于目标时，tab 逻辑把它判成"重复点击已激活 tab"（手势是"回主页"），于是路由写了、页面却回封面。
-2. **不要用 `syncRoute()` 补写地址栏**。它用 router 内部那份可能**陈旧**的记录反推地址：从设置页出来点纸币时它仍返回 `settings`，把 `#settings` 写回去 ⇒ 页面跳回设置页。正确做法是 `syncLater(target)` 直接写目标。
+2. **不要用 `syncRoute()` 补写地址栏**。它用 router 内部那份可能**陈旧**的记录反推地址：从设置页出来点纸币时它仍返回 `settings`，把 `#settings` 写回去 ⇒ 页面跳回设置页。正确做法是 `syncLater(target)` 直接写目标；**且只在地址栏仍为空时补写**——路由已经写好、或用户这 80ms 内已经切走，就不要再动。
 3. **`core.js` 的 `dshEnsureHash` 已从 `dshChromeAnim()` 里移除**，不要加回来（同上原因，它是第二个写手）。
 4. **`switchViewContainer` 的 key 是 `notes` / `notes_overview` / `coins_overview` / `settings_container`**，传错会**新建一个空容器**（页面直接白）。
 5. **`#settings` 是合法路由**（router.js L30/L229/L457），别把它当"不可寻址"清掉——我犯过这个错。
