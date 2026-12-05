@@ -302,6 +302,29 @@ const republic_cbcData = {
                         }
                     ]
                 },{
+                    varietyName: "1936年 50元 曲阜孔庙大成殿",
+                    copies: [
+                        {
+                            copyId: 23632821,
+                            year: 1936,
+                            version: "B/L 611650L",
+                            bank: "中央银行",
+                            print: "英国华德路公司/W&S",
+                            signature1: "总裁（Governor）：孔祥熙（H.H. Kung）",
+                            signature2: "总经理（General Manager）：李骏耀（Lee Chun-yiu）",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "",
+                            condition: "ACG 60E",
+                            price: "230元",
+                            purchaseDate: "2026年12月5日",
+                            krause: "219a",
+                            remark: "Sign. #11 | 冠号的后缀字母“L”实际上代表罗马数字“Ⅼ”，与该纸币的面额“50”相对应。这张纸币又名“青袍”。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/23632821-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/23632821-2.jpg"
+                        }
+                    ]
+                },{
                     varietyName: "1936年 100元 曲阜孔庙大成殿",
                     copies: [
                         {
@@ -319,7 +342,7 @@ const republic_cbcData = {
                             price: "228元",
                             purchaseDate: "2026年7月17日",
                             krause: "220a",
-                            remark: "冠号的后缀字母“C”实际上代表罗马数字“Ⅽ”，与该纸币的面额“100”相对应。",
+                            remark: "Sign. #11 | 冠号的后缀字母“C”实际上代表罗马数字“Ⅽ”，与该纸币的面额“100”相对应。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/CP840041C-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/CP840041C-2.jpg"
                         }
