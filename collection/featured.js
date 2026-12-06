@@ -32,7 +32,8 @@ window.FEATURED_COPY_IDS = [
     26626180,
     27104092,
     27171411,
-    21535931
+    21535931,
+    23632821
 ];
 
 window.HOME_PLATE_IMAGES = {

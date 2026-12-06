@@ -26,7 +26,7 @@ const venezuelaData = {
                         {
                             copyId: 0,
                             year: 2007,
-                            version: "A5175****",
+                            version: "A51753202",
                             bank: "委内瑞拉中央银行/Central Bank of Venezuela",
                             condition: "暂未评级",
                             price: "18元",
