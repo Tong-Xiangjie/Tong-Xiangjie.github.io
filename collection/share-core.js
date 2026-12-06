@@ -19,6 +19,9 @@
 
 var SHARE_PARAM = 'share';                  // 查询参数名
 var SHARE_SESSION_KEY = 'collection-share'; // sessionStorage 键（关标签页即失效）
+// ★ 范围 = '*' ⇒ 整站分享（2026-12 用户：「分享不带深链接的主页默认是分享全站」）。
+//   空范围仍然是"仅主页"（老语义，别混用）。
+var SHARE_SCOPE_ALL = '*';
 
 // ── base64url ───────────────────────────────────────────────────────────────
 // 标准 base64 会产出 + / =，直接塞进 URL 会被当成保留字符，必须替换掉。
@@ -185,6 +188,8 @@ function shareScopeMatch(scope, hash, allowSel) {
         return String(s || '').replace(/^#/, '').split('&')[0].replace(/^\/+/, '').replace(/\/+$/, '');
     };
     var h = clean(hash), p = clean(scope);
+    // ★ 整站分享：任何路由都放行（主页分享的新语义，见 SHARE_SCOPE_ALL）。
+    if (p === SHARE_SCOPE_ALL) return true;
     // ★ 空范围 = **只放行主页**（空 hash）。用户 2026-12："分享主页就只能看主页"。
     //   注意别写成 return false —— 那样连主页都会被判越界（收件人一打开就是"暂无访问权限"）；
     //   也别当成"不限范围"，那等于把整站都放出去。
@@ -274,7 +279,8 @@ function shareRouteAllowed(hash) {
         var raw = sessionStorage.getItem(SHARE_SESSION_KEY);
         if (!raw) return true;
         var rec = JSON.parse(raw);
-        if (!rec || !rec.p) return true;
+        // 没有分享会话 ⇒ 全部放行；有会话就一律按同一套范围判定（空范围 = 仅主页）。
+        if (!rec) return true;
         return shareScopeMatch(rec.p, hash, rec.a || '');
     } catch (e) {
         return true;

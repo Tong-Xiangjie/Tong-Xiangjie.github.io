@@ -24,7 +24,7 @@
 | `collection/router.js` | `applyRoute()` / `buildRoute()` / `syncRoute()`；`applyRoute` 里被加了一行 `window.dshChromeAnim()` |
 | `collection/gate.js` | 访问闸门 + 管理员令牌（`#k=` / `?k=`）。**它会读、也会改写地址栏**，是主页外最需要小心的地方 |
 | `collection/tab-switcher.js` | 底部 tab 逻辑；`onTabClickInner` 里有主页相关分支（点两下 tab 回主页） |
-| `collection/share.js` / `share-core.js` | 分享；主页分享 = **没有深链 + 范围空 = 只放行主页** |
+| `collection/share.js` / `share-core.js` | 分享；主页分享 = **没有深链 + 范围 `*` = 整站**（范围空是旧的"仅主页"语义，别再用于主页） |
 
 ---
 
@@ -117,6 +117,11 @@ syncLater(target);                           // 只写目标地址
 15. **tooltip 的 `focusin` 会误弹**（不是主页专属，但排查时撞到）：侧边栏 ☰ 被鼠标点过后一直带着焦点，alt-tab 回来浏览器把焦点还给它时会触发 `focusin`，气泡按**上次鼠标位置**飘在任意处（用户 2026-12 的截图：切窗口后冒出"收起侧边栏"）。`tooltip.js` 已改成 `focusin` 只认 `:focus-visible`（键盘焦点），并在 `window blur` / `visibilitychange(hidden)` 时收起；键盘弹出的气泡改为贴着元素、不跟鼠标跑。
 16. **整页空状态垂直居中**（用户 2026-12）：`core.js` 的 `emptyPage(kind, text)` 生成 `.empty-fill`，渲染后调 `fitEmptyFillsSoon(container)`；`fitEmptyFill()` 按"标题栏以下的剩余高度"写 `min-height`，窗口 `resize` 时重算。**只给整页空状态用**（搜索无结果 / 分类为空 / 概览为空 / 专题空 / 文章空）；行内空状态（价格列表、设置页提示、`renderCopiesList`）保持原来的 `.empty-state`，不要包 `.empty-fill`。
 17. **主页切板块后 500ms 内吞掉"双击的第二下"**（`guardDoubleClick()`）：主页图版是单击直接换页，手快双击时第二下会落在新页面的卡片上，误开一个分类/文章，还会把那个位置写进"上次位置"。单击（`detail === 1`）不受影响。
+18. **分享范围与主页卡片**（用户 2026-12）：
+    - 主页分享（无深链）默认 `SHARE_SCOPE_ALL = '*'`（整站）；**空范围仍是"仅主页"的老语义**，两者别混用。`shareScopeMatch('*', …)` 一律放行，令牌/门禁/站内导航都不用再改。
+    - 受限分享下，收件人点 tab 回主页时 `home.js` 的 `applyShareAvailability()` 会把范围外的图版/次入口加 `.home-locked`（灰 + `pointer-events:none`）；点击处理器里还有 `shareAllows()` 兜底（键盘/触摸）。
+    - **精选轮播不受限**（陈列内容，用户明确可以给所有人看）；图版恢复"上次位置"时若记忆路由越界，会退回板块概览。
+    - `shareRouteAllowed()` 现在对**空范围**也按 scope 判定（以前空 `p` 直接放行），和门禁同一套口径。
 
 
 ### 4.3 复现与验证（先跑探针，再改代码）

@@ -160,6 +160,9 @@
             'color:var(--text,#f4f4f7);font-size:32px;letter-spacing:.18em;opacity:.82;',
             'transition:opacity .2s ease,background .2s ease,border-color .2s ease,font-size .25s ease;}',
             '.home-quick button:hover{opacity:1;background:var(--card-bg,rgba(255,255,255,.09));border-color:var(--text-secondary,rgba(255,255,255,.45));font-size:35px;}',
+            // ★ 分享范围外的卡片：保留展示，但变灰、不可点（用户 2026-12）。
+            //   精选藏品是陈列内容，不受影响（仍然可以点开大图）。
+            '.home-plate.home-locked,.home-quick button.home-locked{opacity:.3;filter:grayscale(1);cursor:not-allowed;pointer-events:none;}',
             // 窄屏必须收：48/32px 在小屏会把字挤出卡片
             '@media (max-width:1000px){.home-plate-label{font-size:34px;}.home-plate:hover .home-plate-label{font-size:37px;}',
             '.home-quick button{font-size:24px;}.home-quick button:hover{font-size:26px;}}',
@@ -849,6 +852,33 @@
         document.addEventListener('click', h, true);
     }
 
+    // ★ 分享范围：主页卡片能不能点（用户 2026-12）。
+    //   shareRouteAllowed() 在没有分享会话 / 整站分享（*）时恒为 true；
+    //   受限分享里按同一套 scope 判定：板块概览算"祖先"放行，卡片仍可进，内容由应用层过滤。
+    function shareAllows(route) {
+        try { return (typeof shareRouteAllowed !== 'function') ? true : !!shareRouteAllowed(route); }
+        catch (e) { return true; }
+    }
+
+    function applyShareAvailability() {
+        try {
+            var plates = document.querySelectorAll('.home-plate[data-plate]');
+            for (var i = 0; i < plates.length; i++) {
+                var mode = plates[i].getAttribute('data-plate');
+                var ok = shareAllows(mode);
+                plates[i].classList.toggle('home-locked', !ok);
+                plates[i].setAttribute('aria-disabled', ok ? 'false' : 'true');
+            }
+            var jumps = document.querySelectorAll('.home-quick [data-jump]');
+            for (var j = 0; j < jumps.length; j++) {
+                var t = jumps[j].getAttribute('data-jump');
+                var ok2 = shareAllows(t);
+                jumps[j].classList.toggle('home-locked', !ok2);
+                jumps[j].setAttribute('aria-disabled', ok2 ? 'false' : 'true');
+            }
+        } catch (e) { }
+    }
+
     // 目标板块"落地"了没有：容器可见**且非空**（只看 display 不够 —— 空容器也是 block）。
     function jumpLanded(t) {
         function ok(id) {
@@ -1002,6 +1032,9 @@
         }
         installImgFallback(el);
         upgradeImages(el);
+        // ★ 按当前分享范围给卡片上/下灰锁（每次进主页都重算：从受限分享的深链点 tab 回来时
+        //   才第一次看到主页，必须在这时判一次，见用户 2026-12 的反馈）
+        applyShareAvailability();
         active = true;
         window.__homeActive = true;
         // ★ 先量高度并把 tab 栏的占位一起收掉，再挂主页类（两个过渡同帧开始）
@@ -1106,6 +1139,7 @@
             a.__homeBound = true;
             a.addEventListener('click', function () {
                 var mode = a.getAttribute('data-plate');
+                if (!shareAllows(mode)) return;
                 // ★ 恢复"上次位置"（用户 2026-12：展开状态、滚动程度、停在哪个分类都算记忆）。
                 //   syncRoute 每次导航都会把当前路由写进 localStorage（见 remember()），
                 //   这里按板块读回来；没有记忆（从没进过）才落到概览。
@@ -1114,6 +1148,8 @@
                     var mem = localStorage.getItem(LS_PREFIX + mode);
                     if (mem && String(mem).split('/')[0] === mode) want = mem;
                 } catch (e) { }
+                // ★ 记忆位置不在当前分享范围里 → 退回板块概览（概览算祖先放行，内容会按范围过滤）
+                if (!shareAllows(want)) want = mode;
                 // ★ 先快照"离开时的滚动位置"：applyRoute 为了展开 URL 里的系列会主动滚到那条，
                 //   会覆盖 core.js 的滚动记忆。等路由落定后再把快照放回去。
                 var savedScroll = null;
@@ -1187,6 +1223,7 @@
             a.__homeBound = true;
             a.addEventListener('click', function () {
                 var t = a.getAttribute('data-jump');
+                if (!shareAllows(t)) return;
                 exit();
                 guardDoubleClick();
                 // ★ 与图版同一套：走路由 + 落地校验兜底，不点 tab（避免"重复点击"吞掉 + 事后纠正的延迟）。

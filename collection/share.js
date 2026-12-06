@@ -180,7 +180,9 @@ function shareSelectedCount() {
 function shareScopeLabel() {
     var scope = shareCurrentScope();
     var n = shareSelectedCount();
-    // 空范围 = **仅主页**（主页分享走这一支）：窗口里要写清楚，不能留空白。
+    // ★ 整站分享（主页分享，无深链）：范围是 '*'，窗口里写「全站」
+    if (scope === SHARE_SCOPE_ALL) return '全站';
+    // 空范围 = **仅主页**（老语义）：窗口里要写清楚，不能留空白。
     if (!scope) return '仅主页' + (n ? '，另含选定的几件藏品' : '');
     if (!n) return scope;
     return scope + '中选定的几件藏品';
@@ -195,9 +197,9 @@ function shareCurrentHash() {
     return String(location.hash || '').replace(/^#/, '');
 }
 function shareCurrentScope() {
-    // ★ 主页（空 hash）＝ 整站分享：范围为**空**（用户 2026-12："可见范围没改过来"）。
-    //   之前这里走 buildRoute()，而它按 currentMode 算，进主页并不会改 currentMode ⇒ 仍旧吐 notes。
-    if (window.__homeActive) return '';
+    // ★ 主页（空 hash）＝ **整站分享**（用户 2026-12："分享不带深链接的主页就默认是分享全站"）。
+    //   用 SHARE_SCOPE_ALL 这个显式标记；空字符串仍然是"仅主页"的老语义，别混用。
+    if (window.__homeActive) return SHARE_SCOPE_ALL;
     try {
         if (typeof parseRoute === 'function' && typeof buildRoute === 'function') {
             return shareScopeOf(parseRoute('#' + buildRoute()));
