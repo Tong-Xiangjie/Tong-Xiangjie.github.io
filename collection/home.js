@@ -275,9 +275,9 @@
     }
 
     // ---------- 轮播 ----------
-    // ★ state.dir：当前"自动前进"的方向。点过 ‹ 之后就默认往左走（用户 2026-12），
-    //   点 › 再恢复往右；只存在内存里，刷新即复位（用户明确要求"刷新后失效"）。
-    var state = { ring: [], pos: 0, timer: 0, hovering: false, dir: 1 };
+    // ★ 自动前进**永远向右**（用户 2026-12 明确：点 ‹ 只是手动往回看一张，
+    //   不该把自动轮播的方向也改成向左）。‹ › 各自只负责这一次手动切换。
+    var state = { ring: [], pos: 0, timer: 0, hovering: false };
 
     // ★ 自动前进的时钟（2026-12 重构，做"悬停减速"）：
     //   只有一个累加器 progMs，在 rAF 里按 dt × 速度推进；setInterval 不再负责切图。
@@ -484,7 +484,7 @@
             progLast = now;
             progMs += dt * (state.hovering ? HOVER_SPEED : 1);
             // ★ 到点由 progMs 判定；切图、缩回、重新计时都在 step → restartProg 里
-            if (progMs >= dwell) step(state.dir);
+            if (progMs >= dwell) step(1);
         } else {
             progLast = now;
         }
@@ -1081,8 +1081,9 @@
             });
         }
         var prev = el.querySelector('.home-prev'), next = el.querySelector('.home-next');
-        if (prev && !prev.__homeBound) { prev.__homeBound = true; prev.addEventListener('click', function (e) { e.stopPropagation(); state.dir = -1; step(-1); startTimer(); }); }
-        if (next && !next.__homeBound) { next.__homeBound = true; next.addEventListener('click', function (e) { e.stopPropagation(); state.dir = 1; step(1); startTimer(); }); }
+        // ★ 手动 ‹ › 只切换这一次，不改自动前进的方向（自动永远向右）
+        if (prev && !prev.__homeBound) { prev.__homeBound = true; prev.addEventListener('click', function (e) { e.stopPropagation(); step(-1); startTimer(); }); }
+        if (next && !next.__homeBound) { next.__homeBound = true; next.addEventListener('click', function (e) { e.stopPropagation(); step(1); startTimer(); }); }
         // ★ 图版（纸币 / 硬币）：有"上次位置"就回那里，没有就进概览；次入口直接切 tab
         //   ★ 末尾那次 syncRoute 是保险：onTabClick 的入参形态（元素 vs 字符串）每个入口不完全一致，
         //     万一没把路由写进地址栏，刷新就会回到主页（用户 2026-12 报的现象）。
