@@ -1,0 +1,72 @@
+# 自动生成 collection/featured-display.js（封面静态展示数据）
+#
+# 为什么需要：封面在分享模式下不加载范围外的 data 文件，靠 featured-display.js
+# 里的图片 URL + 图注才能把精选/图版完整展示给所有人。它由脚本从数据文件算出，
+# 人很容易"改了 featured.js 忘记重跑" —— 所以跟缩略图（thumbs.yml）一样交给 CI：
+# 只要精选名单、分类配置或数据文件有变动，就自动重算并提交。
+#
+# 手动触发：Actions → 生成封面展示数据 → Run workflow。
+# 本地手动跑：node collection/tools/build-featured-display.mjs
+#
+# ★ 与 thumbs.yml 同一约定：run: 的正文只用 ASCII。
+name: 生成封面展示数据
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'collection/featured.js'
+      - 'collection/config.js'
+      - 'collection/coin-config.js'
+      - 'notecollection/data/**'
+      - 'coincollection/data/**'
+      - 'funcollection/*/data/**'
+      - 'collection/tools/build-featured-display.mjs'
+      - '.github/workflows/featured-display.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: featured-display-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Generate featured display
+        run: node collection/tools/build-featured-display.mjs
+
+      - name: Commit if changed
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -e
+          echo "repo=$GITHUB_REPOSITORY branch=$BRANCH event=$GITHUB_EVENT_NAME"
+          if [ -z "$(git status --porcelain -- collection/featured-display.js)" ]; then
+            echo "featured-display.js unchanged"
+            exit 0
+          fi
+          git config user.name  'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- collection/featured-display.js
+          git commit -m 'chore: auto-generate featured display [skip ci]'
+          git pull --rebase --autostash origin "$BRANCH"
+          git push origin "HEAD:$BRANCH"
+          local_sha=$(git rev-parse HEAD)
+          remote_sha=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          echo "local=$local_sha remote=$remote_sha"
+          test "$local_sha" = "$remote_sha"

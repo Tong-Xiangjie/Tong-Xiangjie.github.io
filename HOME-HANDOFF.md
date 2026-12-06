@@ -19,7 +19,7 @@
 |---|---|
 | `collection/home.js` | **主页全部逻辑**：样式注入、图版、轮播、进度条、进出、事件 |
 | `collection/featured.js` | 主页的两串名单（轮播 copyId、两块图版候选图）——用户改内容只动这个文件 |
-| `collection/featured-display.js` | **自动生成**：封面用的静态展示数据（图片 URL + 图注）。改完 featured.js 要跑 `node collection/tools/build-featured-display.mjs` |
+| `collection/featured-display.js` | **自动生成**：封面用的静态展示数据（图片 URL + 图注）。CI（`.github/workflows/featured-display.yml`）在 featured.js / 分类配置 / 数据变动后自动重跑提交；本地可手动 `node collection/tools/build-featured-display.mjs` |
 | `collection/index.html` | ① `<head>` 末尾的**早判脚本**（空 hash → 给 `<html>` 挂 `dsh-home`）② 常驻静态样式 `<style id="dsh-home-static">` ③ 引入 `featured.js` / `home.js` |
 | `collection/core.js` | `switchViewContainer()`（视图容器切换，唯一收口）、`dshChromeAnim()`（框架重入动画） |
 | `collection/router.js` | `applyRoute()` / `buildRoute()` / `syncRoute()`；`applyRoute` 里被加了一行 `window.dshChromeAnim()` |
@@ -44,7 +44,7 @@ window.HOME_PLATE_IMAGES = {               // 两块大图版；每次打开随�
 - copyId 必须**有图**（`img1`/`img2`），否则轮播显示「暂无图片」占位框
 - 取不到的 id 静默跳过，不报错
 - 图注是**纯拼接**（用户明确定的口径）：`父专题 → 年份 → 子专题 → 系列名 → 品种名`，不去重、不剥年份
-- ★ **改完数组要重跑** `node collection/tools/build-featured-display.mjs`：它把图片 URL + 拼接好的图注写进 `featured-display.js`。封面优先用这份静态数据（普通模式/分享模式都一样），所以**分享模式下范围外、根本没下载 data 的精选和图版也能完整展示**（用户 2026-12）。没重跑时普通模式回退到 data 查询，分享模式会少掉新加的条目。
+- ★ **改完数组不用手动生成**：push 后 `.github/workflows/featured-display.yml` 会自动重跑 `collection/tools/build-featured-display.mjs` 并提交 `featured-display.js`（和缩略图同一种套路）。它把图片 URL + 拼接好的图注写好，封面优先用这份静态数据（普通模式/分享模式都一样），所以**分享模式下范围外、根本没下载 data 的精选和图版也能完整展示**（用户 2026-12）。本地想立刻看结果再手动跑；没生成时普通模式回退到 data 查询，分享模式会少掉新加的条目。
 
 ---
 

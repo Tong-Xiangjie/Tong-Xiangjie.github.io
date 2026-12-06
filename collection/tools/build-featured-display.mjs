@@ -7,7 +7,9 @@
 //   所以把"封面要用的展示数据"提前算好、静态落盘：以后封面不再依赖 data 文件。
 //
 // 用法：node collection/tools/build-featured-display.mjs
-//   · 改了 featured.js 的 FEATURED_COPY_IDS / HOME_PLATE_IMAGES 之后重跑一次；
+//   · 平时不用手动跑：.github/workflows/featured-display.yml 会在 featured.js /
+//     分类配置 / 数据文件变动后自动重跑并提交（和 thumbs.yml 一个套路）；
+//   · 本地手动跑只是为了立刻看到结果 / 排查；
 //   · 输出里会列出取不到的 copyId（数据里删了/没图），好排查。
 //
 // 图注口径必须与 home.js 的 captionOf() 完全一致：
