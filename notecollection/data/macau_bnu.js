@@ -62,9 +62,24 @@ const macau_bnuData = {
                             signature: "董事会：António José Félix de Carvalho，José João de Deus Duarte",
                             faceDate: "2020年5月18日",
                             size: "138mm*69mm",
-                            remark: "",
+                            remark: "至今未知当时为什么要买一张这个并且送评。后来见到了无数张分数/号码比这个好看，但价格比这个要低的同版纸币（下面那张复品就是个例子）。也许就当买个教训？",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_bnu/AA109943-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_bnu/AA109943-2.jpg"
+                        },{
+                            copyId: 22831461,
+                            year: 2020,
+                            version: "AA548850",
+                            bank: "大西洋银行",
+                            condition: "ACG 68E",
+                            price: "21元",
+                            purchaseDate: "2026年12月6日",
+                            krause: "90",
+                            signature: "董事会：António José Félix de Carvalho，José João de Deus Duarte",
+                            faceDate: "2020年5月18日",
+                            size: "138mm*69mm",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/macau_bnu/22831461-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/macau_bnu/22831461-2.jpg"
                         }
                     ]
                 }

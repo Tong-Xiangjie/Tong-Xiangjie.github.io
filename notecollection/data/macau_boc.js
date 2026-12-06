@@ -178,6 +178,26 @@ const macau_bocData = {
             },
             varieties: [
                 {
+                    varietyName: "澳门元10元 澳门旅游塔",
+                    copies: [
+                        {
+                            copyId: 22831460,
+                            year: 2020,
+                            version: "AD653369",
+                            bank: "中国银行",
+                            condition: "ACG 68E★",
+                            price: "21元",
+                            purchaseDate: "2026年12月6日",
+                            krause: "129",
+                            signature: "澳门分行行长：李光",
+                            faceDate: "2020年5月18日",
+                            size: "",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/22831460-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/22831460-2.jpg"
+                        }
+                    ]
+                },{
                     varietyName: "澳门元20元 澳门科学馆",
                     copies: [
                         {
@@ -192,13 +212,12 @@ const macau_bocData = {
                             signature: "澳门分行行长：李光",
                             faceDate: "2020年5月18日",
                             size: "143mm*71.5mm",
-                            remark: "案",
+                            remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AN090100-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AN090100-2.jpg"
                         }
                     ]
-                },
-                {
+                },{
                     varietyName: "澳门元50元 镜湖医院历史纪念馆",
                     copies: [
                         {

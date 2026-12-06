@@ -12,8 +12,7 @@ const coinCategoryTree = [
             { id: 'coincomm', name: '普通纪念币', dataKey: 'coincommData', dataFile: '../coincollection/data/commemorative_coins.js' },
             { id: 'pfcoincomm', name: '精制纪念币', dataKey: 'pfcoincommData', dataFile: '../coincollection/data/commemorative_coins_proof.js' }
         ]
-    },
-    {
+    },{
         id: 'circulating_coins',
         name: '人民币流通硬币',
         children: [
@@ -22,14 +21,13 @@ const coinCategoryTree = [
             { id: 'circulating_3', name: '第三套人民币硬币', dataKey: 'circulating_3Data', dataFile: '../coincollection/data/circulating_3.js' },
             { id: 'circulating_2', name: '第二套人民币硬币', dataKey: 'circulating_2Data', dataFile: '../coincollection/data/circulating_2.js' }
         ]
-    }/*,
-    {
-        id: 'gold_silver_coins',
-        name: '金银币',
-        dataKey: 'gold_silverData',
-        dataFile: '../coincollection/data/gold_silver.js',
+    },{
+        id: 'medal',
+        name: '纪念章',
+        dataKey: 'medalData',
+        dataFile: '../coincollection/data/medal.js',
         children: null
-    }*/
+    }
 ];
 
 // 所有硬币 dataKey 列表

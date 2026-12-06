@@ -19,6 +19,31 @@ const ukarineData = {
     ],
     series: [
         {
+            seriesName: "2024～2026年 加字系列",
+            year: "2024～2026",
+            varieties: [
+                {
+                    varietyName: "2025年 20格里夫纳（Hryven）",
+                    year: "2025",
+                    copies: [
+                        {
+                            copyId: 0,
+                            year: 2025,
+                            version: "КГ1529291",
+                            bank: "乌克兰国家银行/National Bank of Ukraine",
+                            condition: "暂未评级",
+                            price: "6元",
+                            purchaseDate: "2026年12月6日",
+                            krause: "Unlisted",
+                            size: "",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/ukarine/00-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/ukarine/00-2.jpg"
+                        }
+                    ]
+                }
+            ]
+        },{
             seriesName: "纪念钞",
             year: "2023～2024",
             varieties: [
@@ -36,7 +61,7 @@ const ukarineData = {
                             purchaseDate: "2026年1月29日",
                             krause: "133",
                             size: "165mm*80mm",
-                            remark: "PMG评级标签上Wmk字段的“Arms”并非“手臂”之意，而是“Coat of Arms”（国徽）的缩写",
+                            remark: "PMG评级标签上Wmk字段的“Arms”并非“手臂”之意，而是“Coat of Arms”（国徽）的缩写。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/ukarine/0230855-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/ukarine/0230855-2.jpg",
                             issueDate: "2023年2月23日",

@@ -78,6 +78,7 @@ const categoryTree = [
         name: '外币',
         children: [
             { id: 'japan', name: '日本', dataKey: 'japanData', dataFile: '../notecollection/data/japan.js' },
+            { id: 'france', name: '法国', dataKey: 'franceData', dataFile: '../notecollection/data/france.js' },
             { id: 'indonesia', name: '印度尼西亚', dataKey: 'indonesiaData', dataFile: '../notecollection/data/indonesia.js' },
             { id: 'venezuela', name: '委内瑞拉', dataKey: 'venezuelaData', dataFile: '../notecollection/data/venezuela.js' },
             { id: 'ukarine', name: '乌克兰', dataKey: 'ukarineData', dataFile: '../notecollection/data/ukarine.js' },

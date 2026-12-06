@@ -500,10 +500,35 @@ const coincommData = {
         },
         // ==================== 世界文化遗产系列（5层，有多品种） ====================
         {
-            seriesName: "2019～2023年 世界文化和自然遗产纪念币",
-            year: 2022,
+            seriesName: "2019～2022年 世界文化和自然遗产纪念币",
+            year: "2019～2022",
             varieties: [
                 {
+                    varietyName: "泰山",
+                    copies: [
+                        {
+                            copyId: 88330002,
+                            country: "中华人民共和国",
+                            year: 2019,
+                            issueDate: "2019年11月28日",
+                            denomination: "5元",
+                            mint: "沈阳造币厂",
+                            material: "铜合金",
+                            diameter: "外接圆直径30mm",
+                            weight: "11.5g",
+                            edge: "疏密齿",
+                            mintage: "1.2亿",
+                            grade: "MS68",
+                            gradingCompany: "ACG",
+                            price: "13.5元",
+                            purchaseDate: "2026年12月6日",
+                            catalogNumber: "Unlisted",
+                            remark: "我国首枚异形普通纪念币。",
+                            img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/88330002-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/88330002-2.jpg"
+                        }
+                    ]
+                },{
                     varietyName: "峨眉山-乐山大佛",
                     copies: [
                         {
@@ -528,8 +553,7 @@ const coincommData = {
                             img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/2023emei-2.jpg"
                         }
                     ]
-                },
-                {
+                },{
                     varietyName: "黄山",
                     copies: [
                         {
