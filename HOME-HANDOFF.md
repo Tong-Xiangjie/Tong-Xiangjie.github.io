@@ -19,6 +19,7 @@
 |---|---|
 | `collection/home.js` | **主页全部逻辑**：样式注入、图版、轮播、进度条、进出、事件 |
 | `collection/featured.js` | 主页的两串名单（轮播 copyId、两块图版候选图）——用户改内容只动这个文件 |
+| `collection/featured-display.js` | **自动生成**：封面用的静态展示数据（图片 URL + 图注）。改完 featured.js 要跑 `node collection/tools/build-featured-display.mjs` |
 | `collection/index.html` | ① `<head>` 末尾的**早判脚本**（空 hash → 给 `<html>` 挂 `dsh-home`）② 常驻静态样式 `<style id="dsh-home-static">` ③ 引入 `featured.js` / `home.js` |
 | `collection/core.js` | `switchViewContainer()`（视图容器切换，唯一收口）、`dshChromeAnim()`（框架重入动画） |
 | `collection/router.js` | `applyRoute()` / `buildRoute()` / `syncRoute()`；`applyRoute` 里被加了一行 `window.dshChromeAnim()` |
@@ -43,6 +44,7 @@ window.HOME_PLATE_IMAGES = {               // 两块大图版；每次打开随�
 - copyId 必须**有图**（`img1`/`img2`），否则轮播显示「暂无图片」占位框
 - 取不到的 id 静默跳过，不报错
 - 图注是**纯拼接**（用户明确定的口径）：`父专题 → 年份 → 子专题 → 系列名 → 品种名`，不去重、不剥年份
+- ★ **改完数组要重跑** `node collection/tools/build-featured-display.mjs`：它把图片 URL + 拼接好的图注写进 `featured-display.js`。封面优先用这份静态数据（普通模式/分享模式都一样），所以**分享模式下范围外、根本没下载 data 的精选和图版也能完整展示**（用户 2026-12）。没重跑时普通模式回退到 data 查询，分享模式会少掉新加的条目。
 
 ---
 
@@ -119,8 +121,9 @@ syncLater(target);                           // 只写目标地址
 17. **主页切板块后 500ms 内吞掉"双击的第二下"**（`guardDoubleClick()`）：主页图版是单击直接换页，手快双击时第二下会落在新页面的卡片上，误开一个分类/文章，还会把那个位置写进"上次位置"。单击（`detail === 1`）不受影响。
 18. **分享范围与主页卡片**（用户 2026-12）：
     - 主页分享（无深链）默认 `SHARE_SCOPE_ALL = '*'`（整站）；**空范围仍是"仅主页"的老语义**，两者别混用。`shareScopeMatch('*', …)` 一律放行，令牌/门禁/站内导航都不用再改。
-    - 受限分享下，收件人点 tab 回主页时 `home.js` 的 `applyShareAvailability()` 会把范围外的图版/次入口加 `.home-locked`（灰 + `pointer-events:none`）；点击处理器里还有 `shareAllows()` 兜底（键盘/触摸）。
-    - **精选轮播不受限**（陈列内容，用户明确可以给所有人看）；图版恢复"上次位置"时若记忆路由越界，会退回板块概览。
+    - 受限分享下，收件人点 tab 回主页时 `home.js` 的 `applyShareAvailability()` 会把范围外的图版/次入口加 `.home-locked`；点击处理器里还有 `shareAllows()` 兜底（键盘/触摸）。
+    - **精选轮播和图版背景图都不受限**（陈列内容，用户明确可以给所有人看）：封面优先用 `featured-display.js` 的静态展示数据，所以即使范围外的 data 根本没下载，18 张精选和两块图版也有图有图注。**灰卡保留背景图**：只对图片 `grayscale + brightness`、整卡不降透明度（`.home-plate.home-locked img`），别改回整卡 `opacity:.3`（那样图就看不见了）。
+    - 图版恢复"上次位置"时若记忆路由越界，会退回板块概览。
     - `shareRouteAllowed()` 现在对**空范围**也按 scope 判定（以前空 `p` 直接放行），和门禁同一套口径。
 
 
@@ -175,7 +178,7 @@ syncLater(target);                           // 只写目标地址
 
 | 项 | 值 |
 |---|---|
-| 数据 | `featured.js` 的 `FEATURED_COPY_IDS`，给几张转几张；**每次渲染随机打乱顺序**（数组中先后无含义） |
+| 数据 | `featured.js` 的 `FEATURED_COPY_IDS`，给几张转几张；**每次渲染随机打乱顺序**（数组中先后无含义）。图片/图注优先取 `featured-display.js` 的静态数据（生成脚本见第 2 节） |
 | 形态 | 五格覆盖式：中心 1.0、±1 0.78、±2 0.60；偏移 0.435 / 0.735 倍框宽；明暗 1 / 0.82 / 0.62 |
 | 尺寸 | 舞台高 `clamp(220px,32vh,320px)`；画框比 1.31（宽度按舞台高算定值，换图不重排） |
 | 节奏 | 5s 自动前进；进度条 5s 填满 → 320ms 回缩 → 切图 |

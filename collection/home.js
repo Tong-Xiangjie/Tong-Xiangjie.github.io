@@ -161,8 +161,15 @@
             'transition:opacity .2s ease,background .2s ease,border-color .2s ease,font-size .25s ease;}',
             '.home-quick button:hover{opacity:1;background:var(--card-bg,rgba(255,255,255,.09));border-color:var(--text-secondary,rgba(255,255,255,.45));font-size:35px;}',
             // ★ 分享范围外的卡片：保留展示，但变灰、不可点（用户 2026-12）。
+            //   ★ 图版**有背景图**：不能整张卡一起压透明度（压到 .3 图就看不见了），
+            //     只把画面降饱和 + 压暗、文字压灰，背景图依旧可见。
             //   精选藏品是陈列内容，不受影响（仍然可以点开大图）。
-            '.home-plate.home-locked,.home-quick button.home-locked{opacity:.3;filter:grayscale(1);cursor:not-allowed;pointer-events:none;}',
+            '.home-plate.home-locked,.home-quick button.home-locked{cursor:not-allowed;pointer-events:none;}',
+            '.home-plate.home-locked img{filter:grayscale(1) brightness(.85);opacity:.6;}',
+            '.home-plate.home-locked .home-plate-label{opacity:.4;}',
+            '.home-plate.home-locked::after{background:rgba(0,0,0,.32);}',
+            // 次入口没有背景图，整块压灰即可
+            '.home-quick button.home-locked{opacity:.3;filter:grayscale(1);}',
             // 窄屏必须收：48/32px 在小屏会把字挤出卡片
             '@media (max-width:1000px){.home-plate-label{font-size:34px;}.home-plate:hover .home-plate-label{font-size:37px;}',
             '.home-quick button{font-size:24px;}.home-quick button:hover{font-size:26px;}}',
@@ -337,10 +344,27 @@
 
     function buildRing(idx) {
         var ids = (window.FEATURED_COPY_IDS || []).slice();
+        // ★ 封面自带展示数据（featured-display.js）：分享模式下范围外的 data 不会下载，
+        //   靠这份静态数据才能把精选完整展示给所有人（图片 URL + 图注都预生成好）。
+        var disp = window.FEATURED_DISPLAY || {};
         var picked = [];
         for (var i = 0; i < ids.length; i++) {
-            var hit = idx[String(ids[i])];
-            if (hit) picked.push(hit);            // 取不到的 id 静默跳过
+            var idk = String(ids[i]);
+            var d = disp[idk];
+            if (d && d.img) {
+                picked.push({ img: d.img, img2: d.img2 || d.img, caption: d.caption || '' });
+                continue;
+            }
+            // 兜底：静态数据里没有（比如刚改了 featured.js 还没重跑生成脚本）→ 用 data 查
+            var hit = idx[idk];
+            if (hit && hit.copy) {
+                picked.push({
+                    img: hit.copy.img1 || hit.copy.img2 || '',
+                    img2: hit.copy.img2 || hit.copy.img1 || '',
+                    caption: captionOf(hit)
+                });
+            }
+            // 两处都没有 ⇒ 静默跳过（取不到的 id 不报错）
         }
         if (!picked.length) return [];
         // ★ 展示顺序随机（用户 2026-12）：featured.js 只决定"哪些入选"，不再决定先后。
@@ -357,14 +381,14 @@
     }
 
     function slotHtml(it, i) {
-        var img = it && it.copy ? (it.copy.img1 || it.copy.img2 || '') : '';
+        var img = it ? (it.img || '') : '';
         // ★ 轮播/图版一律走缩略图（320px，约 13–30KB/张）：原来直接挂原图，
         //   12 张合计 16.9MB，首屏排队解码，用户 2026-12 明确要求换掉。
         //   大图弹窗仍用原图（data-img / data-full），所以点开看到的画质不变。
         var small = img ? thumbOf(img) : '';
         var body = img ? '<img src="' + esc(small) + '" data-full="' + esc(img) + '" alt="" loading="lazy" decoding="async">'
             : '<div class="home-ph">暂无图片</div>';
-        return '<div class="home-slot" data-i="' + i + '"' + (img ? ' data-img="' + esc(img) + '" data-img2="' + esc(it.copy.img2 || img) + '"' : '') + '>'
+        return '<div class="home-slot" data-i="' + i + '"' + (img ? ' data-img="' + esc(img) + '" data-img2="' + esc(it.img2 || img) + '"' : '') + '>'
             + body + '</div>';
     }
 
@@ -550,7 +574,7 @@
         var cap = document.querySelector('.home-cap');
         if (cap) {
             var cur = state.ring[state.pos];
-            setCaption(cap, captionOf(cur));
+            setCaption(cap, cur ? (cur.caption || '') : '');
         }
         // ★ ‹ › 贴着**图片外沿**放（用户 2026-12："按钮可以在接近图片一点"）：
         //   舞台有 1120px 宽，而图实际只占中间 ~700px，贴舞台边缘会显得很远。
@@ -943,18 +967,26 @@
     //   · 次入口：专题 / 文章 / 我的，做成一行字，不做成三个方块。
     function plateHtml(idx) {
         var cfg = window.HOME_PLATE_IMAGES || {};
-        function pick(ids) {
+        // ★ 图版也走静态展示数据（featured-display.js）：分享模式下范围外的 data 不会下载，
+        //   否则范围外那块图版只剩一个灰底、没有背景图（用户 2026-12）。
+        var disp = window.HOME_PLATE_DISPLAY || {};
+        function pick(mode, ids) {
+            var urls = disp[mode];
+            if (urls && urls.length) return urls[Math.floor(Math.random() * urls.length)];
             if (!ids || !ids.length) return '';
             var start = Math.floor(Math.random() * ids.length);
             for (var i = 0; i < ids.length; i++) {
-                var hit = idx[String(ids[(start + i) % ids.length])];
+                var v = ids[(start + i) % ids.length];
+                // 兜底兼容：列表里直接写图片 URL 也行
+                if (/^(https?:)?\//.test(String(v))) return String(v);
+                var hit = idx[String(v)];
                 var src = hit && hit.copy ? (hit.copy.img1 || hit.copy.img2 || '') : '';
                 if (src) return src;
             }
             return '';
         }
         function one(mode, label, ids) {
-            var src = pick(ids);
+            var src = pick(mode, ids);
             // ★ 用 <button> 而不是 <a href="javascript:void(0)">：后者鼠标悬停时状态栏会显示
             //   "javascript:void(0)"（用户 2026-12 看到的那行），语义也不对。
             return '<button class="home-plate" type="button" data-plate="' + mode + '">'
