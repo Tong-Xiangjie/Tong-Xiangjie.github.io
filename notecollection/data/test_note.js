@@ -42,6 +42,34 @@ const test_noteData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/test_note/CGCI82147528-2.jpg"
                 }
             ]
+        },{
+            seriesName: "2019～2026年 生肖纪念券",
+            year: "2019～2026",
+            varieties: [
+                {
+                    varietyName: "2022年 壬寅年生肖纪念券 国运昌隆",
+                    copies: [
+                        {
+                            copyId: 0,
+                            year: 2022,
+                            version: "RY??????",
+                            bank: "中国印钞造币总公司、中国集邮总公司",
+                            issueDate: "",
+                            issueQuantity: "",
+                            print: "北京印钞有限公司",
+                            size: "",
+                            wmk: "",
+                            condition: "暂未评级",
+                            price: "33.9元",
+                            purchaseDate: "2026年12月6日",
+                            krause: "Unlisted",
+                            remark: "好老土的纪念券设计……",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/test_note/00-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/test_note/00-2.jpg"
+                        }
+                    ]
+                }
+            ]
         }
     ]
 };
