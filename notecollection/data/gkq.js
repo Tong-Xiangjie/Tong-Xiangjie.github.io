@@ -119,7 +119,7 @@ const gkqData = {
                 {
                     varietyName: "10元 海南橡胶林",
                     copies: [
-                        {
+                        /*{
                             copyId: 25315373,
                             year: 1989,
                             version: "ⅡⅤ7501722",
@@ -128,10 +128,10 @@ const gkqData = {
                             purchaseDate: "2026年7月16日",
                             krause: "Unlisted",
                             wmk: "无水印/Without Watermark",
-                            remark: "",
+                            remark: "这张纸币右下角存在部分脏污，每次观看都会感到非常不爽。于是我将其挂上了闲鱼，最终于2026年12月8日在闲鱼上以75元包邮的价格售出。算上运费（4.7元）与闲鱼0.6%的手续费差不多恰好回本。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/gkq/25-7501722-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/gkq/25-7501722-2.jpg"
-                        }
+                        }*/
                     ]
                 }
             ]
