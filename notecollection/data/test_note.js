@@ -52,10 +52,10 @@ const test_noteData = {
                         {
                             copyId: 0,
                             year: 2022,
-                            version: "RY??????",
+                            version: "RY015274",
                             bank: "中国印钞造币总公司、中国集邮总公司",
-                            issueDate: "",
-                            issueQuantity: "",
+                            issueDate: "2022年1月5日",
+                            issueQuantity: "15万",
                             print: "北京印钞有限公司",
                             size: "",
                             wmk: "",

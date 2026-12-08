@@ -28,7 +28,7 @@ const republic_aibData = {
                         {
                             copyId: 19272268,
                             year: 1940,
-                            version: "无字冠",
+                            version: "",
                             bank: "厦门劝业银行",
                             print: "",
                             issueDate: "",

@@ -28,7 +28,7 @@ const box_labelData = {
                         {
                             copyId: 26279291,
                             year: 2026,
-                            version: "无字冠",
+                            version: "",
                             bank: "中国人民银行",
                             condition: "ACG 真品",
                             price: "108元",
