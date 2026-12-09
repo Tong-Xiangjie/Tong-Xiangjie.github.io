@@ -3769,16 +3769,24 @@ img.img-failed {
 .modal-img.img-failed,
 .modal-img-overlay.img-failed {
     background-color: #9aa2ad;
-    -webkit-mask-size: min(90px, 17vw);
-    mask-size: min(90px, 17vw);
+    -webkit-mask-size: 90px;
+    mask-size: 90px;
 }
-/* 大图弹窗里的加载蒙版也用同一档尺寸：加载中/占位两枚古钱必须对齐
-   （.modal-img / .modal-img-overlay 都是 100vw×100dvh，通用的 clamp 上限 90px
-   在窄屏上会和 17vw 的占位尺寸对不上）。 */
+/* 大图弹窗里的加载蒙版也用同一档尺寸：加载中/占位两枚古钱必须对齐 */
 .modal-img.img-loading,
 .modal-img-overlay.img-loading {
-    -webkit-mask-size: min(90px, 17vw);
-    mask-size: min(90px, 17vw);
+    -webkit-mask-size: 90px;
+    mask-size: 90px;
+}
+/* 窄屏按 17vw 等比缩；529px 处正好 90px，与上面接上 */
+@media (max-width: 529px) {
+    .modal-img.img-failed,
+    .modal-img-overlay.img-failed,
+    .modal-img.img-loading,
+    .modal-img-overlay.img-loading {
+        -webkit-mask-size: 17vw;
+        mask-size: 17vw;
+    }
 }
 /* 鈽?闄嶇骇鎴愬崰浣嶅悗**涓嶈鐐瑰緱寮€**锛氱偣寮€鐨勫ぇ鍥捐繕鏄偅寮犵己鍥撅紝鐧借窇涓€瓒熴€?
    杩欓噷鐢?pointer-events 鑰屼笉鏄幓鍒犲唴鑱?onclick 鈥斺€?涓囦竴涓嬭浇閲嶈瘯鎶婄湡鍥炬壘鍥炴潵浜嗭紝
