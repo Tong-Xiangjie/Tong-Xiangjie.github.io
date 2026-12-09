@@ -1758,15 +1758,44 @@ let imageModalOpen = false;
 //   ① load 事件（含懒加载后到达的图）
 //   ② MutationObserver：插入时就已 complete 的图不会触发 load，需主动补标
 //   ③ 定时兜底清扫（先做一次极廉价的 querySelector 短路检查）
-// 图片加载中：透明 <img> 蒙成动态古钱币（CSS 见 layout.css 的 img.img-loading）。
-// 只给“快进入视口”的图片上蒙版：一页可能几十张懒加载图，全挂上动画会白烧 CPU。
+// 图片加载中：在 <img> 旁边插一个独立的古钱币层（CSS 见 layout.css 的 .img-loader）。
+// ★ 为什么不再把 mask 套在 <img> 上：mask 会把图片内容一起露出来 —— 图片加载到
+//   一半时，已经解出来的像素会从古钱币的形状里透出来，占位符带上照片的颜色。
+//   图片全程 opacity:0，古钱币是兄弟节点；加载完 loader 淡出、图片淡入。
+// 只给“快进入视口”的图片挂：一页可能几十张懒加载图，全挂上动画会白烧 CPU。
 const IMG_LOADING_CLASS = 'img-loading';
+const IMG_LOADER_CLASS = 'img-loader';
 let imgLoadingObserver = null;
+
+function imgLoaderOf(img) {
+    const next = img ? img.nextSibling : null;
+    return (next && next.nodeType === 1 && next.classList.contains(IMG_LOADER_CLASS)) ? next : null;
+}
+
+// 用 offset* 而不是 rect：父节点链上可能有 transform（主页轮播），rect 会被缩放
+function placeImgLoader(img, loader) {
+    loader.style.left = img.offsetLeft + 'px';
+    loader.style.top = img.offsetTop + 'px';
+    loader.style.width = img.offsetWidth + 'px';
+    loader.style.height = img.offsetHeight + 'px';
+}
+
+function hideImgLoader(img, instant) {
+    const loader = imgLoaderOf(img);
+    if (!loader) return;
+    if (instant || prefersReducedMotion()) {
+        if (loader.parentNode) loader.remove();
+        return;
+    }
+    loader.classList.add('img-loader-out');
+    setTimeout(function () { if (loader.parentNode) loader.remove(); }, 280);
+}
 
 function markImageLoaded(img) {
     if (!img || img.tagName !== 'IMG') return;
     img.classList.remove(IMG_LOADING_CLASS);
     if (!img.classList.contains('img-loaded')) img.classList.add('img-loaded');
+    hideImgLoader(img);
     if (imgLoadingObserver) { try { imgLoadingObserver.unobserve(img); } catch (e) { } }
 }
 
@@ -1774,7 +1803,27 @@ function markImageLoading(img) {
     if (!img || img.tagName !== 'IMG') return;
     if (img.complete) { markImageLoaded(img); return; }
     if (!img.getAttribute('src')) return;
+    // 弹窗垫底缩略图不单独挂：它 display:none 时 loader 会留在主图上
+    if (img.classList.contains('modal-img-overlay')) return;
+    if (!img.offsetWidth && !img.offsetHeight) return;   // 隐藏容器里的图不挂
     img.classList.add(IMG_LOADING_CLASS);
+    let loader = imgLoaderOf(img);
+    if (!loader) {
+        if (!img.parentNode) return;
+        loader = document.createElement('span');
+        loader.className = IMG_LOADER_CLASS;
+        loader.setAttribute('aria-hidden', 'true');
+        img.parentNode.insertBefore(loader, img.nextSibling);
+        // 父节点要是 static，absolute 会相对更外层定位；加个 relative（不改布局）
+        try {
+            if (getComputedStyle(img.parentNode).position === 'static') {
+                img.parentNode.classList.add('img-loader-host');
+            }
+        } catch (e) { }
+        if (img.classList.contains('modal-img')) loader.classList.add('img-loader--modal');
+    }
+    loader.classList.remove('img-loader-out');
+    placeImgLoader(img, loader);
 }
 
 function watchImageLoadState(img) {
@@ -1797,14 +1846,14 @@ function sweepLoadedImages(root) {
 }
 
 function setupImageFadeIn() {
-    // 蒙版只在图片靠近视口时挂上（加载完/出错就摘）
+    // 古钱币只在图片靠近视口时挂上（加载完/出错就摘）
     if (typeof IntersectionObserver === 'function') {
         imgLoadingObserver = new IntersectionObserver(function (entries) {
             for (const e of entries) {
                 const img = e.target;
                 if (img.complete) { markImageLoaded(img); continue; }
                 if (e.isIntersecting) markImageLoading(img);
-                else img.classList.remove(IMG_LOADING_CLASS);
+                else hideImgLoader(img, true);   // 滚出去先把古钱币摘掉，.img-loading 留着（图片仍然不显示）
             }
         }, { rootMargin: '240px 0px' });
     }
@@ -1813,10 +1862,11 @@ function setupImageFadeIn() {
         if (e.target && e.target.tagName === 'IMG') markImageLoaded(e.target);
     }, true);
 
-    // 出错时摘掉加载蒙版；后面的 imgFallback 会换成缺图占位
+    // 出错时摘掉加载层；后面的 imgFallback 会换成缺图占位
     document.addEventListener('error', function(e) {
         if (e.target && e.target.tagName === 'IMG') {
             e.target.classList.remove(IMG_LOADING_CLASS);
+            hideImgLoader(e.target);
             if (imgLoadingObserver) { try { imgLoadingObserver.unobserve(e.target); } catch (e2) { } }
         }
     }, true);

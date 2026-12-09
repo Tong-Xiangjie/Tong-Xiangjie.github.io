@@ -3712,12 +3712,20 @@ html[data-color-scheme="dark"] .tl-heatmap-cell.hm-month-glow::after {
 
 /* ============================================================
    ★ 图片加载中：06 过山车（collection/img-loading.svg）
-   做法和缺图占位同一套：SVG 当蒙版、颜色交给主题变量。
-   图片在加载完之前本来是透明的（见上面一段），这里把整个 <img>
-   蒙成古钱币；加载完由 core.js 摘掉 .img-loading，真图立刻出现。
-   蒙版里的 CSS 动画会随蒙版一起跑（Chrome 实测），所以是动态的。
+   ★ 古钱币是**独立的 .img-loader 层**（core.js 插在 <img> 旁边的兄弟节点），
+     不再把 mask 套在 <img> 自己身上。原因：mask 会把图片内容一起露出来 ——
+     图片加载到一半时，已经解出来的像素会从古钱币的形状里透出来，占位符就带上了
+     照片的颜色。现在图片全程 opacity:0，加载完 loader 淡出、图片淡入。
    ============================================================ */
-img.img-loading {
+img.img-loading { opacity: 0; }
+img.img-loading:hover { opacity: 0; }
+img.img-loading,
+img.img-loaded { transition: opacity .25s ease; }
+
+.img-loader {
+    position: absolute;
+    pointer-events: none;
+    z-index: 2;
     background-color: var(--text-secondary);
     -webkit-mask-image: url('img-loading.svg');
     mask-image: url('img-loading.svg');
@@ -3725,8 +3733,36 @@ img.img-loading {
     mask-repeat: no-repeat;
     -webkit-mask-position: center;
     mask-position: center;
-    -webkit-mask-size: clamp(24px, 46%, 90px) auto;
-    mask-size: clamp(24px, 46%, 90px) auto;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    transition: opacity .25s ease;
+}
+.img-loader.img-loader-out { opacity: 0; }
+.img-loader-host { position: relative; }
+/* 大图弹窗：与缺图占位同一档尺寸（90px；窄屏 17vw） */
+.img-loader--modal {
+    -webkit-mask-size: 90px;
+    mask-size: 90px;
+}
+/* 主页的轮播格子/图版很大（300×225），contain 会让五枚古钱叠在一起；
+   这里和缺图占位一起收到 90px，保证"加载中 = 没有图"的尺寸一致。 */
+.home-slot .img-loader,
+.home-plate .img-loader,
+.home-slot img.img-failed,
+.home-plate img.img-failed {
+    -webkit-mask-size: 90px;
+    mask-size: 90px;
+}
+@media (max-width: 529px) {
+    .img-loader--modal {
+        -webkit-mask-size: 17vw;
+        mask-size: 17vw;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .img-loader,
+    img.img-loading,
+    img.img-loaded { transition: none; }
 }
 
 /* ============================================================
@@ -3772,18 +3808,12 @@ img.img-failed {
     -webkit-mask-size: 90px;
     mask-size: 90px;
 }
-/* 大图弹窗里的加载蒙版也用同一档尺寸：加载中/占位两枚古钱必须对齐 */
-.modal-img.img-loading,
-.modal-img-overlay.img-loading {
-    -webkit-mask-size: 90px;
-    mask-size: 90px;
-}
+/* 大图弹窗里的加载层用同一档尺寸（.img-loader--modal，在上面的加载层段里） */
+
 /* 窄屏按 17vw 等比缩；529px 处正好 90px，与上面接上 */
 @media (max-width: 529px) {
     .modal-img.img-failed,
-    .modal-img-overlay.img-failed,
-    .modal-img.img-loading,
-    .modal-img-overlay.img-loading {
+    .modal-img-overlay.img-failed {
         -webkit-mask-size: 17vw;
         mask-size: 17vw;
     }
