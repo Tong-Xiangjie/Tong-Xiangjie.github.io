@@ -3694,13 +3694,13 @@ html[data-color-scheme="dark"] .tl-heatmap-cell.hm-month-glow::after {
    .img-loaded 鍐嶆贰鍏?鈥斺€?娑堥櫎缃戞牸閲?鑹插潡 鈫?鍥剧墖"鐨勭‖鍒囥€?
    涓夐噸淇濋殰锛坙oad 浜嬩欢 / MutationObserver / 瀹氭椂鍏滃簳锛夌‘淇濅笉浼氭湁鍥剧墖姘镐箙闅愬舰銆?
    ============================================================ */
-.mini-thumb:not(.img-loaded),
-.copy-thumb:not(.img-loaded),
-.timeline-img:not(.img-loaded),
-.special-item-img:not(.img-loaded),
-.shanhe-list-cell img:not(.img-loaded),
-.article-reader img:not(.img-loaded),
-.special-lightbox-content img:not(.img-loaded) {
+.mini-thumb:not(.img-loaded):not(.img-loading),
+.copy-thumb:not(.img-loaded):not(.img-loading),
+.timeline-img:not(.img-loaded):not(.img-loading),
+.special-item-img:not(.img-loaded):not(.img-loading),
+.shanhe-list-cell img:not(.img-loaded):not(.img-loading),
+.article-reader img:not(.img-loaded):not(.img-loading),
+.special-lightbox-content img:not(.img-loaded):not(.img-loading) {
     opacity: 0;
 }
 /* 杩欏嚑澶勫師鏈病鏈?opacity 杩囨浮锛岀粺涓€鍦ㄦ湯灏惧０鏄庯紙閬垮厤琚墠闈㈢殑 transform 杩囨浮瑕嗙洊锛?*/
@@ -3708,6 +3708,25 @@ html[data-color-scheme="dark"] .tl-heatmap-cell.hm-month-glow::after {
 .article-reader img,
 .special-lightbox-content img {
     transition: opacity 0.25s ease;
+}
+
+/* ============================================================
+   ★ 图片加载中：06 过山车（collection/img-loading.svg）
+   做法和缺图占位同一套：SVG 当蒙版、颜色交给主题变量。
+   图片在加载完之前本来是透明的（见上面一段），这里把整个 <img>
+   蒙成古钱币；加载完由 core.js 摘掉 .img-loading，真图立刻出现。
+   蒙版里的 CSS 动画会随蒙版一起跑（Chrome 实测），所以是动态的。
+   ============================================================ */
+img.img-loading {
+    background-color: var(--text-secondary);
+    -webkit-mask-image: url('img-loading.svg');
+    mask-image: url('img-loading.svg');
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: clamp(24px, 46%, 90px) auto;
+    mask-size: clamp(24px, 46%, 90px) auto;
 }
 
 /* ============================================================

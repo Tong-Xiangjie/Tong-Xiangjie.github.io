@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="t">
+  <title id="t">图片加载中</title>
+  <!--
+    方案 5「拓印」：一条扫描带从左到右扫过，带子经过的地方线条加深；
+    像在给藏品做数字化拓印。平面黑色线稿，草稿，未接入站点。
+  -->
+  <style>
+    .base { fill: none; stroke: #000000; stroke-linejoin: round; }
+    .rim { stroke-width: 9; opacity: .3; }
+    .inner { stroke-width: 4.5; opacity: .18; }
+    .hole { stroke-width: 9; opacity: .34; }
+    .char {
+      fill: #000000;
+      font-family: 'Source Han Sans SC', 'Noto Sans CJK SC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      font-weight: 900; font-size: 26px;
+      text-anchor: middle; dominant-baseline: central;
+      opacity: .28;
+    }
+    .bright { opacity: 1; }
+    .bar {
+      fill: #000000; opacity: .85;
+      transform-box: view-box; transform-origin: 0 0;
+      animation: barMove 2.4s cubic-bezier(.4, 0, .2, 1) infinite;
+    }
+    #clipRect {
+      transform-box: view-box; transform-origin: 0 0;
+      animation: clipMove 2.4s cubic-bezier(.4, 0, .2, 1) infinite;
+    }
+    @keyframes clipMove {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(170px); }
+    }
+    @keyframes barMove {
+      0%   { transform: translateX(15px); }
+      100% { transform: translateX(185px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .scanBright, .bar { display: none; }
+      #clipRect { animation: none; }
+      .rim { opacity: .48; }
+      .inner { opacity: .28; }
+      .hole { opacity: .5; }
+      .char { opacity: .35; }
+    }
+  </style>
+
+  <defs>
+    <clipPath id="scanClip">
+      <rect id="clipRect" x="0" y="0" width="30" height="200"/>
+    </clipPath>
+  </defs>
+
+  <!-- 底稿：整枚钱很淡 -->
+  <g class="base">
+    <circle class="rim" cx="100" cy="100" r="84"/>
+    <circle class="inner" cx="100" cy="100" r="66"/>
+  </g>
+  <rect class="base hole" x="74" y="74" width="52" height="52" rx="2"/>
+  <text class="char" x="100" y="52">銅</text>
+  <text class="char" x="148" y="100">幣</text>
+  <text class="char" x="100" y="148">の</text>
+  <text class="char" x="52" y="100">紀</text>
+
+  <!-- 扫描带里露出的加深版 -->
+  <g class="scanBright" clip-path="url(#scanClip)">
+    <g class="base bright">
+      <circle class="rim" cx="100" cy="100" r="84"/>
+      <circle class="inner" cx="100" cy="100" r="66"/>
+    </g>
+    <rect class="base hole" x="74" y="74" width="52" height="52" rx="2"/>
+    <text class="char" x="100" y="52">銅</text>
+    <text class="char" x="148" y="100">幣</text>
+    <text class="char" x="100" y="148">の</text>
+    <text class="char" x="52" y="100">紀</text>
+  </g>
+
+  <!-- 扫描线：跟着带子的中心走 -->
+  <rect class="bar" x="0" y="0" width="2" height="200"/>
+</svg>

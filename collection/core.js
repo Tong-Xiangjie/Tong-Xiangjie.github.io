@@ -1758,9 +1758,32 @@ let imageModalOpen = false;
 //   ① load 事件（含懒加载后到达的图）
 //   ② MutationObserver：插入时就已 complete 的图不会触发 load，需主动补标
 //   ③ 定时兜底清扫（先做一次极廉价的 querySelector 短路检查）
+// 图片加载中：透明 <img> 蒙成动态古钱币（CSS 见 layout.css 的 img.img-loading）。
+// 只给“快进入视口”的图片上蒙版：一页可能几十张懒加载图，全挂上动画会白烧 CPU。
+const IMG_LOADING_CLASS = 'img-loading';
+let imgLoadingObserver = null;
+
 function markImageLoaded(img) {
-    if (img && img.tagName === 'IMG' && !img.classList.contains('img-loaded')) {
-        img.classList.add('img-loaded');
+    if (!img || img.tagName !== 'IMG') return;
+    img.classList.remove(IMG_LOADING_CLASS);
+    if (!img.classList.contains('img-loaded')) img.classList.add('img-loaded');
+    if (imgLoadingObserver) { try { imgLoadingObserver.unobserve(img); } catch (e) { } }
+}
+
+function markImageLoading(img) {
+    if (!img || img.tagName !== 'IMG') return;
+    if (img.complete) { markImageLoaded(img); return; }
+    if (!img.getAttribute('src')) return;
+    img.classList.add(IMG_LOADING_CLASS);
+}
+
+function watchImageLoadState(img) {
+    if (!img || img.tagName !== 'IMG') return;
+    if (img.complete) { markImageLoaded(img); return; }
+    if (imgLoadingObserver) {
+        try { imgLoadingObserver.observe(img); } catch (e) { markImageLoading(img); }
+    } else {
+        markImageLoading(img);
     }
 }
 
@@ -1768,13 +1791,34 @@ function sweepLoadedImages(root) {
     const scope = (root && root.querySelectorAll) ? root : document;
     scope.querySelectorAll('img:not(.img-loaded)').forEach(function (img) {
         // complete 且 naturalWidth 为 0 表示加载失败；也必须标上，否则会一直隐形
-        if (img.complete) img.classList.add('img-loaded');
+        if (img.complete) markImageLoaded(img);
+        else watchImageLoadState(img);
     });
 }
 
 function setupImageFadeIn() {
+    // 蒙版只在图片靠近视口时挂上（加载完/出错就摘）
+    if (typeof IntersectionObserver === 'function') {
+        imgLoadingObserver = new IntersectionObserver(function (entries) {
+            for (const e of entries) {
+                const img = e.target;
+                if (img.complete) { markImageLoaded(img); continue; }
+                if (e.isIntersecting) markImageLoading(img);
+                else img.classList.remove(IMG_LOADING_CLASS);
+            }
+        }, { rootMargin: '240px 0px' });
+    }
+
     document.addEventListener('load', function(e) {
         if (e.target && e.target.tagName === 'IMG') markImageLoaded(e.target);
+    }, true);
+
+    // 出错时摘掉加载蒙版；后面的 imgFallback 会换成缺图占位
+    document.addEventListener('error', function(e) {
+        if (e.target && e.target.tagName === 'IMG') {
+            e.target.classList.remove(IMG_LOADING_CLASS);
+            if (imgLoadingObserver) { try { imgLoadingObserver.unobserve(e.target); } catch (e2) { } }
+        }
     }, true);
 
     try {
@@ -1783,11 +1827,9 @@ function setupImageFadeIn() {
                 for (const n of m.addedNodes) {
                     if (!n || n.nodeType !== 1) continue;
                     if (n.tagName === 'IMG') {
-                        if (n.complete) markImageLoaded(n);
+                        watchImageLoadState(n);
                     } else if (n.querySelectorAll) {
-                        n.querySelectorAll('img').forEach(function(i) {
-                            if (i.complete) markImageLoaded(i);
-                        });
+                        n.querySelectorAll('img').forEach(watchImageLoadState);
                     }
                 }
             }
@@ -1796,6 +1838,9 @@ function setupImageFadeIn() {
     } catch (e) {
         // 环境不支持 MutationObserver 时由定时兜底接管
     }
+
+    // 首屏已经渲染出来的图（setup 之前插入的）也要纳入
+    sweepLoadedImages();
 
     // 兜底清扫：只在启动后的一分钟内做有限次数。
     // 之后 load 事件 + MutationObserver 已能覆盖（晚到的懒加载图会触发 load，

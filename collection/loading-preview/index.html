@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>加载动画 · 方案汇总</title>
+<style>
+  body {
+    margin: 0; padding: 34px 44px 56px;
+    background: #161a1f; color: #e9e2d6;
+    font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif;
+  }
+  h1 { font-size: 20px; font-weight: 600; letter-spacing: .1em; margin: 0 0 10px; }
+  .note { font-size: 12px; line-height: 1.9; color: #9d9487; margin: 0 0 26px; }
+  .note b { color: #cfc6b8; font-weight: 500; }
+  .card {
+    display: grid; grid-template-columns: 300px 1fr; gap: 26px;
+    align-items: center; padding: 20px 0;
+    border-top: 1px solid #2a2f35;
+  }
+  .card.first { border-top: 0; padding-top: 4px; }
+  .info h2 { font-size: 16px; font-weight: 600; margin: 0 0 7px; letter-spacing: .04em; }
+  .info h2 a { color: inherit; text-decoration: none; border-bottom: 1px dotted #5d554a; }
+  .info h2 a:hover { border-bottom-color: #bdb3a3; }
+  .info h2 span { color: #8f8678; font-weight: 400; font-size: 12px; margin-left: 8px; letter-spacing: .08em; }
+  .info p { font-size: 12.5px; line-height: 1.85; color: #a9a094; margin: 0; }
+  .stages { display: flex; gap: 16px; align-items: center; }
+  .stage {
+    width: 190px; height: 190px; border-radius: 12px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stage.small { width: 44px; height: 44px; border-radius: 8px; }
+  .stage img { width: 150px; height: 150px; display: block; }
+  .stage.small img { width: 30px; height: 30px; }
+  .light { background: #f4f0e8; }
+  .dark { background: #0d1211; }
+  .dark img { filter: invert(1); }
+  .size { font-size: 10px; color: #6f675c; text-align: center; margin-top: 5px; letter-spacing: .06em; }
+  .pair { display: flex; flex-direction: column; align-items: center; }
+  .foot { font-size: 11px; line-height: 1.8; color: #6f675c; margin-top: 28px; }
+</style>
+
+<h1>图片加载中 · 方案汇总</h1>
+<p class="note">
+  全部是<b>平面黑色线稿、透明底、无颜色</b>，和站里其它 SVG 一样。<br>
+  <b>06 已接入站点</b>（<code>collection/img-loading.svg</code>，图片加载中的蒙版）；01–05 是未入选的草稿，留在这里存档。<br>
+  深色格子里的白色是<b>反色模拟</b>（真实接入时用主题色蒙版，跟随深/浅主题）；浅色格子就是文件本来的黑色。<br>
+  点方案名可以单独打开 SVG 看原始速度与节奏。
+</p>
+
+<div class="card first">
+  <div class="info">
+    <h2><a href="00-baseline.svg" target="_blank">当前版</a><span>对照</span></h2>
+    <p>外郭弧线匀速转 2.2s，四字按自己的节奏独立脉冲。两者没有因果关系，所以像在硬币上放了一个 spinner。</p>
+  </div>
+  <div class="stages">
+    <div class="pair"><div class="stage light"><img src="00-baseline.svg" alt=""></div><div class="size">浅色 190</div></div>
+    <div class="pair"><div class="stage dark"><img src="00-baseline.svg" alt=""></div><div class="size">深色 190</div></div>
+    <div class="pair"><div class="stage small light"><img src="00-baseline.svg" alt=""></div><div class="size">30</div></div>
+    <div class="pair"><div class="stage small dark"><img src="00-baseline.svg" alt=""></div><div class="size">30</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="info">
+    <h2><a href="../img-loading.svg" target="_blank">06 过山车</a><span>已选用 · 0 + 4 合体</span></h2>
+    <p>外弧一圈 1.2s（2 倍速），不再匀速：上面慢、下面快；速度越快弧越长（残影）。四字每被扫过一次翻一次色，灰变黑、再扫一次黑变灰。下面保留逆时针短弧和极淡的虚线机芯。</p>
+  </div>
+  <div class="stages">
+    <div class="pair"><div class="stage light"><img src="../img-loading.svg" alt=""></div><div class="size">浅色 190</div></div>
+    <div class="pair"><div class="stage dark"><img src="../img-loading.svg" alt=""></div><div class="size">深色 190</div></div>
+    <div class="pair"><div class="stage small light"><img src="../img-loading.svg" alt=""></div><div class="size">30</div></div>
+    <div class="pair"><div class="stage small dark"><img src="../img-loading.svg" alt=""></div><div class="size">30</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="info">
+    <h2><a href="01-read.svg" target="_blank">01 读钱</a><span>铭文光标</span></h2>
+    <p>外郭不动。一颗小光标沿内郭走，四拍、每到一个字略停；走到哪个字，哪个字亮一下。走完一圈，方孔轻轻呼一下。</p>
+  </div>
+  <div class="stages">
+    <div class="pair"><div class="stage light"><img src="01-read.svg" alt=""></div><div class="size">浅色 190</div></div>
+    <div class="pair"><div class="stage dark"><img src="01-read.svg" alt=""></div><div class="size">深色 190</div></div>
+    <div class="pair"><div class="stage small light"><img src="01-read.svg" alt=""></div><div class="size">30</div></div>
+    <div class="pair"><div class="stage small dark"><img src="01-read.svg" alt=""></div><div class="size">30</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="info">
+    <h2><a href="02-strike.svg" target="_blank">02 铸钱</a><span>一锤定音</span></h2>
+    <p>钱始终在，不会空白。每 2.2s 一次压印：外郭 → 内郭 → 方孔 → 四字依次亮一下，整枚钱轻轻回弹，四边溅出四根短光。</p>
+  </div>
+  <div class="stages">
+    <div class="pair"><div class="stage light"><img src="02-strike.svg" alt=""></div><div class="size">浅色 190</div></div>
+    <div class="pair"><div class="stage dark"><img src="02-strike.svg" alt=""></div><div class="size">深色 190</div></div>
+    <div class="pair"><div class="stage small light"><img src="02-strike.svg" alt=""></div><div class="size">30</div></div>
+    <div class="pair"><div class="stage small dark"><img src="02-strike.svg" alt=""></div><div class="size">30</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="info">
+    <h2><a href="03-ripple.svg" target="_blank">03 方孔涟漪</a><span>方波</span></h2>
+    <p>钱完全不动，从方孔向外扩两圈方形波纹（和方孔同形、同轴），第二圈错开 0.9s。小尺寸下最清楚。</p>
+  </div>
+  <div class="stages">
+    <div class="pair"><div class="stage light"><img src="03-ripple.svg" alt=""></div><div class="size">浅色 190</div></div>
+    <div class="pair"><div class="stage dark"><img src="03-ripple.svg" alt=""></div><div class="size">深色 190</div></div>
+    <div class="pair"><div class="stage small light"><img src="03-ripple.svg" alt=""></div><div class="size">30</div></div>
+    <div class="pair"><div class="stage small dark"><img src="03-ripple.svg" alt=""></div><div class="size">30</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="info">
+    <h2><a href="04-precision.svg" target="_blank">04 双环差速</a><span>机芯</span></h2>
+    <p>外郭长弧顺时针 2.4s，内郭短弧逆时针 3.6s，中间一圈极淡的虚线刻度当机芯纹理，四字仍顺时针亮。</p>
+  </div>
+  <div class="stages">
+    <div class="pair"><div class="stage light"><img src="04-precision.svg" alt=""></div><div class="size">浅色 190</div></div>
+    <div class="pair"><div class="stage dark"><img src="04-precision.svg" alt=""></div><div class="size">深色 190</div></div>
+    <div class="pair"><div class="stage small light"><img src="04-precision.svg" alt=""></div><div class="size">30</div></div>
+    <div class="pair"><div class="stage small dark"><img src="04-precision.svg" alt=""></div><div class="size">30</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="info">
+    <h2><a href="05-scan.svg" target="_blank">05 拓印</a><span>扫描带</span></h2>
+    <p>一条扫描带从左到右扫过，带子经过的地方线条加深，像给藏品做数字化拓印。最实验的一个。</p>
+  </div>
+  <div class="stages">
+    <div class="pair"><div class="stage light"><img src="05-scan.svg" alt=""></div><div class="size">浅色 190</div></div>
+    <div class="pair"><div class="stage dark"><img src="05-scan.svg" alt=""></div><div class="size">深色 190</div></div>
+    <div class="pair"><div class="stage small light"><img src="05-scan.svg" alt=""></div><div class="size">30</div></div>
+    <div class="pair"><div class="stage small dark"><img src="05-scan.svg" alt=""></div><div class="size">30</div></div>
+  </div>
+</div>
+
+<p class="foot">所有方案在 prefers-reduced-motion 下都会停下，只留静态钱币。</p>
+</html>

@@ -20,6 +20,8 @@
 | `collection/home.js` | **主页全部逻辑**：样式注入、图版、轮播、进度条、进出、事件 |
 | `collection/featured.js` | 主页的两串名单（轮播 copyId、两块图版候选图）——用户改内容只动这个文件 |
 | `collection/featured-display.js` | **自动生成**：封面用的静态展示数据（图片 URL + 图注）。CI（`.github/workflows/featured-display.yml`）在 featured.js / 分类配置 / 数据变动后自动重跑提交；本地可手动 `node collection/tools/build-featured-display.mjs` |
+| `collection/img-loading.svg` | **图片加载中**的古钱币（06 过山车，1.2s 一圈）。当 CSS 蒙版用，颜色跟 `--text-secondary`；由 `core.js` 的 `setupImageFadeIn` 给进入视口、还没加载完的 `<img>` 挂 `.img-loading` |
+| `collection/loading-preview/` | 加载动画的方案存档：`00-baseline` + 01–05（未入选）。`index.html` 可一次看全部动效；06 已提升为 `img-loading.svg` |
 | `collection/index.html` | ① `<head>` 末尾的**早判脚本**（空 hash → 给 `<html>` 挂 `dsh-home`）② 常驻静态样式 `<style id="dsh-home-static">` ③ 引入 `featured.js` / `home.js` |
 | `collection/core.js` | `switchViewContainer()`（视图容器切换，唯一收口）、`dshChromeAnim()`（框架重入动画） |
 | `collection/router.js` | `applyRoute()` / `buildRoute()` / `syncRoute()`；`applyRoute` 里被加了一行 `window.dshChromeAnim()` |
@@ -125,6 +127,7 @@ syncLater(target);                           // 只写目标地址
     - **精选轮播和图版背景图都不受限**（陈列内容，用户明确可以给所有人看）：封面优先用 `featured-display.js` 的静态展示数据，所以即使范围外的 data 根本没下载，18 张精选和两块图版也有图有图注。**灰卡保留背景图**：只对图片 `grayscale + brightness`、整卡不降透明度（`.home-plate.home-locked img`），别改回整卡 `opacity:.3`（那样图就看不见了）。
     - 图版恢复"上次位置"时若记忆路由越界，会退回板块概览。
     - `shareRouteAllowed()` 现在对**空范围**也按 scope 判定（以前空 `p` 直接放行），和门禁同一套口径。
+19. **图片加载中**（用户 2026-12）：加载完之前 `<img>` 本来是透明的 —— 既没占位也没图。现在 `core.js` 的 `setupImageFadeIn()` 用 `IntersectionObserver`（`rootMargin: 240px`）只给**快进入视口**且未加载完的 `<img>` 挂 `.img-loading`；`layout.css` 把 `img-loading.svg` 当蒙版、`background-color: var(--text-secondary)`，加载完/出错就摘。**不要给全页图片无条件挂**（分类页一次 800+ 张，会白烧 CPU）；也不要把 `img-loading.svg` 当普通 `<img>` 用（它靠蒙版的 alpha 上色）。动画在 CSS 蒙版里会跑（Chrome 实测），所以不需要额外 DOM。
 
 
 ### 4.3 复现与验证（先跑探针，再改代码）
