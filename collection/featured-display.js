@@ -36,6 +36,7 @@ window.HOME_PLATE_DISPLAY = {
         "https://tong-xiangjie.github.io/coincollection/image/commemorative/1984-jg1-1.png",
         "https://tong-xiangjie.github.io/coincollection/image/commemorative/1986gjhpn1-1.jpg",
         "https://tong-xiangjie.github.io/coincollection/image/commemorative/1993panda-1.jpg",
-        "https://tong-xiangjie.github.io/coincollection/image/commemorative/17389898-1.jpg"
+        "https://tong-xiangjie.github.io/coincollection/image/commemorative/17389898-1.jpg",
+        "https://tong-xiangjie.github.io/coincollection/image/circulating_3/20859567-1.jpg"
     ]
 };
