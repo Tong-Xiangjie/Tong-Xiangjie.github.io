@@ -3766,8 +3766,17 @@ img.img-failed {
    鈽?杩樿鍗曠嫭鎶婅挋鐗堥檺灏忥細.modal-img 鏄?100vw脳100dvh 閾烘弧鏁翠釜瑙嗗彛锛?
      榛樿 contain 浼氭妸閽卞竵鐢诲緱璺熷睆骞曚竴鏍峰ぇ 鈥斺€?杩欓噷缁欎釜鍥哄畾灏忓昂瀵稿眳涓樉绀恒€?
      灏哄鎸夌敤鎴峰弽棣堝啀鍑忓崐锛?80px 鈫?90px锛堢獎灞忔寜 17vw 绛夋瘮缂╋級銆?*/
-.modal-img.img-failed {
+.modal-img.img-failed,
+.modal-img-overlay.img-failed {
     background-color: #9aa2ad;
+    -webkit-mask-size: min(90px, 17vw);
+    mask-size: min(90px, 17vw);
+}
+/* 大图弹窗里的加载蒙版也用同一档尺寸：加载中/占位两枚古钱必须对齐
+   （.modal-img / .modal-img-overlay 都是 100vw×100dvh，通用的 clamp 上限 90px
+   在窄屏上会和 17vw 的占位尺寸对不上）。 */
+.modal-img.img-loading,
+.modal-img-overlay.img-loading {
     -webkit-mask-size: min(90px, 17vw);
     mask-size: min(90px, 17vw);
 }
