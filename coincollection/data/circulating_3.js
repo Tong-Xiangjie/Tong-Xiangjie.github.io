@@ -21,6 +21,31 @@ const circulating_3Data = {
         { key: "catalogNumber", label: "目录编号" }
     ],
     series: [
-        
+        {
+            seriesName: "1980～1986年 1元 长城",
+            year: "1980～1986",
+            copies: [
+                {
+                    copyId: 20859567,
+                    country: "中华人民共和国",
+                    year: 1981,
+                    issueDate: "---",
+                    mint: "沈阳造币厂",
+                    material: "铜镍合金",
+                    diameter: "直径30mm，厚1.9mm",
+                    weight: "9.3g",
+                    edge: "连续丝齿",
+                    design: "",
+                    grade: "MS67",
+                    gradingCompany: "ACG",
+                    price: "78元",
+                    purchaseDate: "2026年12月9日",
+                    catalogNumber: "",
+                    remark: "",
+                    img1: "https://tong-xiangjie.github.io/coincollection/image/circulating_3/20859567-1.jpg",
+                    img2: "https://tong-xiangjie.github.io/coincollection/image/circulating_3/20859567-2.jpg"
+                }
+            ]
+        }
     ]
 };
