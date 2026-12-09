@@ -640,6 +640,15 @@ async function revealCopyInCategory(route, opts) {
     // 滚动只针对第一个目标；无品种系列的条目列表是**永久展开**的，
     // 但跳转流程会在渲染后调用 closeAllAccordions()，一旦被收起系列体的
     // scrollHeight 就会变成 0（"三角形转了但不展开"），所以这里仍显式确保它是开的。
+    // 在指定的系列/品种容器里按 cIdx 找**那一条**。
+    // ★ 不能再用全容器 findCopyElement(v,c)：data-acc-v + data-copy-vindex 在每个系列里
+    //   都会重复，深系列会命中前面系列的同序号条目，滚到错误位置（用户 2026-12：
+    //   "搜索结果点进去不滚到对应位置"）。限定在目标系列/品种里查，序号才是唯一的。
+    const copyIn = (root, cIdx) => {
+        if (!root || cIdx === undefined || cIdx === null) return null;
+        return root.querySelector('.copy-item[data-copy-vindex="' + cIdx + '"]');
+    };
+
     tick(() => {
         const seriesBody = scopeAccordionLookup('body-' + firstId);
         const firstVis = vBySeries.get(firstSi) || [];
@@ -648,9 +657,7 @@ async function revealCopyInCategory(route, opts) {
             const vList = scopeAccordionLookup('list-' + vid);
             syncAfter();
             tick(() => {
-                const target = (route.cIdx !== undefined && route.cIdx !== null)
-                    ? findCopyElement(firstVis[0], route.cIdx)
-                    : null;
+                const target = copyIn(vList, route.cIdx);
                 const el = target || vList || seriesBody;
                 // ★ 从主页图版"恢复上次位置"时不要滚到系列：那会覆盖刚恢复的滚动位置。
                 //   opts.noRevealScroll 只在 home.js 的记忆恢复路径上传。
@@ -659,12 +666,14 @@ async function revealCopyInCategory(route, opts) {
             }, 120);
         } else {
             tick(() => {
-                const el = scopeAccordionLookup('copies-' + firstId);
-                if (el && el.classList && !el.classList.contains('open')) {
-                    el.classList.add('open');
-                    el.style.maxHeight = 'none';
-                    el.style.opacity = '1';
+                const copies = scopeAccordionLookup('copies-' + firstId);
+                if (copies && copies.classList && !copies.classList.contains('open')) {
+                    copies.classList.add('open');
+                    copies.style.maxHeight = 'none';
+                    copies.style.opacity = '1';
                 }
+                const target = copyIn(copies, route.cIdx);
+                const el = target || copies;
                 if (!(opts && opts.noRevealScroll) && el && typeof scrollIntoViewSmooth === 'function') scrollIntoViewSmooth(el, 'center');
                 syncAfter();
             }, 120);
