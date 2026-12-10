@@ -127,7 +127,12 @@ syncLater(target);                           // 只写目标地址
     - **精选轮播和图版背景图都不受限**（陈列内容，用户明确可以给所有人看）：封面优先用 `featured-display.js` 的静态展示数据，所以即使范围外的 data 根本没下载，18 张精选和两块图版也有图有图注。**灰卡保留背景图**：只对图片 `grayscale + brightness`、整卡不降透明度（`.home-plate.home-locked img`），别改回整卡 `opacity:.3`（那样图就看不见了）。
     - 图版恢复"上次位置"时若记忆路由越界，会退回板块概览。
     - `shareRouteAllowed()` 现在对**空范围**也按 scope 判定（以前空 `p` 直接放行），和门禁同一套口径。
-19. **图片加载中**（用户 2026-12）：加载完之前 `<img>` 本来是透明的 —— 既没占位也没图。现在 `core.js` 的 `setupImageFadeIn()` 用 `IntersectionObserver`（`rootMargin: 240px`）只给**快进入视口**且未加载完的 `<img>` 挂 `.img-loading`；`layout.css` 把 `img-loading.svg` 当蒙版、`background-color: var(--text-secondary)`，加载完/出错就摘。**不要给全页图片无条件挂**（分类页一次 800+ 张，会白烧 CPU）；也不要把 `img-loading.svg` 当普通 `<img>` 用（它靠蒙版的 alpha 上色）。动画在 CSS 蒙版里会跑（Chrome 实测），所以不需要额外 DOM。
+19. **图片加载中**（用户 2026-12）：加载完之前 `<img>` 本来是透明的 —— 既没占位也没图。现在 `core.js` 的 `setupImageFadeIn()` 用 `IntersectionObserver`（`rootMargin: 240px`）只给**快进入视口**且未加载完的 `<img>` 挂 `.img-loading`，并在图片旁边插一个独立的 `.img-loader` 层（`img-loading.svg` 当蒙版、`background-color: var(--text-secondary)`）；图片自己全程 `opacity:0`，加载完 loader 淡出、图片用 `imgFadeIn` **animation** 淡入。
+    - **不要**把 mask 套在 `<img>` 上：mask 会把图片内容一起露出来，半加载时照片颜色会从古钱里透出来。
+    - **不要**用 `<img>` 的 `transition` 做淡入：会覆盖 `.shanhe-list-cell img` 的 `transform` 过渡，hover 放大变硬切。淡入只加在**第一趟**加载（`wasLoading` 门）；缩略图→原图的二次 load 不淡入，不会闪黑。
+    - 尺寸：普通图片 `contain`（和缺图占位同一档）；主页轮播/图版与弹窗统一 90px（弹窗窄屏 17vw），加载中和缺图对齐。
+    - 动画：外圈 1.2s 变速（上慢下快、弧长随速度），内圈同速 +180° 相位，四字在**环尾离开**后翻色。
+    - 不要给全页图片无条件挂（分类页一次 800+ 张，会白烧 CPU）；`layout.css` / `core.js` 已带 `?v=` 版本号，改这些文件时要一起 bump，否则用户会拿旧缓存。
 
 
 ### 4.3 复现与验证（先跑探针，再改代码）

@@ -3719,16 +3719,22 @@ html[data-color-scheme="dark"] .tl-heatmap-cell.hm-month-glow::after {
    ============================================================ */
 img.img-loading { opacity: 0; }
 img.img-loading:hover { opacity: 0; }
-img.img-loading,
-img.img-loaded { transition: opacity .25s ease; }
+/* 图片淡入用 **animation** 而不是 transition：transition 会覆盖图片自己的
+   transform/opacity 过渡（方寸山河列表的 hover 放大就会变硬），animation 不碰
+   transition 属性。缩略图→原图的二次加载不加这个类（见 core.js），不会闪。 */
+@keyframes imgFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+img.img-fadein { animation: imgFadeIn .25s ease; }
 
 .img-loader {
     position: absolute;
     pointer-events: none;
     z-index: 2;
     background-color: var(--text-secondary);
-    -webkit-mask-image: url('img-loading.svg');
-    mask-image: url('img-loading.svg');
+    -webkit-mask-image: url('img-loading.svg?v=20261210a');
+    mask-image: url('img-loading.svg?v=20261210a');
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
     -webkit-mask-position: center;
@@ -3760,9 +3766,8 @@ img.img-loaded { transition: opacity .25s ease; }
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .img-loader,
-    img.img-loading,
-    img.img-loaded { transition: none; }
+    .img-loader { transition: none; }
+    img.img-fadein { animation: none; }
 }
 
 /* ============================================================

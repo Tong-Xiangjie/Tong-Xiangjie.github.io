@@ -349,7 +349,7 @@
          少了它 preload 命不中，浏览器会白下一次（缓存里两份、毫无收益）。
          清单一致性由 verify-ocrb-init.mjs 断言（href 必须与 layout.css 的 src 指向同一文件）。 -->
     <link rel="preload" as="font" type="font/woff" href="../font/OCRB10PitchBT-Regular.woff" crossorigin>
-    <link rel="stylesheet" href="layout.css?v=20261209a">
+    <link rel="stylesheet" href="layout.css?v=20261210a">
     <!-- ★ 工具箱（文章 HTML 生成器）的样式。单独一个文件、只用 .tb-* 前缀，
          放在 layout.css **之后**：这样里边万一有同名声明也一定以工具箱为准，
          而且不会去动主站任何既有类名。 -->
@@ -737,7 +737,7 @@
 
 <!-- ========== 核心 + 工具 ========== -->
 <script src="theme.js"></script>
-<script src="core.js?v=20261209a"></script>
+<script src="core.js?v=20261210a"></script>
 
 <!-- ========== 功能模块（按依赖顺序） ========== -->
 <script src="sidebar.js"></script>
@@ -762,7 +762,7 @@
 <script src="symbol-picker.js"></script>
 
 <!-- ========== ★ 深链接路由（hash，无需服务端配合） ========== -->
-<script src="router.js?v=20261209a"></script>
+<script src="router.js?v=20261210a"></script>
 
 <!-- ========== ★ 分享窗口（Ctrl+Shift+S）==========
      依赖 router.js 的 buildRoute()/parseRoute() 来算"按下快捷键那一刻的深链"，

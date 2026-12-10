@@ -1793,8 +1793,17 @@ function hideImgLoader(img, instant) {
 
 function markImageLoaded(img) {
     if (!img || img.tagName !== 'IMG') return;
+    const wasLoading = img.classList.contains(IMG_LOADING_CLASS) || !!imgLoaderOf(img);
     img.classList.remove(IMG_LOADING_CLASS);
-    if (!img.classList.contains('img-loaded')) img.classList.add('img-loaded');
+    if (!img.classList.contains('img-loaded')) {
+        img.classList.add('img-loaded');
+        // 只有"加载中 → 加载完"这一趟才淡入。
+        // ★ 缩略图→原图的二次 load 不加：那时 .img-loaded 已在，再加动画会闪黑一下。
+        if (wasLoading && !prefersReducedMotion()) {
+            img.classList.add('img-fadein');
+            setTimeout(function () { img.classList.remove('img-fadein'); }, 300);
+        }
+    }
     hideImgLoader(img);
     if (imgLoadingObserver) { try { imgLoadingObserver.unobserve(img); } catch (e) { } }
 }

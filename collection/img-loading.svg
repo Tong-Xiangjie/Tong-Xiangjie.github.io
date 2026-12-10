@@ -4,8 +4,8 @@
     图片加载中的古钱币（已接入：layout.css 的 img.img-loading + core.js 的观察器）。
     外郭的滚动弧不再匀速：上面慢、下面快；速度越快弧越长（残影）。
     一圈 1.2s（原 2.4s 的 2 倍速）。
-    四字每被扫过一次就翻一次色：灰 → 黑，再扫一次黑 → 灰。
-    下面还有一圈逆时针短弧和一圈极淡的虚线机芯纹理。
+    四字在**环尾离开之后**才翻色：灰 → 黑，下一次环尾离开再变回灰。
+    内圈短弧与外圈同速、相位相反（+180°）；另有一圈极淡的虚线机芯纹理。
     平面黑色线稿，当 CSS 蒙版用，颜色由主题的次要文字色决定。
   -->
   <style>
@@ -30,17 +30,17 @@
       fill: none; stroke: #000000; stroke-width: 4.5; stroke-linecap: round;
       stroke-dasharray: 14 400.7; opacity: .28;
       transform-box: view-box; transform-origin: 100px 100px;
-      animation: spin 1.8s linear infinite reverse;
+      animation: rideInner 1.2s linear infinite;
     }
     .coaster {
       fill: none; stroke: #000000; stroke-width: 9; stroke-linecap: round;
       transform-box: view-box; transform-origin: 100px 100px;
       animation: ride 1.2s linear infinite, dash 1.2s linear infinite;
     }
-    .c1 { animation: flip 2.4s steps(1, end) 0s infinite; }
-    .c2 { animation: flip 2.4s steps(1, end) .465s infinite; }
-    .c3 { animation: flip 2.4s steps(1, end) .655s infinite; }
-    .c4 { animation: flip 2.4s steps(1, end) .835s infinite; }
+    .c1 { animation: flip 2.4s steps(1, end) .24s infinite; }
+    .c2 { animation: flip 2.4s steps(1, end) .60s infinite; }
+    .c3 { animation: flip 2.4s steps(1, end) .79s infinite; }
+    .c4 { animation: flip 2.4s steps(1, end) .96s infinite; }
 
     @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -56,6 +56,18 @@
       87%  { transform: rotate(576deg); }
       100% { transform: rotate(604deg); }
     }
+    /* 内圈：和外圈同一套速度曲线，每个关键帧 +180°（相位相反） */
+    @keyframes rideInner {
+      0%   { transform: rotate(424deg); }
+      12%  { transform: rotate(440deg); }
+      25%  { transform: rotate(456deg); }
+      37%  { transform: rotate(484deg); }
+      50%  { transform: rotate(538deg); }
+      62%  { transform: rotate(602deg); }
+      75%  { transform: rotate(694deg); }
+      87%  { transform: rotate(756deg); }
+      100% { transform: rotate(784deg); }
+    }
     /* 弧长：上面 26°，底部 78°（越快越长） */
     @keyframes dash {
       0%   { stroke-dasharray: 38.1 489.7; }
@@ -68,7 +80,7 @@
       87%  { stroke-dasharray: 52.8 475.0; }
       100% { stroke-dasharray: 38.1 489.7; }
     }
-    /* 扫过一次：黑；下一次：灰 */
+    /* 环尾离开之后才翻色：黑；下一次环尾离开：灰 */
     @keyframes flip {
       0%   { opacity: 1; }
       50%  { opacity: .35; }
