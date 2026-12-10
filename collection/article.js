@@ -1298,7 +1298,8 @@ function renderArticleItemElement(data) {
   const idx = collectedArticles.indexOf(article);
 
   return `<div class="search-result-item" data-key="article|${idx}"
-            onclick="openArticleReader(${idx})"
+            data-hl="${encodeURIComponent(JSON.stringify(hlTerms || []))}"
+            onclick="openArticleReaderFromSearch(${idx}, this)"
             style="display: flex; align-items: center; gap: 4px !important; width: 100% !important; box-sizing: border-box; cursor: pointer; padding: 2px 6px !important; margin: 0 !important; background: transparent; border-radius: 3px; transition: background 0.15s; border: none; outline: none; flex-wrap: wrap;">
     <div class="info" style="flex: 1 1 0; min-width: 0; overflow: hidden; line-height:1.3;">
       <div class="name" style="font-weight: bold; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin:0;">${titleHtml}</div>
@@ -1799,7 +1800,122 @@ function highlightAny(text, terms, keyword) {
   });
 }
 
-function openArticleReader(index, restoreScroll) {
+// ==================== ★ 文章搜索命中：滚到第一处 + 闪一下 ====================
+// 从文章搜索结果点进来时，openArticleReader 会带上当时的 articleSearchKeyword。
+// 正文渲染完（含异步 fetch）后由 renderArticleReader 调 revealArticleSearchHit()：
+//   · 把正文里所有命中词包成 <mark class="article-search-hit">（只动文本节点）；
+//   · 滚到第一处（center），第一处再闪两下（CSS 动画），其余保持高亮。
+let pendingArticleSearchTerm = '';
+
+function openArticleReaderFromSearch(index, el) {
+  // 优先用这条结果的 highlightTerms（含同义词/扩展词）：全文搜索可能命中的是
+  // "银圆"这类同义词，只拿用户输入去正文里找会找不到。没有就退回输入词。
+  // ★ highlightTerms 的元素是 { t: '词', exact: bool }，不是字符串。
+  let terms = [];
+  try {
+    const raw = (el && el.getAttribute) ? el.getAttribute('data-hl') : '';
+    if (raw) terms = JSON.parse(decodeURIComponent(raw));
+  } catch (e) { }
+  if (Array.isArray(terms)) {
+    terms = terms.map(function (x) {
+      if (typeof x === 'string') return x;
+      return (x && typeof x.t === 'string') ? x.t : '';
+    }).filter(Boolean);
+  } else {
+    terms = [];
+  }
+  const typed = (typeof articleSearchKeyword === 'string') ? articleSearchKeyword.trim() : '';
+  if (typed && terms.indexOf(typed) < 0) terms.push(typed);
+  if (!terms.length) return;
+  openArticleReader(index, undefined, terms.join(' '));
+}
+
+function articleEscapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function clearArticleSearchMarks(root) {
+  if (!root) return;
+  const marks = root.querySelectorAll('mark.article-search-hit');
+  for (let i = 0; i < marks.length; i++) {
+    const m = marks[i];
+    const p = m.parentNode;
+    if (!p) continue;
+    while (m.firstChild) p.insertBefore(m.firstChild, m);
+    p.removeChild(m);
+  }
+  root.normalize();
+}
+
+function revealArticleSearchHit(term) {
+  const terms = String(term || '').split(/\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  if (!terms.length) return;
+  const app = getRenderContainer();
+  const root = app && app.querySelector('.article-reader');
+  if (!root) return;
+
+  clearArticleSearchMarks(root);
+
+  const patternSrc = terms.slice().sort(function (a, b) { return b.length - a.length; })
+    .map(articleEscapeRegExp).join('|');
+  const probe = new RegExp(patternSrc, 'gi');
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: function (node) {
+      const p = node.parentElement;
+      if (!p) return NodeFilter.FILTER_REJECT;
+      const tag = p.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'MARK') {
+        return NodeFilter.FILTER_REJECT;
+      }
+      probe.lastIndex = 0;
+      return probe.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    }
+  });
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())) nodes.push(n);
+
+  let first = null;
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    const text = node.nodeValue;
+    const re = new RegExp(patternSrc, 'gi');
+    let m;
+    let last = 0;
+    const frag = document.createDocumentFragment();
+    while ((m = re.exec(text))) {
+      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const mark = document.createElement('mark');
+      mark.className = 'article-search-hit';
+      mark.textContent = m[0];
+      if (!first) first = mark;
+      frag.appendChild(mark);
+      last = m.index + m[0].length;
+    }
+    if (!frag.childNodes.length) continue;
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    node.parentNode.replaceChild(frag, node);
+  }
+
+  if (!first) return;
+  first.classList.add('article-search-hit-first');
+
+  const go = function () {
+    if (!first.isConnected) return;
+    if (typeof scrollIntoViewSmooth === 'function') scrollIntoViewSmooth(first, 'center');
+    else first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  setTimeout(go, 120);
+  // 文章里的图可能晚到，位置会变；600ms 后只在第一处已经不在视口里时才补滚
+  setTimeout(function () {
+    if (!first.isConnected) return;
+    const r = first.getBoundingClientRect();
+    if (r.top < 48 || r.bottom > window.innerHeight - 48) go();
+  }, 600);
+}
+
+function openArticleReader(index, restoreScroll, searchTerm) {
+  pendingArticleSearchTerm = String(searchTerm || '').trim();
   // ★ 列表位置一律从"滚动记忆"取，而不是现场量 listContainer.scrollTop：
   //   此刻列表容器已经隐藏（display:none），隐藏元素的 scrollTop 恒为 0，
   //   量出来的 0 会把已经记住的位置冲掉 —— 这是原来 articleState.listScrollY
@@ -1888,6 +2004,11 @@ function renderArticleReader(article, content) {
   // ★ 目录放在**恢复阅读位置之后**：它的"当前高亮"要按恢复后的位置算，
   //   否则每次进来都会先亮第一条、再跳一下。
   articleTocSetup(app, article, htmlContent);
+
+  // 从文章搜索结果点进来的：正文/TOC 都就绪后，滚到命中处并闪一下
+  const hitTerm = pendingArticleSearchTerm;
+  pendingArticleSearchTerm = '';
+  if (hitTerm) setTimeout(function () { revealArticleSearchHit(hitTerm); }, 60);
 }
 
 // ==================== ★★★ 文章目录（TOC）★★★ ====================
