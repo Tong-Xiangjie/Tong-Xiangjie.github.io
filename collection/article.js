@@ -1806,6 +1806,7 @@ function highlightAny(text, terms, keyword) {
 //   · 把正文里所有命中词包成 <mark class="article-search-hit">（只动文本节点）；
 //   · 滚到第一处（center），第一处再闪两下（CSS 动画），其余保持高亮。
 let pendingArticleSearchTerm = '';
+let articleSearchFadeTimer = null;
 
 function openArticleReaderFromSearch(index, el) {
   // 优先用这条结果的 highlightTerms（含同义词/扩展词）：全文搜索可能命中的是
@@ -1850,6 +1851,7 @@ function clearArticleSearchMarks(root) {
 function revealArticleSearchHit(term) {
   const terms = String(term || '').split(/\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
   if (!terms.length) return;
+  if (articleSearchFadeTimer) { clearTimeout(articleSearchFadeTimer); articleSearchFadeTimer = null; }
   const app = getRenderContainer();
   const root = app && app.querySelector('.article-reader');
   if (!root) return;
@@ -1912,10 +1914,22 @@ function revealArticleSearchHit(term) {
     const r = first.getBoundingClientRect();
     if (r.top < 48 || r.bottom > window.innerHeight - 48) go();
   }, 600);
+
+  // 闪两下（2.2s）后，约 3.2s 时一起淡出，再摘掉 mark；下一次命中会重置这个计时
+  articleSearchFadeTimer = setTimeout(function () {
+    const marks = root.querySelectorAll('mark.article-search-hit');
+    if (!marks.length) { articleSearchFadeTimer = null; return; }
+    for (let i = 0; i < marks.length; i++) marks[i].classList.add('article-search-hit-out');
+    articleSearchFadeTimer = setTimeout(function () {
+      clearArticleSearchMarks(root);
+      articleSearchFadeTimer = null;
+    }, 650);
+  }, 3200);
 }
 
 function openArticleReader(index, restoreScroll, searchTerm) {
   pendingArticleSearchTerm = String(searchTerm || '').trim();
+  if (articleSearchFadeTimer) { clearTimeout(articleSearchFadeTimer); articleSearchFadeTimer = null; }
   // ★ 列表位置一律从"滚动记忆"取，而不是现场量 listContainer.scrollTop：
   //   此刻列表容器已经隐藏（display:none），隐藏元素的 scrollTop 恒为 0，
   //   量出来的 0 会把已经记住的位置冲掉 —— 这是原来 articleState.listScrollY
@@ -2235,6 +2249,7 @@ function articleTocGoTo(i) {
 
 
 function closeArticleReader() {
+  if (articleSearchFadeTimer) { clearTimeout(articleSearchFadeTimer); articleSearchFadeTimer = null; }
   // ★ 收口写 URL（返回列表 → 地址栏回到 #articles）
   try {
     closeArticleReaderInner();
