@@ -35,7 +35,7 @@ const circulating_2Data = {
                     mint: "",
                     material: "铝镁合金",
                     diameter: "18mm",
-                    thickness: "1.35",
+                    thickness: "1.35mm",
                     weight: "0.67g",
                     edge: "连续丝齿",
                     design: "",
