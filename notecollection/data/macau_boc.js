@@ -54,6 +54,21 @@ const macau_bocData = {
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AK09086-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AK09086-2.jpg"
+                        },{
+                            copyId: 22358612,
+                            year: 2003,
+                            version: "FF52970",
+                            bank: "中国银行",
+                            condition: "ACG 67E",
+                            price: "43元",
+                            purchaseDate: "2026年12月10日",
+                            krause: "102",
+                            signature: "澳门分行总经理：张鸿义",
+                            faceDate: "2003年12月8日",
+                            size: "138mm*69mm",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/22358612-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/22358612-2.jpg"
                         }
                     ]
                 },{

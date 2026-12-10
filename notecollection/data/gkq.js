@@ -42,9 +42,21 @@ const gkqData = {
                             purchaseDate: "2026年3月29日",
                             krause: "Unlisted",
                             wmk: "无水印/Without Watermark",
-                            remark: "",
+                            remark: "二冠",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/gkq/40-148437-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/gkq/40-148437-2.jpg"
+                        },{
+                            copyId: 21881827,
+                            year: 1982,
+                            version: "ⅧⅨⅩ052460",
+                            condition: "ACG 63E",
+                            price: "55元",
+                            purchaseDate: "2026年12月10日",
+                            krause: "Unlisted",
+                            wmk: "无水印/Without Watermark",
+                            remark: "三冠",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/gkq/21881827-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/gkq/21881827-2.jpg"
                         }
                     ]
                 },

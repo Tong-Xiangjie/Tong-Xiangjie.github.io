@@ -457,6 +457,35 @@ const coincommData = {
                 }
             ]
         },
+        // ==================== 抗战胜利50周年（4层） ====================
+        {
+            seriesName: "1995年 联合国第四次世界妇女大会普通纪念币",
+            year: 1995,
+            copies: [
+                {
+                    copyId: 18870927,
+                    country: "中华人民共和国",
+                    year: 1995,
+                    issueDate: "1995年8月31日",
+                    denomination: "1元",
+                    mint: "上海造币厂",
+                    material: "钢芯镀镍",
+                    diameter: "25mm",
+                    thickness: "",
+                    weight: "6.05g",
+                    edge: "“ZHONGGUO”与三枚五角星滚字（共两组）",
+                    mintage: "1000万",
+                    grade: "MS67",
+                    gradingCompany: "ACG",
+                    price: "15元",
+                    purchaseDate: "2026年12月10日",
+                    catalogNumber: "",
+                    remark: "这枚纪念币和抗战50周年纪念币同一天发行，发行量也一样，都是1000万枚。",
+                    img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/18870927-1.jpg",
+                    img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/18870927-2.jpg"
+                }
+            ]
+        },
         // ==================== 朱德诞辰110周年 ====================
         {
             seriesName: "1996年 朱德诞辰110周年普通纪念币",
@@ -576,6 +605,36 @@ const coincommData = {
                 }
             ]
         },
+        // ==================== 孙中山（4层） ====================
+        {
+            seriesName: "2016年 孙中山先生诞辰150周年普通纪念币",
+            year: 2016,
+            copies: [
+                {
+                    copyId: 10074839,
+                    country: "中华人民共和国",
+                    year: 2016,
+                    issueDate: "2016年11月5日",
+                    denomination: "5元",
+                    mint: "",
+                    material: "黄铜合金",
+                    diameter: "30mm",
+                    thickness: "2.5mm",
+                    weight: "13g",
+                    edge: "直全齿间隔半齿",
+                    design: "",
+                    mintage: "3亿",
+                    grade: "MS68",
+                    gradingCompany: "ACG",
+                    price: "18元",
+                    purchaseDate: "2026年12月10日",
+                    catalogNumber: "",
+                    remark: "",
+                    img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/10074839-1.jpg",
+                    img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/10074839-2.jpg"
+                }
+            ]
+        },
         // ==================== 世界文化遗产系列（5层，有多品种） ====================
         {
             seriesName: "2019～2022年 世界文化和自然遗产普通纪念币",
@@ -605,6 +664,53 @@ const coincommData = {
                             remark: "我国首枚异形普通纪念币。",
                             img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/88330002-1.jpg",
                             img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/88330002-2.jpg"
+                        }
+                    ]
+                },{
+                    varietyName: "武夷山",
+                    copies: [
+                        {
+                            copyId: 15148884,
+                            country: "中华人民共和国",
+                            year: 2020,
+                            issueDate: "2020年12月21日",
+                            denomination: "5元",
+                            mint: "南京造币厂",
+                            material: "铜合金",
+                            diameter: "外接圆直径30mm",
+                            thickness: "",
+                            weight: "11.5g",
+                            edge: "疏密齿",
+                            mintage: "1.2亿",
+                            grade: "MS68",
+                            gradingCompany: "ACG",
+                            price: "13元",
+                            purchaseDate: "2026年12月10日",
+                            catalogNumber: "Unlisted",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/15148884-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/15148884-2.jpg"
+                        },{
+                            copyId: 15185805,
+                            country: "中华人民共和国",
+                            year: 2020,
+                            issueDate: "2020年12月21日",
+                            denomination: "5元",
+                            mint: "沈阳造币厂",
+                            material: "铜合金",
+                            diameter: "外接圆直径30mm",
+                            thickness: "",
+                            weight: "11.5g",
+                            edge: "疏密齿",
+                            mintage: "1.2亿",
+                            grade: "MS68",
+                            gradingCompany: "ACG",
+                            price: "10元",
+                            purchaseDate: "2026年12月10日",
+                            catalogNumber: "Unlisted",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/15185805-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/15185805-2.jpg"
                         }
                     ]
                 },{
@@ -659,6 +765,36 @@ const coincommData = {
                             img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/2023huangshan-2.jpg"
                         }
                     ]
+                }
+            ]
+        },
+        // ==================== 党100（4层） ====================
+        {
+            seriesName: "2021年 中国共产党成立100周年普通纪念币",
+            year: 2021,
+            copies: [
+                {
+                    copyId: 17390297,
+                    country: "中华人民共和国",
+                    year: 2021,
+                    issueDate: "2021年9月15日",
+                    denomination: "10元",
+                    mint: "",
+                    material: "双色铜合金",
+                    diameter: "27mm",
+                    thickness: "",
+                    weight: "9.17g",
+                    edge: "斜全齿间隔半齿",
+                    design: "",
+                    mintage: "1.8亿",
+                    grade: "MS69",
+                    gradingCompany: "ACG",
+                    price: "25元",
+                    purchaseDate: "2026年12月10日",
+                    catalogNumber: "",
+                    remark: "",
+                    img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/17390297-1.jpg",
+                    img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/17390297-2.jpg"
                 }
             ]
         },

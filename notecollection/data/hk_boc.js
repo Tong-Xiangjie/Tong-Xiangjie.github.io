@@ -147,6 +147,20 @@ const hk_bocData = {
                     varietyName: "港币50元",
                     copies: [
                         {
+                            copyId: 23125531,
+                            year: 2003,
+                            version: "AB920999",
+                            bank: "中国银行（香港）",
+                            condition: "ACG 66E",
+                            price: "95元",
+                            purchaseDate: "2026年12月10日",
+                            krause: "336a",
+                            signature: "总裁：和广北",
+                            faceDate: "2003年7月1日",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/hk_boc/23125531-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/hk_boc/23125531-2.jpg"
+                        },{
                             copyId: 26626162,
                             year: 2009,
                             version: "DB198972",

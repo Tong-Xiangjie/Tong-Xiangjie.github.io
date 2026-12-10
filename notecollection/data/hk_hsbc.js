@@ -16,13 +16,13 @@ const hk_hsbcData = {
         { key: "krause", label: "纸币目录编号" }
     ],
     series: [
-        // ==================== 1959～1975年版 ====================
+        // ==================== 1959～1983年版 ====================
         {
-            seriesName: "1959～1975年版",
-            year: "1959～1975",
+            seriesName: "1959～1983年版",
+            year: "1959～1983",
             varieties: [
                 {
-                    varietyName: "港币5元 咖啡妹",
+                    varietyName: "港币5元",
                     copies: [
                         {
                             copyId: 22155885,
@@ -35,9 +35,42 @@ const hk_hsbcData = {
                             krause: "181f.2",
                             signature: "",
                             faceDate: "1975年3月31日",
-                            remark: "",
+                            remark: "咖啡妹",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/hk_hsbc/328397FY-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/hk_hsbc/328397FY-2.jpg"
+                        }
+                    ]
+                },{
+                    varietyName: "港币10元",
+                    copies: [
+                        {
+                            copyId: 21881799,
+                            year: 1972,
+                            version: "565837SV",
+                            bank: "香港上海汇丰银行",
+                            condition: "ACG 63E",
+                            price: "60元",
+                            purchaseDate: "2026年12月10日",
+                            krause: "182g.4",
+                            signature: "",
+                            faceDate: "1972年10月31日",
+                            remark: "1972年10月版（182g.3是1972年3月版）。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/hk_hsbc/21881799-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/hk_hsbc/21881799-2.jpg"
+                        },{
+                            copyId: 23387281,
+                            year: 1982,
+                            version: "H/13 001174",
+                            bank: "香港上海汇丰银行",
+                            condition: "ACG 68E",
+                            price: "85元",
+                            purchaseDate: "2026年12月10日",
+                            krause: "182j.1",
+                            signature: "",
+                            faceDate: "1982年3月31日",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/hk_hsbc/23387281-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/hk_hsbc/23387281-2.jpg"
                         }
                     ]
                 }
@@ -100,6 +133,34 @@ const hk_hsbcData = {
                     varietyName: "港币20元",
                     copies: [
                         {
+                            copyId: 18962305,
+                            year: 1999,
+                            version: "MD669190",
+                            bank: "香港上海汇丰银行",
+                            condition: "ACG 67E",
+                            price: "50元",
+                            purchaseDate: "2026年12月10日",
+                            krause: "201d.2",
+                            signature: "",
+                            faceDate: "1999年1月1日",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/hk_hsbc/18962305-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/hk_hsbc/18962305-2.jpg"
+                        },{
+                            copyId: 22604622,
+                            year: 2001,
+                            version: "QG891926",
+                            bank: "香港上海汇丰银行",
+                            condition: "ACG 66E",
+                            price: "40元",
+                            purchaseDate: "2026年12月10日",
+                            krause: "201d.4",
+                            signature: "",
+                            faceDate: "2001年1月1日",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/hk_hsbc/22604622-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/hk_hsbc/22604622-2.jpg"
+                        },{
                             copyId: 22340013,
                             year: 2002,
                             version: "SC888085",
