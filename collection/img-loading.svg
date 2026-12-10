@@ -5,7 +5,8 @@
     外郭的滚动弧不再匀速：上面慢、下面快；速度越快弧越长（残影）。
     一圈 1.2s（原 2.4s 的 2 倍速）。
     四字在**环尾离开之后**才翻色：灰 → 黑，下一次环尾离开再变回灰。
-    内圈短弧与外圈同速、相位相反（+180°）；另有一圈极淡的虚线机芯纹理。
+    内圈短弧与外圈同速、旋向相反：正上方同时出发，正下方同时相遇。
+    另有一圈极淡的虚线机芯纹理。
     平面黑色线稿，当 CSS 蒙版用，颜色由主题的次要文字色决定。
   -->
   <style>
@@ -56,17 +57,18 @@
       87%  { transform: rotate(576deg); }
       100% { transform: rotate(604deg); }
     }
-    /* 内圈：和外圈同一套速度曲线，每个关键帧 +180°（相位相反） */
+    /* 内圈：与外圈同一套时间/速度，方向相反（镜像）。
+       0% 两弧都在正上方，54.5% 左右同时在正下方（相遇），100% 回正上方。 */
     @keyframes rideInner {
-      0%   { transform: rotate(424deg); }
-      12%  { transform: rotate(440deg); }
-      25%  { transform: rotate(456deg); }
-      37%  { transform: rotate(484deg); }
-      50%  { transform: rotate(538deg); }
-      62%  { transform: rotate(602deg); }
-      75%  { transform: rotate(694deg); }
-      87%  { transform: rotate(756deg); }
-      100% { transform: rotate(784deg); }
+      0%   { transform: rotate(257.9deg); }
+      12%  { transform: rotate(239.9deg); }
+      25%  { transform: rotate(217.9deg); }
+      37%  { transform: rotate(177.9deg); }
+      50%  { transform: rotate(107.9deg); }
+      62%  { transform: rotate(27.9deg); }
+      75%  { transform: rotate(-42.1deg); }
+      87%  { transform: rotate(-84.1deg); }
+      100% { transform: rotate(-102.1deg); }
     }
     /* 弧长：上面 26°，底部 78°（越快越长） */
     @keyframes dash {
