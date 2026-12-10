@@ -457,13 +457,13 @@ const coincommData = {
                 }
             ]
         },
-        // ==================== 抗战胜利50周年（4层） ====================
+        // ==================== 世界妇女大会（4层） ====================
         {
             seriesName: "1995年 联合国第四次世界妇女大会普通纪念币",
             year: 1995,
             copies: [
-                {
-                    copyId: 18870927,
+                /*{
+                    copyId: 0,
                     country: "中华人民共和国",
                     year: 1995,
                     issueDate: "1995年8月31日",
@@ -475,15 +475,15 @@ const coincommData = {
                     weight: "6.05g",
                     edge: "“ZHONGGUO”与三枚五角星滚字（共两组）",
                     mintage: "1000万",
-                    grade: "MS67",
+                    grade: "MS",
                     gradingCompany: "ACG",
-                    price: "15元",
-                    purchaseDate: "2026年12月10日",
+                    price: "-1元",
+                    purchaseDate: "",
                     catalogNumber: "",
                     remark: "这枚纪念币和抗战50周年纪念币同一天发行，发行量也一样，都是1000万枚。",
-                    img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/18870927-1.jpg",
-                    img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/18870927-2.jpg"
-                }
+                    img1: "https://tong-xiangjie.github.io/coincollection/image/commemorative/0-1.jpg",
+                    img2: "https://tong-xiangjie.github.io/coincollection/image/commemorative/0-2.jpg"
+                }*/
             ]
         },
         // ==================== 朱德诞辰110周年 ====================
