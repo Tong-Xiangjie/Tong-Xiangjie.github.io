@@ -70,6 +70,29 @@ const test_noteData = {
                     ]
                 }
             ]
+        },{
+            seriesName: "2023年 韶山·毛泽东故居纪念券",
+            year: "2023",
+            copies: [
+                {
+                    copyId: 0,
+                    year: 2023,
+                    version: "SS********",
+                    bank: "中国印钞造币总公司",
+                    issueDate: "",
+                    issueQuantity: "",
+                    print: "",
+                    size: "",
+                    wmk: "华表",
+                    condition: "",
+                    price: "36.8元",
+                    purchaseDate: "2026年12月9日",
+                    krause: "Unlisted",
+                    remark: "",
+                    img1: "https://tong-xiangjie.github.io/notecollection/image/test_note/00-1.jpg",
+                    img2: "https://tong-xiangjie.github.io/notecollection/image/test_note/00-2.jpg"
+                }
+            ]
         }
     ]
 };

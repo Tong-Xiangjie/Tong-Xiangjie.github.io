@@ -37,6 +37,7 @@ const shanheScenes = [
     { province: 'beijing',   city: '延庆区', scene: '万里长城', denom: '第四套人民币1元', year: "1980/1990/1996", img: 'https://tong-xiangjie.github.io/funcollection/shanhe/images/cc-961.jpg' },
 
     // ===== 重庆 =====
+    { province: 'chongqing', city: '万州区', scene: '钟鼓楼', denom: '中央银行法币券5元', year: 1936, img: 'https://tong-xiangjie.github.io/funcollection/shanhe/images/zyyh-hhl-5.jpg', remark: "该图案常见说法认为是湖北武汉黄鹤楼，现已证伪，实为重庆（原四川万县）钟鼓楼（又名镇江阁、望江楼）。遗憾的是，该建筑已于1955年坍塌，不复存在。" },
     { province: 'chongqing', city: '奉节县', scene: '长江三峡-夔门', denom: '外汇兑换券10元', year: 1979, img: 'https://tong-xiangjie.github.io/funcollection/shanhe/images/sx-fec10.jpg' },
     { province: 'chongqing', city: '奉节县', scene: '长江三峡-夔门', denom: '第五套人民币10元', year: "1999/2005", img: 'https://tong-xiangjie.github.io/funcollection/shanhe/images/sx-9910.jpg' },
     { province: 'chongqing', city: '奉节县', scene: '长江三峡-夔门', denom: '第五套人民币10元', year: 2019, img: 'https://tong-xiangjie.github.io/funcollection/shanhe/images/sx-1910.jpg' },
@@ -72,7 +73,7 @@ const shanheScenes = [
     { province: 'hebei',     city: '张家口市（冀G）', scene: '国家跳台滑雪中心（雪如意）', denom: '冬奥纪念钞（雪上运动）', year: 2022, img: 'https://tong-xiangjie.github.io/funcollection/shanhe/images/xry-2022xsyd.jpg' },
 
     // ===== 湖北 =====
-    { province: 'hubei',     city: '武汉市（鄂A）', scene: '黄鹤楼', denom: '中央银行法币券5元', year: 1936, img: 'https://tong-xiangjie.github.io/funcollection/shanhe/images/zyyh-hhl-5.jpg', remark: "另有说法认为图中是湖南岳阳楼或现已损毁的重庆（原四川万县）钟鼓楼（望江楼）。" },
+    /*{ province: 'hubei',     city: '武汉市（鄂A）', scene: '黄鹤楼', denom: '中央银行法币券5元', year: 1936, img: 'https://tong-xiangjie.github.io/funcollection/shanhe/images/zyyh-hhl-5.jpg', remark: "另有说法认为图中是湖南岳阳楼或现已损毁的重庆（原四川万县）钟鼓楼（望江楼）。" },*/
 
     // ===== 吉林 =====
     { province: 'jilin',   city: '吉林市（吉B）', scene: '丰满水电站', denom: '第二套人民币5角', year: 1953, img: 'https://tong-xiangjie.github.io/funcollection/shanhe/images/fmsdz-1953-05.jpg', remark: "丰满水电站位于吉林省吉林市丰满区。币面上为老坝，于2018年12月开始爆破拆除，现仅遗留有老坝左右岸各一段坝体作为历史遗迹永久矗立在原址。" },
