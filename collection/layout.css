@@ -3733,8 +3733,8 @@ img.img-fadein { animation: imgFadeIn .25s ease; }
     pointer-events: none;
     z-index: 2;
     background-color: var(--text-secondary);
-    -webkit-mask-image: url('img-loading.svg?v=20261210b');
-    mask-image: url('img-loading.svg?v=20261210b');
+    -webkit-mask-image: url('img-loading.svg?v=20261210c');
+    mask-image: url('img-loading.svg?v=20261210c');
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
     -webkit-mask-position: center;

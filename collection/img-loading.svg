@@ -5,8 +5,8 @@
     外郭的滚动弧不再匀速：上面慢、下面快；速度越快弧越长（残影）。
     一圈 1.2s（原 2.4s 的 2 倍速）。
     四字在**环尾离开之后**才翻色：灰 → 黑，下一次环尾离开再变回灰。
-    内圈短弧与外圈同速、旋向相反：正上方同时出发，正下方同时相遇。
-    另有一圈极淡的虚线机芯纹理。
+    内圈短弧与外圈同速、旋向相反：正上方同时出发，正下方同时相遇；
+    长度也随速度伸缩（外圈角长的 0.4 倍）。另有一圈极淡的虚线机芯纹理。
     平面黑色线稿，当 CSS 蒙版用，颜色由主题的次要文字色决定。
   -->
   <style>
@@ -29,9 +29,9 @@
     }
     .innerArc {
       fill: none; stroke: #000000; stroke-width: 4.5; stroke-linecap: round;
-      stroke-dasharray: 14 400.7; opacity: .28;
+      stroke-dasharray: 12.0 402.7; opacity: .28;
       transform-box: view-box; transform-origin: 100px 100px;
-      animation: rideInner 1.2s linear infinite;
+      animation: rideInner 1.2s linear infinite, dashInner 1.2s linear infinite;
     }
     .coaster {
       fill: none; stroke: #000000; stroke-width: 9; stroke-linecap: round;
@@ -58,17 +58,29 @@
       100% { transform: rotate(604deg); }
     }
     /* 内圈：与外圈同一套时间/速度，方向相反（镜像）。
-       0% 两弧都在正上方，54.5% 左右同时在正下方（相遇），100% 回正上方。 */
+       0% 两弧都在正上方，54.5% 左右同时在正下方（相遇），100% 回正上方。
+       长度也随速度变化（外圈角长的 0.4 倍），所以同一时刻内弧的头部仍与外弧对齐。 */
     @keyframes rideInner {
-      0%   { transform: rotate(257.9deg); }
-      12%  { transform: rotate(239.9deg); }
-      25%  { transform: rotate(217.9deg); }
-      37%  { transform: rotate(177.9deg); }
-      50%  { transform: rotate(107.9deg); }
-      62%  { transform: rotate(27.9deg); }
-      75%  { transform: rotate(-42.1deg); }
-      87%  { transform: rotate(-84.1deg); }
-      100% { transform: rotate(-102.1deg); }
+      0%   { transform: rotate(259.6deg); }
+      12%  { transform: rotate(240.8deg); }
+      25%  { transform: rotate(216.4deg); }
+      37%  { transform: rotate(171.6deg); }
+      50%  { transform: rotate(95.2deg); }
+      62%  { transform: rotate(8.8deg); }
+      75%  { transform: rotate(-52.4deg); }
+      87%  { transform: rotate(-86.4deg); }
+      100% { transform: rotate(-100.4deg); }
+    }
+    @keyframes dashInner {
+      0%   { stroke-dasharray: 12.0 402.7; }
+      12%  { stroke-dasharray: 12.9 401.8; }
+      25%  { stroke-dasharray: 15.7 399.0; }
+      37%  { stroke-dasharray: 21.2 393.5; }
+      50%  { stroke-dasharray: 28.6 386.1; }
+      62%  { stroke-dasharray: 35.9 378.7; }
+      75%  { stroke-dasharray: 25.8 388.9; }
+      87%  { stroke-dasharray: 16.6 398.1; }
+      100% { stroke-dasharray: 12.0 402.7; }
     }
     /* 弧长：上面 26°，底部 78°（越快越长） */
     @keyframes dash {
