@@ -281,10 +281,10 @@ function navigateFromOverview(dataKey, si, vi, ci, hasVarieties) {
     // ★ 改为复用 router.js 的 revealCopyInCategory()，不再自己拼 DOM id：
     //   原实现用 `series-${si}` / `v-${si}-${vi}`（无分类作用域）配合
     //   document.getElementById，会命中隐藏容器里其它分类的同序号节点（审查报告 B7）。
-    //   顺带把"只展开不折叠其它"改成"先折叠其它再展开目标"，避免深链接打开时
-    //   一堆系列同时播放展开动画。
+    // ★ 不再先 closeAllAccordions()：用户 2026-12 报"搜索/概览跳转会把它同板块里
+    //   其它已经展开的系列收掉"。渲染时已经按 expandMemoryByScope 开好了其它系列，
+    //   这里只需要补开目标、滚过去；再全收一遍就把它们弄没了。
     setTimeout(() => {
-        closeAllAccordions();
         revealCopyInCategory({
             sIdx: si,
             vIdx: (hasVarieties && vi !== null && vi !== undefined && vi !== 'null') ? vi : null,

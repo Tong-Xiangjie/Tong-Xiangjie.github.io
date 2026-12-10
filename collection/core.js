@@ -1238,8 +1238,19 @@ function markExpandMemory(scope) { try { __expandMemorized[String(scope || '')] 
 //   （记忆仍只存在内存、不跨刷新，与原口径一致；不动 collectScopedExpanded 的语义。）
 function snapshotExpandMemory(scope) {
     try {
+        const key = String(scope || '');
+        const snap = collectScopedExpanded();
+        const empty = !snap.expandedSeries.length && !snap.expandedVarieties.length;
+        if (empty) {
+            // ★ 只有"当前真正显示的就是这个分类"时，空快照才代表用户把全部收起了。
+            //   搜索/概览/别的分类里，late 定时器拍到的空快照会把它之前记住的展开态冲掉
+            //   —— 用户 2026-12："搜索跳转后同板块其它展开没了"。
+            let active = '';
+            try { active = (typeof getCategoryScope === 'function') ? String(getCategoryScope() || '') : ''; } catch (e) { }
+            if (active !== key) return;
+        }
         if (!window.__expandMemoryByScope) window.__expandMemoryByScope = Object.create(null);
-        window.__expandMemoryByScope[String(scope || '')] = collectScopedExpanded();
+        window.__expandMemoryByScope[key] = snap;
     } catch (e) { }
 }
 function markExpandMemory(scope) { try { __expandMemorized[String(scope || '')] = 1; } catch (e) { } snapshotExpandMemory(scope); }

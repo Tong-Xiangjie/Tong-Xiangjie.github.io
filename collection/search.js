@@ -641,6 +641,13 @@ function doSearchInner() {
   const input = document.getElementById('searchInput');
   if (!input) return;
 
+  // ★ 从分类视图进搜索前，先把当前真实展开态拍进记忆（含 autoExpand 开出来的系列）。
+  //   否则搜索结果点回同分类时，只能按旧记忆恢复，用户刚展开的其它系列会消失。
+  if (typeof currentView !== 'undefined' && currentView === VIEW.CATEGORY
+      && typeof snapshotExpandMemory === 'function' && typeof getCategoryScope === 'function') {
+    try { snapshotExpandMemory(getCategoryScope()); } catch (e) { }
+  }
+
   const rawKeyword = input.value.trim();
 
   if (currentMode === MODE.ARTICLES) {
