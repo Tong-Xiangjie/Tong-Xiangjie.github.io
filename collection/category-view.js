@@ -538,10 +538,12 @@ function renderCopiesList(copies, detailFields, displayName, accV) {
         html += chipHtml + ((chipHtml && metaParts.length && isCoinBoardLayout()) ? ' ' : '') + metaParts.join('');
         html += `</div>`;
 
-        // ★ 第三行 = 目录编号 + 材质 + 直径 + 重量，合并成**一行**。
+        // ★ 第三行 = 目录编号 + 材质 + 直径（* 厚度）+ 重量 + 造币厂，合并成**一行**。
         //   各字段之间用**全角空格 U+3000**（SPEC_SEP）分隔 —— 见函数开头那两个常量的说明：
         //   分隔符只加在字段**之间**，所以字段缺失时不会留下连续全角空格 / 首尾全角空格
         //   （只有一个字段时压根没有分隔符）。
+        //   ★ 直径和厚度之间是**半角空格 + `*` + 半角空格**（用户 2026-12 明确：
+        //     "注意空格，* 左右是半角，其他的沿用全角"）。
         //   直径/重量一律**原样照抄数据值**：数据里写 "外接圆直径30mm" 就照写
         //   （不做正则抽数 / 单位补全 / 汉字剥离 —— 用户明确要求"不用过滤"）；
         //   值内部一个字都不动，只用 TRIM_EDGE 去掉首尾空白。
@@ -549,7 +551,12 @@ function renderCopiesList(copies, detailFields, displayName, accV) {
         //   绝不填空字符串、undefined、null、0 或"未知"。
         const specParts = [];
         if (catalogDisplay) specParts.push(escapeHtml(catalogDisplay));
-        for (const v of [c.material, c.diameter, c.weight]) {
+        const diaText = (c.diameter === undefined || c.diameter === null) ? '' : String(c.diameter).replace(TRIM_EDGE, '');
+        const thickText = (c.thickness === undefined || c.thickness === null) ? '' : String(c.thickness).replace(TRIM_EDGE, '');
+        let sizeText = diaText;
+        if (diaText && thickText) sizeText = diaText + ' * ' + thickText;
+        else if (!diaText && thickText) sizeText = thickText;
+        for (const v of [c.material, sizeText, c.weight, c.mint]) {
             const s = (v === undefined || v === null) ? '' : String(v).replace(TRIM_EDGE, '');
             if (s) specParts.push(escapeHtml(s));
         }

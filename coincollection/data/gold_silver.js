@@ -10,6 +10,7 @@ const gold_silverData = {
         { key: "mint", label: "造币厂" },
         { key: "material", label: "材质" },
         { key: "diameter", label: "直径" },
+        { key: "thickness", label: "厚度" },
         { key: "weight", label: "重量" },
         { key: "edge", label: "边齿" },
         { key: "design", label: "设计元素" },
