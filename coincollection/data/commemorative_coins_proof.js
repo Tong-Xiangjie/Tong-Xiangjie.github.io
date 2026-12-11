@@ -25,8 +25,8 @@ const pfcoincommData = {
     series: [
         // ==================== 奥运系列（5层，有多品种） ====================
         {
-            seriesName: "2008年 第29届奥林匹克运动会纪念币",
-            year: 2008,
+            seriesName: "2006～2008年 第29届奥林匹克运动会精制纪念币",
+            year: "2006～2008",
             varieties: [
                 {
                     varietyName: "第一组 游泳",
