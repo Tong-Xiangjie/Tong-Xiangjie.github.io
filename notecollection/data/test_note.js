@@ -75,22 +75,22 @@ const test_noteData = {
             year: "2023",
             copies: [
                 {
-                    copyId: 0,
+                    copyId: 2500570404,
                     year: 2023,
-                    version: "SS********",
+                    version: "SS00028902",
                     bank: "中国印钞造币总公司",
                     issueDate: "",
                     issueQuantity: "",
                     print: "",
                     size: "",
                     wmk: "华表",
-                    condition: "",
+                    condition: "其他评级 真品",
                     price: "36.8元",
                     purchaseDate: "2026年12月9日",
                     krause: "Unlisted",
                     remark: "",
-                    img1: "https://tong-xiangjie.github.io/notecollection/image/test_note/00-1.jpg",
-                    img2: "https://tong-xiangjie.github.io/notecollection/image/test_note/00-2.jpg"
+                    img1: "https://tong-xiangjie.github.io/notecollection/image/test_note/2500570404-1.jpg",
+                    img2: "https://tong-xiangjie.github.io/notecollection/image/test_note/2500570404-2.jpg"
                 }
             ]
         }
