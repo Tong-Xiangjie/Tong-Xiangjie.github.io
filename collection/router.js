@@ -1,6 +1,10 @@
 // ==================== router.js ====================
 // 全站深链接（hash 路由）
 //
+// ★ 浏览器自带的滚动恢复关掉：站内滚动都在 .view-scroll-container 里，由本站
+//   自己的记忆负责；窗口自动滚动会让 F5 之后"页面莫名停在半路"。
+try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { }
+//
 // 为什么用 hash 而不是 History API + path：
 //   本站部署在 GitHub Pages 的**项目页**（/collection/ 子路径），没有服务端路由。
 //   用 History API 时刷新 /collection/notes/rmb3 会直接 404（除非再维护一份 404.html
@@ -832,9 +836,53 @@ function initRouter() {
     if (!location.hash && !window.dshHome) syncRoute();
 }
 
+// ========== 刷新（F5）不恢复上次的滚动/展开 ==========
+// 用户 2026-12：F5 刷新不必保留原来的滚动、展开信息。
+// ★ 只针对"刷新"这一种导航：正常打开深链（新标签 / 分享 / 书签）仍然照常恢复。
+//   识别靠 PerformanceNavigationTiming.type === 'reload'；分享链接（带 share=）不动。
+function isPageReload() {
+    try {
+        const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')) || [];
+        const t = nav[0] && nav[0].type;
+        if (t) return t === 'reload';
+        if (performance.navigation) return performance.navigation.type === 1;
+    } catch (e) { }
+    return false;
+}
+
+// 去掉地址里的展开段 s0 / s0,1 / v0 / v0.0,1.2 —— 只留板块/分类（以及 view-/q-/g 等其它段）。
+function stripExpansionSegments(hash) {
+    const raw = String(hash || '');
+    if (!raw) return raw;
+    const body = raw.replace(/^#/, '');
+    if (!body) return raw;
+    const parts = body.split('/');
+    const kept = parts.filter(function (p) {
+        if (/^s\d+(?:,\d+)*$/.test(p)) return false;
+        if (/^v\d+(?:\.\d+)?(?:,\d+(?:\.\d+)?)*$/.test(p)) return false;
+        return true;
+    });
+    if (kept.length === parts.length) return raw;
+    const out = kept.join('/');
+    return out ? '#' + out : '';
+}
+
 // 数据加载完成、界面渲染好之后调用；把 URL 里的深链接状态应用上去。
 function applyInitialRoute() {
-    const hash = location.hash;
+    let hash = location.hash;
+    // ★ 刷新：把 s/v 段摘掉再应用，于是不展开系列、也不滚到上次的条目。
+    //   分享令牌优先，不摘（收件人刷新分享链接仍应停在分享的条目上）。
+    if (hash && isPageReload()
+        && !/[?&]share=/.test(location.search + location.hash)) {
+        const clean = stripExpansionSegments(hash);
+        if (clean !== hash) {
+            try {
+                history.replaceState(history.state, '',
+                    location.pathname + location.search + clean);
+            } catch (e) { /* 受限环境：至少 applyRoute 用干净的那份，行为优先 */ }
+            hash = clean;
+        }
+    }
     if (!hash) {
         // ★ 空 hash = 主页（home.js）。渲染失败才退回原来的"写 #notes"。
         if (window.dshHome && window.dshHome.enter()) return;
