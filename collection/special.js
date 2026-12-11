@@ -255,6 +255,8 @@ function renderSpecialOverview() {
     if (!configs || configs.length === 0) {
         html += emptyPage('special', '还木有专题');
         app.innerHTML = html;
+        app.__copyDetailList = [];
+        copyDetailList = [];
         if (typeof fitEmptyFillsSoon === 'function') fitEmptyFillsSoon(app);
         triggerViewAnimation();
         // ★★★ 恢复概览滚动 ★★★
@@ -285,6 +287,8 @@ function renderSpecialOverview() {
     html += `</div>`;
 
     app.innerHTML = html;
+    app.__copyDetailList = [];
+    copyDetailList = [];
     triggerViewAnimation();
     // ★★★ 恢复概览滚动 ★★★
     if (specialPageCaches['__overview__']?.scrollY !== undefined) {
@@ -598,6 +602,10 @@ function renderSpecialContent() {
 
     if (filteredItems.length === 0) html += '<div class="empty-state">' + emptyArt('special') + '啊哦，啥都木有……</div>';
     app.innerHTML = html;
+    // ★ 每个专题容器保存自己的一份详细信息列表；概览式专题（泉行纪胜）用，
+    //   其它专题清空，免得切回纸币/硬币后点到的是专题留下的 copyDetailList。
+    app.__copyDetailList = (config.itemStyle === 'overview') ? copyDetailList : [];
+    if (config.itemStyle !== 'overview') copyDetailList = [];
 
     // ★★★ 恢复专题滚动（从缓存中） ★★★
     if (selectedSpecial && specialPageCaches[selectedSpecial]?.scrollY !== undefined) {

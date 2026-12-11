@@ -986,6 +986,15 @@ function switchViewContainer(key) {
 
     // ★ 不要清空内容，不要重置滚动，由各渲染函数自行处理
     container.style.display = 'block';
+    // ★ 详细信息卡片读的是全局 copyDetailList（{copy,name,detailFields}），
+    //   而每个视图容器自己渲染时各建一份。容器是复用的，切回来时若不把这一份
+    //   放回去，就会读到**另一个板块**（例如泉行纪胜专题）留下的列表 ——
+    //   用户 2026-12："从泉行纪胜切到纸币/硬币，点条目详情看到的是专题内容"。
+    try {
+        if (typeof copyDetailList !== 'undefined') {
+            copyDetailList = Array.isArray(container.__copyDetailList) ? container.__copyDetailList : [];
+        }
+    } catch (e) { }
     // 空状态可能是"容器还隐藏着"的时候渲染的：显示后补量一次剩余高度
     if (typeof fitEmptyFillsSoon === 'function') fitEmptyFillsSoon(container);
 

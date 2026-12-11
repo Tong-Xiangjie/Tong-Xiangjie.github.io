@@ -245,6 +245,7 @@ function renderSeriesList(data, title) {
 
     if (!data || !data.series || data.series.length === 0) {
         app.innerHTML = emptyPage('collection', '啥都木有，赶快攒钱库库买入۹( ÒہÓ )۶');
+        app.__copyDetailList = copyDetailList;
         if (typeof fitEmptyFillsSoon === 'function') fitEmptyFillsSoon(app);
         return;
     }
@@ -441,6 +442,9 @@ function renderSeriesList(data, title) {
 
     html += `</div>`;
     app.innerHTML = html;
+    // ★ 把这一份详细信息列表挂到容器上：容器复用、切回本分类时由
+    //   core.js 的 switchViewContainer() 还原，避免读到别的板块留下的 copyDetailList。
+    app.__copyDetailList = copyDetailList;
 
     // ★ 分类页（系列列表）：同样把离开前记住的滚动位置放回去
     if (typeof restoreCategoryScroll === 'function') restoreCategoryScroll();
