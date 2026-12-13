@@ -836,52 +836,22 @@ function initRouter() {
     if (!location.hash && !window.dshHome) syncRoute();
 }
 
-// ========== 刷新（F5）不恢复上次的滚动/展开 ==========
-// 用户 2026-12：F5 刷新不必保留原来的滚动、展开信息。
-// ★ 只针对"刷新"这一种导航：正常打开深链（新标签 / 分享 / 书签）仍然照常恢复。
-//   识别靠 PerformanceNavigationTiming.type === 'reload'；分享链接（带 share=）不动。
-function isPageReload() {
-    try {
-        const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')) || [];
-        const t = nav[0] && nav[0].type;
-        if (t) return t === 'reload';
-        if (performance.navigation) return performance.navigation.type === 1;
-    } catch (e) { }
-    return false;
-}
-
-// 去掉地址里的展开段 s0 / s0,1 / v0 / v0.0,1.2 —— 只留板块/分类（以及 view-/q-/g 等其它段）。
-function stripExpansionSegments(hash) {
-    const raw = String(hash || '');
-    if (!raw) return raw;
-    const body = raw.replace(/^#/, '');
-    if (!body) return raw;
-    const parts = body.split('/');
-    const kept = parts.filter(function (p) {
-        if (/^s\d+(?:,\d+)*$/.test(p)) return false;
-        if (/^v\d+(?:\.\d+)?(?:,\d+(?:\.\d+)?)*$/.test(p)) return false;
-        return true;
-    });
-    if (kept.length === parts.length) return raw;
-    const out = kept.join('/');
-    return out ? '#' + out : '';
-}
-
-// 数据加载完成、界面渲染好之后调用；把 URL 里的深链接状态应用上去。
+// ========== 普通加载/刷新：不恢复任何旧深链 ==========
+// 用户 2026-12：一旦刷新，之前的全部深链记录应消失 —— 包括开机后浏览器
+// 自动恢复的旧标签 URL（那种情况不是 reload，靠 isPageReload 根本挡不住）。
+// 做法：初始 hash 一律丢掉，回到主页；只有带 share= 的分享链接例外。
+// 页面内导航照常写 hash（复制/分享当前页用），但重新加载/重开浏览器时不再恢复。
 function applyInitialRoute() {
     let hash = location.hash;
-    // ★ 刷新：把 s/v 段摘掉再应用，于是不展开系列、也不滚到上次的条目。
-    //   分享令牌优先，不摘（收件人刷新分享链接仍应停在分享的条目上）。
-    if (hash && isPageReload()
-        && !/[?&]share=/.test(location.search + location.hash)) {
-        const clean = stripExpansionSegments(hash);
-        if (clean !== hash) {
-            try {
-                history.replaceState(history.state, '',
-                    location.pathname + location.search + clean);
-            } catch (e) { /* 受限环境：至少 applyRoute 用干净的那份，行为优先 */ }
-            hash = clean;
-        }
+    if (hash === '#') hash = '';
+    const isShare = /[?&]share=/.test(location.search + location.hash);
+    if (hash && !isShare) {
+        try {
+            // 同时把地址栏也清回板块根，避免用户看到/再复制旧搜索深链。
+            history.replaceState(history.state, '',
+                location.pathname + location.search);
+        } catch (e) { }
+        hash = '';
     }
     if (!hash) {
         // ★ 空 hash = 主页（home.js）。渲染失败才退回原来的"写 #notes"。
