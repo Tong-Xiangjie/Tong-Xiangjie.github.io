@@ -4,6 +4,9 @@
 // ★ 浏览器自带的滚动恢复关掉：站内滚动都在 .view-scroll-container 里，由本站
 //   自己的记忆负责；窗口自动滚动会让 F5 之后"页面莫名停在半路"。
 try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { }
+// ★ 重新打开网站 = 清空上次的导航/搜索/展开/滚动记忆。必须在 home.js 读取
+//   dsh:last-route:* 之前执行；router.js 比 home.js 先加载，函数声明也会提升。
+clearPersistedRouteMemory();
 //
 // 为什么用 hash 而不是 History API + path：
 //   本站部署在 GitHub Pages 的**项目页**（/collection/ 子路径），没有服务端路由。
@@ -837,10 +840,21 @@ function initRouter() {
 }
 
 // ========== 普通加载/刷新：不恢复任何旧深链 ==========
-// 用户 2026-12：一旦刷新，之前的全部深链记录应消失 —— 包括开机后浏览器
-// 自动恢复的旧标签 URL（那种情况不是 reload，靠 isPageReload 根本挡不住）。
-// 做法：初始 hash 一律丢掉，回到主页；只有带 share= 的分享链接例外。
-// 页面内导航照常写 hash（复制/分享当前页用），但重新加载/重开浏览器时不再恢复。
+// 用户 2026-12：一旦重新打开网站，之前的全部状态都清空 —— 包括浏览器开机后
+// 自动恢复的旧标签 URL、主页图版用的“上次位置”记忆（localStorage）。
+// 做法：每次页面加载先清掉 dsh:last-route:*，初始 hash 一律丢掉回主页；
+// 只有带 share= 的分享链接例外。页面内导航照常写 hash/记忆，本次会话内可用。
+function clearPersistedRouteMemory() {
+    try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.indexOf('dsh:last-route:') === 0) keys.push(k);
+        }
+        for (const k of keys) localStorage.removeItem(k);
+    } catch (e) { }
+}
+
 function applyInitialRoute() {
     let hash = location.hash;
     if (hash === '#') hash = '';
