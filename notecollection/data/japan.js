@@ -89,6 +89,28 @@ const japanData = {
                     varietyName: "昭和21年（1946年） 1円（Yen） 二宫尊德",
                     copies: [
                         {
+                            copyId: 23372813,
+                            year: 1946,
+                            version: "1111112",
+                            bank: "日本银行/Bank of Japan",
+                            condition: "ACG 64E",
+                            price: "38元",
+                            purchaseDate: "2026年12月13日",
+                            krause: "85a.3",
+                            print: "",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "",
+                            wmk: "",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/japan/23372813-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/japan/23372813-2.jpg",
+                            imgExtra: {
+                                sideLight: ["https://tong-xiangjie.github.io/notecollection/image/japan/23372813-3.jpg", "https://tong-xiangjie.github.io/notecollection/image/japan/23372813-4.jpg"],
+                                transmit:  ["https://tong-xiangjie.github.io/notecollection/image/japan/23372813-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/japan/23372813-6.jpg"],
+                                uv:        ["https://tong-xiangjie.github.io/notecollection/image/japan/23372813-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/japan/23372813-8.jpg"]
+                            },
+                        },{
                             copyId: 19935864,
                             year: 1946,
                             version: "1114922",
