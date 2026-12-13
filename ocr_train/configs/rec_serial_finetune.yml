@@ -1,0 +1,36 @@
+# PP-OCRv5_mobile_rec 微调：只认冠字号
+# 用法：python scripts/train_rec.py
+# 显存：RTX 5070 Laptop 8G，batch 16 @ 输入高 48，实测可跑；OOM 就降到 8
+
+Global:
+  model: PP-OCRv5_mobile_rec
+  mode: train
+  dataset_dir: "data/rec_dataset_v2"     # 由 train_rec.py 转成绝对路径
+  device: "gpu:0"
+  output: "C:/Users/57891/.cache/ocr_train_out/serial_rec_v2"   # 写 workspace 里 latest.pdparams 会报 Errno 22（被 IDE/杀软锁），挪到 cache
+
+CheckDataset:
+  convert:
+    enable: False
+    src_dataset_type: null
+  split:
+    enable: False
+    train_percent: null
+    val_percent: null
+
+Train:
+  epochs_iters: 30
+  batch_size: 16
+  learning_rate: 0.0005
+  pretrain_weight_path: https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/PP-OCRv5_mobile_rec_pretrained.pdparams
+  resume_path: null
+  log_interval: 10
+  eval_interval: 1
+  save_interval: 2
+
+Evaluate:
+  weight_path: "output/serial_rec/best_accuracy/best_accuracy.pdparams"
+  log_interval: 1
+
+Export:
+  weight_path: "output/serial_rec/best_accuracy/best_accuracy.pdparams"

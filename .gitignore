@@ -9,3 +9,14 @@ chat-demo-v0.1.2/**/*.orig
 target/
 # 前端依赖：npm install 就能还原，没必要背着几十 MB 的二进制进历史
 node_modules/
+
+# OCR 训练产物：模型/优化器状态单个 100MB+，output/ 合计约 13GB；
+# 数据集与导出页面也很大。这些不进 Pages 仓库，训练代码本身仍保留。
+ocr_train/output/
+ocr_train/outputs/
+ocr_train/data/
+ocr_train/models/
+ocr_train/static/dist/
+ocr_train/*.log
+ocr_train/scripts/__pycache__/
+__pycache__/

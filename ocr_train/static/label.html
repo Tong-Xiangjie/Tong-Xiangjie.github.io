@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>冠号标注台</title>
+<style>
+  :root { --line:#c8c8c8; --blue:#0044cc; --red:#cc0000; --gray:#666; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; }
+  body { font-family:"Microsoft YaHei","SimSun",sans-serif; font-size:13px; color:#111;
+         background:#f4f5f7; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:8px; padding:8px 12px; background:#fff;
+           border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header .title { font-weight:bold; font-size:15px; margin-right:6px; }
+  header .sp { flex:1; }
+  button { font:inherit; padding:4px 10px; border:1px solid #aaa; background:#fff;
+           border-radius:4px; cursor:pointer; }
+  button:hover { background:#eef2ff; border-color:#88a; }
+  button.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  button.primary:hover { background:#0036a8; }
+  button.on { background:#e8eeff; border-color:var(--blue); color:var(--blue); }
+  button:disabled { opacity:.45; cursor:default; }
+  input[type=text] { font:inherit; padding:3px 6px; border:1px solid #bbb; border-radius:3px;
+                     font-family:"Courier New",monospace; font-size:14px; letter-spacing:.5px; }
+  .hint { padding:6px 12px; color:var(--gray); background:#fff; border-bottom:1px solid var(--line);
+          line-height:1.7; font-size:12px; }
+  .hint b { color:#111; }
+  .wrap { flex:1; display:flex; min-height:0; gap:1px; background:var(--line); }
+  .pane { background:#fff; display:flex; flex-direction:column; min-width:0; }
+  .pane.orig { flex:1.05; }
+  .pane.note { flex:1; }
+  .pane.side { width:250px; flex:none; }
+  .pane > h2 { margin:0; padding:6px 10px; font-size:12px; font-weight:bold; color:#333;
+               background:#fafafa; border-bottom:1px solid var(--line); display:flex;
+               align-items:center; gap:6px; }
+  .pane > h2 .tag { font-weight:normal; color:var(--gray); }
+  .pane > h2 .tag.ok { color:#006600; }
+  .tools { display:flex; gap:4px; margin-left:auto; }
+  .tools button { padding:1px 7px; font-size:11px; }
+  .scroll { flex:1; overflow:auto; background:#e9eaee; padding:6px; min-height:0; }
+  canvas { display:block; background:#fff; box-shadow:0 0 0 1px #bbb; cursor:crosshair; }
+  #origWrap { position:relative; }
+  #loupe { position:absolute; width:120px; height:120px; border-radius:50%;
+           border:2px solid var(--blue); box-shadow:0 0 0 1px #fff, 0 2px 10px rgba(0,0,0,.4);
+           pointer-events:none; display:none; z-index:5; background:#fff; }
+  #list { flex:1; overflow:auto; padding:6px; }
+  .row { display:flex; align-items:center; gap:5px; padding:4px 5px; border-radius:4px;
+         border:1px solid transparent; margin-bottom:4px; background:#fafafa; }
+  .row.sel { border-color:var(--red); background:#fff4f4; }
+  .row .num { color:var(--gray); width:16px; text-align:right; flex:none; }
+  .row input { flex:1; min-width:0; }
+  .row .del { padding:0 6px; color:#900; border-color:#ddd; }
+  .row .dim { font-size:10px; color:#999; flex:none; }
+  .empty { color:#999; padding:10px 4px; line-height:1.8; }
+  #msg { padding:4px 12px; font-size:12px; color:var(--gray); background:#fff;
+         border-top:1px solid var(--line); min-height:22px; }
+  .kbd { display:inline-block; padding:0 4px; border:1px solid #ccc; border-radius:3px;
+         background:#f6f6f6; font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="title">冠号标注台</span>
+  <span style="font-size:11px;color:#999">__BUILD__</span>
+  <span id="ocrState" style="font-size:11px;padding:1px 7px;border-radius:9px;background:#eee;color:#666">模型检查中…</span>
+  <button id="pick" class="primary">选择图片（可多选）</button>
+  <button id="pickDir">选择文件夹</button>
+  <input type="file" id="fileInput" accept="image/*" multiple hidden>
+  <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
+  <button id="prev" disabled>← 上一张</button>
+  <button id="next" disabled>下一张 →</button>
+  <span id="prog" style="color:#444">未载入图片</span>
+  <span class="sp"></span>
+  <button id="exportZip" class="primary" disabled>一键导出 zip（含图片）</button>
+  <button id="exportJson" disabled>仅 labels.json</button>
+  <button id="clearAll">清空全部标注</button>
+</header>
+
+<div class="hint">
+  <b>① 点票面四角</b>：在左边原图上依次点左上 → 右上 → 右下 → 左下（点偏了可以拖动调整，右键删掉最后一点）。
+  <b>② 框冠号</b>：右边会自动摆正票面，在上面拖拽拉框，框完在右侧输入文本；可框多个。
+  <b>③ 连续标注</b>：框好会自动识别冠号文本，直接改就行（<span class="kbd">Enter</span> 跳下一张没标的图，
+  <span class="kbd">→</span>/<span class="kbd">←</span> 翻图，<span class="kbd">Del</span> 删框）。
+  进度存在本机浏览器，下次选同一个文件夹会自动跳到第一张没标的图。原图上移动鼠标有放大镜，四个角能点准。
+  <b>字符</b>：只认 0-9、A-Z、Ⅰ-Ⅹ；罗马数字冠字写字形（Ⅰ Ⅱ Ⅲ …），别拆成 I I I；小写自动转大写，中文和斜杠会标红。
+</div>
+
+<div class="wrap">
+  <section class="pane orig">
+    <h2>① 原图 · 票面四角 <span class="tag" id="quadTag">0/4</span>
+      <span class="tools">
+        <span id="origZoom"></span>
+        <button id="resetQuad">重置</button>
+      </span>
+    </h2>
+    <div class="scroll" id="origWrap"><canvas id="cvOrig" width="10" height="10"></canvas><canvas id="loupe" width="240" height="240"></canvas></div>
+  </section>
+
+  <section class="pane note">
+    <h2>② 摆正后的票面 · 冠号框 <span class="tag" id="boxTag">0 个</span>
+      <span class="tools"><span id="noteZoom"></span></span>
+    </h2>
+    <div class="scroll" id="noteWrap"><canvas id="cvNote" width="10" height="10"></canvas></div>
+  </section>
+
+  <aside class="pane side">
+    <h2>③ 冠号文本</h2>
+    <div id="list"><div class="empty">先标 4 个角，再在票面上拉框。</div></div>
+  </aside>
+</div>
+<div id="msg">就绪</div>
+
+<!--OCR_ASSETS-->
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var dist = function (p, q) { return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+  var clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+  var round1 = function (v) { return Math.round(v * 10) / 10; };
+
+  var STORE_KEY = 'note_label_v1';
+  var store = {};
+  try { store = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { store = {}; }
+  function saveStore() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { }
+  }
+
+  var S = { files: [], idx: -1, zoom: 1, noteZoom: 1 };
+  var cur = null;   // 当前图运行时状态
+
+  function setMsg(t) { $('#msg').textContent = t; }
+
+  /* ------------------------- 透视变换（8x8 高斯消元） ------------------------- */
+  function solve8(A, b) {
+    var n = 8, i, r, c, p, tmp, f;
+    for (i = 0; i < n; i++) {
+      p = i;
+      for (r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+      if (Math.abs(A[p][i]) < 1e-12) return null;
+      tmp = A[i]; A[i] = A[p]; A[p] = tmp;
+      tmp = b[i]; b[i] = b[p]; b[p] = tmp;
+      for (r = i + 1; r < n; r++) {
+        f = A[r][i] / A[i][i];
+        if (!f) continue;
+        for (c = i; c < n; c++) A[r][c] -= f * A[i][c];
+        b[r] -= f * b[i];
+      }
+    }
+    var x = new Array(n);
+    for (i = n - 1; i >= 0; i--) {
+      var s = b[i];
+      for (c = i + 1; c < n; c++) s -= A[i][c] * x[c];
+      x[i] = s / A[i][i];
+    }
+    return x;
+  }
+
+  /** 求 src(4点) → dst(4点) 的单应矩阵 */
+  function computeH(src, dst) {
+    var A = [], b = [], i;
+    for (i = 0; i < 4; i++) {
+      var x = src[i][0], y = src[i][1], u = dst[i][0], v = dst[i][1];
+      A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+      A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+    }
+    var h = solve8(A, b);
+    if (!h) return null;
+    return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+  }
+
+  function applyH(H, x, y) {
+    var w = H[6] * x + H[7] * y + H[8];
+    if (Math.abs(w) < 1e-9) return null;
+    return [(H[0] * x + H[1] * y + H[2]) / w, (H[3] * x + H[4] * y + H[5]) / w];
+  }
+
+  /** 双线性采样 RGBA（越界用边缘像素，不产生黑边） */
+  function sampleRGBA(src, W, H, x, y, out, o) {
+    x = clamp(x, 0, W - 1.001); y = clamp(y, 0, H - 1.001);
+    var x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0;
+    var i00 = (y0 * W + x0) * 4, i10 = i00 + 4;
+    var i01 = i00 + W * 4, i11 = i01 + 4;
+    for (var k = 0; k < 4; k++) {
+      var a = src[i00 + k] * (1 - fx) + src[i10 + k] * fx;
+      var bq = src[i01 + k] * (1 - fx) + src[i11 + k] * fx;
+      out[o + k] = a * (1 - fy) + bq * fy;
+    }
+  }
+
+  /** 原图按四角摆正成 tw×th 的 ImageData */
+  function warpNote(src, W, H, quad, tw, th) {
+    var M = computeH([[0, 0], [tw, 0], [tw, th], [0, th]], quad);
+    if (!M) return null;
+    var out = new Uint8ClampedArray(tw * th * 4);
+    for (var y = 0; y < th; y++) {
+      for (var x = 0; x < tw; x++) {
+        var p = applyH(M, x + 0.5, y + 0.5);
+        if (!p) continue;
+        sampleRGBA(src, W, H, p[0] - 0.5, p[1] - 0.5, out, (y * tw + x) * 4);
+      }
+    }
+    return new ImageData(out, tw, th);
+  }
+
+  /* ------------------------------- 图片载入 ------------------------------- */
+  function loadImage(f) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(f);
+      var im = new Image();
+      im.onload = function () {
+        var W = im.naturalWidth, H = im.naturalHeight;
+        var off = document.createElement('canvas');
+        off.width = W; off.height = H;
+        var ctx = off.getContext('2d');
+        ctx.drawImage(im, 0, 0);
+        var data = ctx.getImageData(0, 0, W, H).data;
+        URL.revokeObjectURL(url);
+        res({ off: off, data: data, W: W, H: H });
+      };
+      im.onerror = function (e) { URL.revokeObjectURL(url); rej(e); };
+      im.src = url;
+    });
+  }
+
+  /* ------------------------------- 缩放按钮 ------------------------------- */
+  function zoomBar(host, key, redraw) {
+    [1, 2, 3, 4].forEach(function (z) {
+      var b = document.createElement('button');
+      b.textContent = z + '×';
+      b.onclick = function () {
+        S[key] = z;
+        Array.prototype.forEach.call(host.children, function (c) { c.classList.toggle('on', c === b); });
+        redraw();
+      };
+      if (z === S[key]) b.classList.add('on');
+      host.appendChild(b);
+    });
+  }
+
+  /* ------------------------------ 原图绘制 ------------------------------ */
+  function drawOrig() {
+    var cv = $('#cvOrig');
+    if (!cur) { cv.width = 10; cv.height = 10; return; }
+    var avail = Math.max(200, $('#origWrap').clientWidth - 14);
+    var fit = Math.min(1, avail / cur.W);
+    var ds = Math.max(0.02, fit * S.zoom);
+    cv.width = Math.max(10, Math.round(cur.W * ds));
+    cv.height = Math.max(10, Math.round(cur.H * ds));
+    cur.ds = cv.width / cur.W;
+    var ctx = cv.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(cur.off, 0, 0, cv.width, cv.height);
+
+    var q = cur.quad;
+    if (q.length) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#0044cc';
+      ctx.beginPath();
+      for (var i = 0; i < q.length; i++) {
+        var x = q[i][0] * cur.ds, y = q[i][1] * cur.ds;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      if (q.length === 4) ctx.closePath();
+      ctx.stroke();
+      for (var j = 0; j < q.length; j++) {
+        var px = q[j][0] * cur.ds, py = q[j][1] * cur.ds;
+        ctx.beginPath();
+        ctx.arc(px, py, 7, 0, 6.2832);
+        ctx.fillStyle = 'rgba(0,68,204,.85)';
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(j + 1), px, py + 0.5);
+      }
+    }
+    $('#quadTag').textContent = q.length + '/4';
+    $('#quadTag').classList.toggle('ok', q.length === 4);
+  }
+
+  /* ------------------------------ 票面绘制 ------------------------------ */
+  function drawNote() {
+    var cv = $('#cvNote');
+    if (!cur || !cur.noteCanvas) {
+      cv.width = 10; cv.height = 10;
+      return;
+    }
+    var avail = Math.max(200, $('#noteWrap').clientWidth - 14);
+    var fit = Math.min(1, avail / cur.tw);
+    var s = Math.max(0.05, fit * S.noteZoom);
+    cv.width = Math.max(10, Math.round(cur.tw * s));
+    cv.height = Math.max(10, Math.round(cur.th * s));
+    cur.ns = cv.width / cur.tw;
+    var ctx = cv.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(cur.noteCanvas, 0, 0, cv.width, cv.height);
+
+    ctx.lineWidth = 2;
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textBaseline = 'top';
+    for (var i = 0; i < cur.boxes.length; i++) {
+      var b = cur.boxes[i];
+      var x = b.x1 * cur.ns, y = b.y1 * cur.ns;
+      var w = (b.x2 - b.x1) * cur.ns, h = (b.y2 - b.y1) * cur.ns;
+      ctx.strokeStyle = b.prefix ? '#7a00cc' : ((i === cur.sel) ? '#cc0000' : '#dd5500');
+      if (b.prefix) ctx.setLineDash([6, 3]);
+      ctx.strokeRect(x, y, w, h);
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(204,0,0,.75)';
+      ctx.fillRect(x, Math.max(0, y - 13), 14, 13);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(String(i + 1), x + 3, Math.max(0, y - 13) + 1);
+    }
+    if (cur.draft) {
+      var d = cur.draft;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#cc0000';
+      ctx.strokeRect(d.x1 * cur.ns, d.y1 * cur.ns, (d.x2 - d.x1) * cur.ns, (d.y2 - d.y1) * cur.ns);
+      ctx.setLineDash([]);
+    }
+    $('#boxTag').textContent = cur.boxes.length + ' 个';
+    $('#boxTag').classList.toggle('ok', cur.boxes.length > 0);
+  }
+
+  /* ------------------------------ 四角 → 摆正 ------------------------------ */
+  function sortQuad(q) {
+    var cx = 0, cy = 0, i;
+    for (i = 0; i < 4; i++) { cx += q[i][0]; cy += q[i][1]; }
+    cx /= 4; cy /= 4;
+    var arr = q.slice().map(function (p, k) {
+      return { p: p, a: Math.atan2(p[1] - cy, p[0] - cx), k: k };
+    });
+    arr.sort(function (m, n) { return m.a - n.a; });
+    // 从「左上角」起头：x+y 最小的点作为第 1 点
+    var bi = 0, bv = Infinity;
+    for (i = 0; i < 4; i++) {
+      var v = arr[i].p[0] + arr[i].p[1];
+      if (v < bv) { bv = v; bi = i; }
+    }
+    var out = [];
+    for (i = 0; i < 4; i++) out.push(arr[(bi + i) % 4].p);
+    return out;
+  }
+
+  function rebuildNote() {
+    if (!cur || cur.quad.length !== 4) {
+      cur && (cur.noteCanvas = null, cur.tw = 0, cur.th = 0);
+      drawNote();
+      return;
+    }
+    var q = cur.quad;
+    var tw = Math.max(8, Math.round(Math.max(dist(q[0], q[1]), dist(q[3], q[2]))));
+    var th = Math.max(8, Math.round(Math.max(dist(q[0], q[3]), dist(q[1], q[2]))));
+    var img = warpNote(cur.data, cur.W, cur.H, q, tw, th);
+    if (!img) { setMsg('四角退化（三点共线？），请重新标注'); cur.noteCanvas = null; drawNote(); return; }
+    var off = document.createElement('canvas');
+    off.width = tw; off.height = th;
+    off.getContext('2d').putImageData(img, 0, 0);
+    cur.noteCanvas = off;
+    cur.noteData = img.data;
+    cur.tw = tw; cur.th = th;
+    drawNote();
+    commit();
+  }
+
+  /* ------------------------------- 交互：原图 ------------------------------- */
+  var dragging = -1;
+
+  function origPos(e) {
+    var r = e.currentTarget.getBoundingClientRect();
+    return [(e.clientX - r.left) / cur.ds, (e.clientY - r.top) / cur.ds];
+  }
+
+  function hitPoint(p) {
+    var best = -1, bd = 14 / (cur.ds || 1);
+    for (var i = 0; i < cur.quad.length; i++) {
+      var d = dist(p, cur.quad[i]);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+
+  $('#cvOrig').addEventListener('mousedown', function (e) {
+    if (!cur) return;
+    e.preventDefault();
+    if (e.button === 2) return;
+    var p = origPos(e);
+    var hit = hitPoint(p);
+    if (hit >= 0) { dragging = hit; return; }
+    if (cur.quad.length >= 4) { setMsg('已经 4 个点了，拖点调整，或点「重置」重标'); return; }
+    cur.quad.push(p);
+    dragging = cur.quad.length - 1;
+    if (cur.quad.length === 4) {
+      cur.quad = sortQuad(cur.quad);
+      rebuildNote();
+      setMsg('票面已摆正，去右边拉框圈冠号');
+    } else {
+      setMsg('已点 ' + cur.quad.length + '/4 个角');
+    }
+    drawOrig();
+  });
+
+  $('#cvOrig').addEventListener('mousemove', function (e) {
+    if (!cur || dragging < 0) return;
+    var p = origPos(e);
+    cur.quad[dragging] = [clamp(p[0], 0, cur.W - 1), clamp(p[1], 0, cur.H - 1)];
+    drawOrig();
+  });
+
+  window.addEventListener('mouseup', function () {
+    if (dragging >= 0) {
+      dragging = -1;
+      if (cur && cur.quad.length === 4) rebuildNote();
+    }
+  });
+
+  $('#cvOrig').addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    if (!cur || !cur.quad.length) return;
+    cur.quad.pop();
+    drawOrig();
+    if (cur.quad.length === 4) rebuildNote(); else { cur.noteCanvas = null; drawNote(); }
+    commit();
+  });
+
+  /* ------------------------------- 放大镜 ------------------------------- */
+  var loupeCtx = null;
+
+  /** 鼠标悬停/拖点时，在光标旁边显示该处的 9 倍放大（原始像素最近邻，方便点准） */
+  function drawLoupe(e) {
+    var lv = $('#loupe');
+    if (!cur) { lv.style.display = 'none'; return; }
+    var cv = $('#cvOrig');
+    if (!loupeCtx) loupeCtx = lv.getContext('2d');
+    var r = cv.getBoundingClientRect();
+    var mx = e.clientX - r.left, my = e.clientY - r.top;
+    var ix = mx / cur.ds, iy = my / cur.ds;
+    var span = 26, N = lv.width;                 // 26 个原图像素铺满 240（CSS 120 → 9 倍）
+    loupeCtx.imageSmoothingEnabled = false;
+    loupeCtx.clearRect(0, 0, N, N);
+    loupeCtx.drawImage(cur.off, ix - span / 2, iy - span / 2, span, span, 0, 0, N, N);
+    loupeCtx.strokeStyle = 'rgba(204,0,0,.9)';
+    loupeCtx.lineWidth = 2;
+    loupeCtx.beginPath();
+    loupeCtx.moveTo(N / 2, N / 2 - 34); loupeCtx.lineTo(N / 2, N / 2 - 8);
+    loupeCtx.moveTo(N / 2, N / 2 + 8); loupeCtx.lineTo(N / 2, N / 2 + 34);
+    loupeCtx.moveTo(N / 2 - 34, N / 2); loupeCtx.lineTo(N / 2 - 8, N / 2);
+    loupeCtx.moveTo(N / 2 + 8, N / 2); loupeCtx.lineTo(N / 2 + 34, N / 2);
+    loupeCtx.stroke();
+    var box = 120;
+    var left = (mx < cv.width / 2) ? mx + 26 : mx - 26 - box;
+    var top = (my < cv.height / 2) ? my + 26 : my - 26 - box;
+    lv.style.left = (cv.offsetLeft + left) + 'px';
+    lv.style.top = (cv.offsetTop + top) + 'px';
+    lv.style.display = 'block';
+  }
+
+  function hideLoupe() { $('#loupe').style.display = 'none'; }
+
+  $('#resetQuad').onclick = function () {
+    if (!cur) return;
+    cur.quad = [];
+    cur.noteCanvas = null;
+    drawOrig(); drawNote();
+    commit();
+    setMsg('已重置四角（冠号框保留）');
+  };
+
+  $('#cvOrig').addEventListener('mousemove', drawLoupe);
+  $('#cvOrig').addEventListener('mouseleave', hideLoupe);
+  $('#origWrap').addEventListener('scroll', hideLoupe);
+
+  /* ------------------------------- 交互：票面 ------------------------------- */
+  var boxMode = '', boxIdx = -1, boxStart = null;
+
+  function notePos(e) {
+    var r = e.currentTarget.getBoundingClientRect();
+    return [clamp((e.clientX - r.left) / cur.ns, 0, cur.tw),
+            clamp((e.clientY - r.top) / cur.ns, 0, cur.th)];
+  }
+
+  function hitBox(p) {
+    for (var i = cur.boxes.length - 1; i >= 0; i--) {
+      var b = cur.boxes[i];
+      if (p[0] >= b.x1 - 3 && p[0] <= b.x2 + 3 && p[1] >= b.y1 - 3 && p[1] <= b.y2 + 3) return i;
+    }
+    return -1;
+  }
+
+  function cornerHit(b, p) {
+    var r = 9 / (cur.ns || 1);
+    var cs = [[b.x1, b.y1], [b.x2, b.y1], [b.x2, b.y2], [b.x1, b.y2]];
+    for (var i = 0; i < 4; i++) if (dist(p, cs[i]) < r) return i;
+    return -1;
+  }
+
+  $('#cvNote').addEventListener('mousedown', function (e) {
+    if (!cur || !cur.noteCanvas) { setMsg('先标原图 4 个角'); return; }
+    e.preventDefault();
+    var p = notePos(e);
+    if (cur.sel >= 0) {
+      var ch = cornerHit(cur.boxes[cur.sel], p);
+      if (ch >= 0) { boxMode = 'resize'; boxIdx = cur.sel; boxStart = { p: p, b: clone(cur.boxes[cur.sel]), corner: ch }; return; }
+    }
+    var hb = hitBox(p);
+    if (hb >= 0) {
+      cur.sel = hb;
+      boxMode = 'move'; boxIdx = hb; boxStart = { p: p, b: clone(cur.boxes[hb]) };
+      renderList(); drawNote();
+      return;
+    }
+    cur.sel = -1;
+    boxMode = 'new'; boxIdx = -1;
+    boxStart = { p: p };
+    cur.draft = { x1: p[0], y1: p[1], x2: p[0], y2: p[1] };
+    renderList(); drawNote();
+  });
+
+  $('#cvNote').addEventListener('mousemove', function (e) {
+    if (!cur || !boxMode) return;
+    var p = notePos(e);
+    if (boxMode === 'new') {
+      cur.draft = { x1: Math.min(boxStart.p[0], p[0]), y1: Math.min(boxStart.p[1], p[1]),
+                    x2: Math.max(boxStart.p[0], p[0]), y2: Math.max(boxStart.p[1], p[1]) };
+    } else if (boxMode === 'move') {
+      var dx = p[0] - boxStart.p[0], dy = p[1] - boxStart.p[1];
+      var b = cur.boxes[boxIdx], o = boxStart.b;
+      var w = o.x2 - o.x1, h = o.y2 - o.y1;
+      var nx1 = clamp(o.x1 + dx, 0, cur.tw - w), ny1 = clamp(o.y1 + dy, 0, cur.th - h);
+      b.x1 = nx1; b.y1 = ny1; b.x2 = nx1 + w; b.y2 = ny1 + h;
+    } else if (boxMode === 'resize') {
+      var bb = cur.boxes[boxIdx], oo = boxStart.b;
+      var c = boxStart.corner;
+      var x1 = oo.x1, y1 = oo.y1, x2 = oo.x2, y2 = oo.y2;
+      if (c === 0) { x1 = p[0]; y1 = p[1]; }
+      if (c === 1) { x2 = p[0]; y1 = p[1]; }
+      if (c === 2) { x2 = p[0]; y2 = p[1]; }
+      if (c === 3) { x1 = p[0]; y2 = p[1]; }
+      bb.x1 = Math.min(x1, x2); bb.x2 = Math.max(x1, x2);
+      bb.y1 = Math.min(y1, y2); bb.y2 = Math.max(y1, y2);
+    }
+    drawNote();
+  });
+
+  window.addEventListener('mouseup', function () {
+    if (!cur || !boxMode) return;
+    if (boxMode === 'new') {
+      var d = cur.draft;
+      cur.draft = null;
+      if (d && (d.x2 - d.x1) >= 8 && (d.y2 - d.y1) >= 6) {
+        var bw = d.x2 - d.x1, bh = d.y2 - d.y1, ar = bw / bh;
+        // 小而接近方形 → 多半是「1 压 K」这种分数式冠字块，默认标成前缀
+        var pre = ar > 0.45 && ar < 1.6 && bw < cur.tw * 0.15 && bh < cur.th * 0.45;
+        cur.boxes.push({
+          x1: round1(d.x1), y1: round1(d.y1), x2: round1(d.x2), y2: round1(d.y2),
+          text: '', prefix: pre ? 1 : 0
+        });
+        cur.sel = cur.boxes.length - 1;
+        renderList();
+        var inp = $('#list .row.sel input');
+        if (inp) inp.focus();
+        setMsg(pre ? '这个框像是分数/前缀块（1 压 K），已标为前缀：文本只写 1K；标错点行里的 ½ 取消'
+                  : '框 ' + cur.boxes.length + ' 已建好，正在自动识别…');
+        recognizeBox(cur.sel);
+      } else {
+        setMsg('框太小，已忽略');
+      }
+    } else {
+      var b2 = cur.boxes[boxIdx];
+      if (b2 && (b2.x2 - b2.x1) < 8) {
+        b2.x1 = boxStart.b.x1; b2.x2 = boxStart.b.x2;
+      }
+      if (b2 && (b2.y2 - b2.y1) < 6) {
+        b2.y1 = boxStart.b.y1; b2.y2 = boxStart.b.y2;
+      }
+    }
+    boxMode = ''; boxIdx = -1; boxStart = null;
+    drawNote(); renderList(); commit();
+  });
+
+  function clone(b) { return { x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2, text: b.text }; }
+
+  /* 字典 = 0-9 A-Z + 罗马数字 Ⅰ-Ⅹ：中文、斜杠、空格、小写都会让训练读不到，当场标红 */
+  function checkChars(inp) {
+    var bad = /[^0-9A-Z\u2160-\u2169]/.test(inp.value);
+    inp.style.borderColor = bad ? '#cc0000' : '';
+    inp.title = bad ? '有字符不在字典里（只有 0-9、A-Z、Ⅰ-Ⅹ）：中文、斜杠请去掉；空格和小写会自动转换' : '';
+  }
+
+  function renderList() {
+    var host = $('#list');
+    host.innerHTML = '';
+    if (!cur || !cur.boxes.length) {
+      host.innerHTML = '<div class="empty">先标 4 个角，再在票面上拉框。</div>';
+      return;
+    }
+    cur.boxes.forEach(function (b, i) {
+      var row = document.createElement('div');
+      row.className = 'row' + (i === cur.sel ? ' sel' : '');
+      var num = document.createElement('span');
+      num.className = 'num'; num.textContent = String(i + 1);
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = b.text || '';
+      inp.placeholder = b.prefix ? '1K' : '冠号文本';
+      // 输入法组合期间不能改写 value：一改就会把候选窗口掐掉，中文根本打不出来
+      var composing = false;
+      function normalize() {
+        var up = inp.value.replace(/\s+/g, '')
+          .replace(/[a-z]/g, function (c) { return c.toUpperCase(); });
+        if (up !== inp.value) {
+          var pos = inp.selectionStart;
+          inp.value = up;
+          try { inp.setSelectionRange(pos, pos); } catch (e) { }
+        }
+        b.text = inp.value; commit(); updateTag(); checkChars(inp);
+      }
+      inp.oncompositionstart = function () { composing = true; };
+      inp.oncompositionend = function () { composing = false; normalize(); };
+      inp.oninput = function () {
+        if (composing) { b.text = inp.value; return; }
+        normalize();
+      };
+      checkChars(inp);
+      inp.onfocus = function () { cur.sel = i; syncSel(); };
+      inp.onkeydown = function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); commit(); nextUnlabeled(); }
+      };
+      var dim = document.createElement('span');
+      dim.className = 'dim';
+      dim.textContent = Math.round(b.x2 - b.x1) + '×' + Math.round(b.y2 - b.y1);
+      var del = document.createElement('button');
+      del.className = 'del'; del.textContent = '×'; del.title = '删除这个框';
+      del.onclick = function () {
+        cur.boxes.splice(i, 1);
+        if (cur.sel >= cur.boxes.length) cur.sel = cur.boxes.length - 1;
+        renderList(); drawNote(); commit();
+      };
+      var redo = document.createElement('button');
+      redo.className = 'del'; redo.textContent = '⟳'; redo.title = '重新自动识别';
+      redo.onclick = function () { recognizeBox(i); };
+      var half = document.createElement('button');
+      half.className = 'del'; half.textContent = '½';
+      half.title = '标为分数/前缀块（如 1 压 K 那小块）：文本只写 0-9 A-Z Ⅰ-Ⅹ，如 1K';
+      if (b.prefix) { half.style.background = '#7a00cc'; half.style.color = '#fff'; }
+      half.onclick = function () {
+        b.prefix = b.prefix ? 0 : 1;
+        renderList(); drawNote(); commit();
+        setMsg(b.prefix ? '已标为前缀块：文本写法如 1K（导出后推理时会拼到号码前面）'
+                        : '已取消前缀标记，当普通冠号处理');
+      };
+      row.onmousedown = function (e) {
+        if (e.target === inp) return;
+        cur.sel = i; syncSel();
+      };
+      row.appendChild(num); row.appendChild(inp); row.appendChild(dim);
+      row.appendChild(redo); row.appendChild(half); row.appendChild(del);
+      host.appendChild(row);
+    });
+    updateTag();
+  }
+
+  function updateTag() {
+    var n = cur.boxes.filter(function (b) { return (b.text || '').trim(); }).length;
+    $('#boxTag').textContent = cur.boxes.length + ' 个' + (cur.boxes.length ? '（' + n + ' 已填文本）' : '');
+  }
+
+  function syncSel() {
+    var rows = $('#list').children;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].classList) rows[i].classList.toggle('sel', i === cur.sel);
+    }
+    drawNote();
+  }
+
+  /* ------------------------------- 自动识别 ------------------------------- */
+  var OCR = { ready: false };
+  var OCR_PENDING = [];
+
+  function b64ToBytes(b64) {
+    var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+
+  function gunzip(u8) {
+    if (typeof DecompressionStream === 'undefined') return Promise.resolve(u8);
+    var st = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Response(st).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+
+  /** 状态徽标：不内置模型 / 加载中 / 就绪 / 失败 */
+  function ocrChip(t, bg, fg) {
+    var el = $('#ocrState');
+    el.textContent = t;
+    el.style.background = bg;
+    el.style.color = fg;
+  }
+
+  /** 内置识别模型（打包版才有；裸 label.html 打开就是纯手工模式） */
+  function bootOcr() {
+    var A = window.__A;
+    if (!A || typeof ort === 'undefined' || typeof NoteOcr === 'undefined' || typeof ImgProc === 'undefined') {
+      ocrChip('无模型 · 手工标注', '#eee', '#666');
+      setMsg('未内置识别模型：纯手工标注模式（要用自动识别请打开 dist/label.html）');
+      return;
+    }
+    ocrChip('模型加载中…', '#fff3cd', '#8a6d00');
+    setMsg('正在加载识别模型…');
+    Promise.all([gunzip(b64ToBytes(A.wasm)), gunzip(b64ToBytes(A.rec))]).then(function (arr) {
+      return NoteOcr.init({
+        ort: ort, imgproc: ImgProc, recBytes: arr[1], wasmBytes: arr[0],
+        mjsB64: A.mjs, dict: A.dict, mjsMode: 'blob'
+      });
+    }).then(function () {
+      OCR.ready = true;
+      ocrChip('识别就绪', '#e3f6e3', '#006600');
+      setMsg('识别模型就绪：拉框后自动识别冠号，直接改字就行');
+      flushPending();
+    }).catch(function (e) {
+      ocrChip('模型加载失败', '#fdeaea', '#aa0000');
+      setMsg('识别模型加载失败：' + e);
+      console.error(e);
+    });
+  }
+
+  /** 模型没就绪时画的框先记下来，就绪后补识别 */
+  function flushPending() {
+    if (!cur) { OCR_PENDING.length = 0; return; }
+    var list = OCR_PENDING.slice();
+    OCR_PENDING.length = 0;
+    for (var k = 0; k < list.length; k++) recognizeBox(list[k]);
+  }
+
+  /**
+   * 在框内用梯度能量找出「字所在的那一行」，收紧到字形外接框。
+   * 手画的框一般比字高不少，直接送识别会把字压得太小、连续相同数字被 CTC 并掉，
+   * 收紧后字占满裁图高度，识别明显更稳（浅色印在浅底上的冠号也能分出来）。
+   */
+  function tightenBox(nd, w, h, b) {
+    var x1 = Math.max(0, Math.round(b[0])), y1 = Math.max(0, Math.round(b[1]));
+    var x2 = Math.min(w, Math.round(b[2])), y2 = Math.min(h, Math.round(b[3]));
+    var bw = x2 - x1, bh = y2 - y1;
+    if (bw < 12 || bh < 8) return b;
+    var gray = new Float32Array(bw * bh), x, y, o, e;
+    for (y = 0; y < bh; y++) {
+      for (x = 0; x < bw; x++) {
+        o = ((y1 + y) * w + (x1 + x)) * 4;
+        gray[y * bw + x] = nd[o] * 0.299 + nd[o + 1] * 0.587 + nd[o + 2] * 0.114;
+      }
+    }
+    // 逐行/逐列的梯度能量（|dx| + |dy|），文字处的能量远高于空白纸
+    var rows = new Float64Array(bh), cols = new Float64Array(bw);
+    for (y = 0; y < bh; y++) {
+      for (x = 0; x < bw; x++) {
+        var l = gray[y * bw + Math.max(0, x - 1)], r = gray[y * bw + Math.min(bw - 1, x + 1)];
+        var u = gray[Math.max(0, y - 1) * bw + x], d = gray[Math.min(bh - 1, y + 1) * bw + x];
+        e = Math.abs(r - l) + Math.abs(d - u);
+        rows[y] += e / bw;
+        cols[x] += e / bh;
+      }
+    }
+    // 行：取能量质量最大的一段连续行（避开画面底部的黑边框等其它强边）
+    var i, mx = 0;
+    for (i = 0; i < bh; i++) if (rows[i] > mx) mx = rows[i];
+    if (!(mx > 0)) return b;
+    var rt = mx * 0.35, s = -1, m = 0, bS = -1, bE = -1, bM = -1;
+    for (i = 0; i <= bh; i++) {
+      var on = i < bh && rows[i] >= rt;
+      if (on) { if (s < 0) { s = i; m = 0; } m += rows[i]; }
+      else if (s >= 0) {
+        if (m > bM) { bM = m; bS = s; bE = i - 1; }
+        s = -1;
+      }
+    }
+    if (bS < 0) return b;
+    // 列：取所有超过阈值的列的首尾（字之间有空隙，不能按连续段切）
+    var cmax = 0;
+    for (i = 0; i < bw; i++) if (cols[i] > cmax) cmax = cols[i];
+    if (!(cmax > 0)) return b;
+    var ct = cmax * 0.35, cx0 = -1, cx1 = -1;
+    for (i = 0; i < bw; i++) if (cols[i] >= ct) { if (cx0 < 0) cx0 = i; cx1 = i; }
+    if (cx0 < 0) return b;
+    var ph = Math.max(2, (bE - bS) * 0.06), pw = Math.max(2, (cx1 - cx0) * 0.03);
+    return [Math.max(0, x1 + cx0 - pw), Math.max(0, y1 + bS - ph),
+            Math.min(w, x1 + cx1 + 1 + pw), Math.min(h, y1 + bE + 1 + ph)];
+  }
+
+  /** 对第 i 个框跑一次识别，把结果填进去并全选，方便直接覆盖重打 */
+  function recognizeBox(i) {
+    if (!OCR.ready || !cur || !cur.noteData) {
+      if (!OCR.ready) {
+        OCR_PENDING.push(i);
+        setMsg('识别模型还在加载，就绪后会自动补识别');
+      }
+      return;
+    }
+    var b = cur.boxes[i];
+    if (!b) return;
+    var note = { data: cur.noteData, w: cur.tw, h: cur.th, ch: 4 };
+    var tb = tightenBox(cur.noteData, cur.tw, cur.th, [b.x1, b.y1, b.x2, b.y2]);
+    NoteOcr.recOne(note, tb, 0).then(function (r) {
+        if (!cur || cur.boxes[i] !== b) return;         // 期间删了/换了图
+        var t = (r.text || '').replace(/\s+/g, '');
+        if (!t) { setMsg('这个框没识别出文字，手动填一下吧'); return; }
+        b.text = t;
+        commit();
+        renderList();
+        if (cur.sel === i) {
+          var inp = $('#list').children[i] && $('#list').children[i].querySelector('input');
+          if (inp) { inp.focus(); inp.select(); }
+        }
+        setMsg('自动识别：' + t + '（置信度 ' + (r.conf || 0).toFixed(2) + '），不对就直接改');
+      }).catch(function (e) { setMsg('识别出错：' + e); });
+  }
+
+  /* ------------------------------- 切图 / 持久化 ------------------------------- */
+  function itemKey(f) { return f.name + '|' + f.size; }
+
+  function commit() {
+    if (!cur) return;
+    var it = {
+      quad: cur.quad.map(function (p) { return [round1(p[0]), round1(p[1])]; }),
+      boxes: cur.boxes.map(function (b) {
+        var o = { x1: round1(b.x1), y1: round1(b.y1), x2: round1(b.x2), y2: round1(b.y2), text: b.text || '' };
+        if (b.prefix) o.prefix = 1;
+        return o;
+      })
+    };
+    if (cur.tw && cur.th) it.note = [cur.tw, cur.th];
+    if (!it.quad.length && !it.boxes.length) delete store[cur.key];
+    else store[cur.key] = it;
+    saveStore();
+    updateProg();
+  }
+
+  function updateProg() {
+    var n = S.files.length;
+    if (!n) { $('#prog').textContent = '未载入图片'; return; }
+    var done = S.files.filter(function (f) {
+      var it = store[itemKey(f)];
+      return it && it.quad && it.quad.length === 4;
+    }).length;
+    $('#prog').textContent = (S.idx + 1) + ' / ' + n + '　已标 ' + done + ' 张' + (cur ? '　' + cur.name : '');
+    $('#prev').disabled = S.idx <= 0;
+    $('#next').disabled = S.idx >= n - 1;
+    $('#exportZip').disabled = !done;
+    $('#exportJson').disabled = !done;
+  }
+
+  function available(f) {
+    var it = store[itemKey(f)];
+    return !!(it && it.quad && it.quad.length === 4);
+  }
+
+  /** 跳到后面最近一张还没标四角的图 */
+  function nextUnlabeled() {
+    for (var k = S.idx + 1; k < S.files.length; k++) {
+      if (!available(S.files[k])) { openImage(k); return; }
+    }
+    if (S.idx + 1 < S.files.length) { openImage(S.idx + 1); return; }
+    setMsg('已经是最后一张了');
+  }
+
+  function openImage(i) {
+    if (i < 0 || i >= S.files.length) return;
+    commit();
+    S.idx = i;
+    var f = S.files[i];
+    setMsg('载入 ' + f.name + ' …');
+    loadImage(f).then(function (im) {
+      cur = { name: f.name, key: itemKey(f), off: im.off, data: im.data, W: im.W, H: im.H,
+              quad: [], boxes: [], sel: -1, noteCanvas: null, tw: 0, th: 0, draft: null };
+      var it = store[cur.key];
+      if (it) {
+        cur.quad = (it.quad || []).map(function (p) { return [p[0], p[1]]; });
+        cur.boxes = (it.boxes || []).map(function (b) {
+          return { x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2, text: b.text || '', prefix: b.prefix ? 1 : 0 };
+        });
+      }
+      drawOrig();
+      if (cur.quad.length === 4) rebuildNote(); else drawNote();
+      renderList();
+      updateProg();
+      setMsg(cur.quad.length === 4
+        ? '已载入（有历史标注）：可以继续改，或按 → 下一张'
+        : '已载入：在左边点票面四角');
+    }).catch(function (e) {
+      setMsg('载入失败：' + e);
+    });
+  }
+
+  /* ------------------------------- 文件选择 ------------------------------- */
+  function naturalCmp(a, b) {
+    return a.localeCompare(b, 'zh-CN', { numeric: true, sensitivity: 'base' });
+  }
+
+  function acceptFiles(list) {
+    var arr = Array.prototype.slice.call(list).filter(function (f) {
+      return f.type.indexOf('image/') === 0 || /\.(jpe?g|png|webp|bmp)$/i.test(f.name);
+    });
+    if (!arr.length) { setMsg('没找到图片'); return; }
+    arr.sort(function (a, b) { return naturalCmp(a.name, b.name); });
+    S.files = arr;
+    var start = 0;
+    for (var i = 0; i < arr.length; i++) {
+      if (!available(arr[i])) { start = i; break; }     // 接着上次的进度
+    }
+    setMsg('共 ' + arr.length + ' 张，从第 ' + (start + 1) + ' 张开始（已标的会跳过）');
+    openImage(start);
+  }
+
+  $('#pick').onclick = function () { $('#fileInput').click(); };
+  $('#pickDir').onclick = function () { $('#dirInput').click(); };
+  $('#fileInput').onchange = function (e) { acceptFiles(e.target.files); e.target.value = ''; };
+  $('#dirInput').onchange = function (e) { acceptFiles(e.target.files); e.target.value = ''; };
+  $('#prev').onclick = function () { openImage(S.idx - 1); };
+  $('#next').onclick = function () { openImage(S.idx + 1); };
+
+  $('#clearAll').onclick = function () {
+    if (!confirm('清空本机浏览器里保存的全部标注？此操作不可恢复。')) return;
+    store = {};
+    saveStore();
+    if (cur) { cur.quad = []; cur.boxes = []; cur.noteCanvas = null; cur.sel = -1; }
+    drawOrig(); drawNote(); renderList(); updateProg();
+    setMsg('已清空');
+  };
+
+  window.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    var typing = tag === 'input' || tag === 'textarea';
+    if (e.key === 'ArrowRight' && !typing) { openImage(S.idx + 1); e.preventDefault(); return; }
+    if (e.key === 'ArrowLeft' && !typing) { openImage(S.idx - 1); e.preventDefault(); return; }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && cur && cur.sel >= 0) {
+      cur.boxes.splice(cur.sel, 1);
+      if (cur.sel >= cur.boxes.length) cur.sel = cur.boxes.length - 1;
+      renderList(); drawNote(); commit(); e.preventDefault(); return;
+    }
+    if (e.key === 'Escape' && cur) {
+      if (cur.draft) { cur.draft = null; boxMode = ''; drawNote(); }
+      else { cur.sel = -1; syncSel(); }
+    }
+  });
+
+  /* ------------------------------- 导出 ------------------------------- */
+  var CRC_TABLE = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(u8) {
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < u8.length; i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ u8[i]) & 0xFF];
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function makeZip(files) {
+    var enc = new TextEncoder(), parts = [], central = [], offset = 0, i;
+    for (i = 0; i < files.length; i++) {
+      var name = enc.encode(files[i].name);
+      var data = files[i].data;
+      var crc = crc32(data);
+      var lh = new Uint8Array(30 + name.length);
+      var dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);
+      dv.setUint16(6, 0x0800, true);
+      dv.setUint16(8, 0, true);
+      dv.setUint16(10, 0, true);
+      dv.setUint16(12, 0x21, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, data.length, true);
+      dv.setUint32(22, data.length, true);
+      dv.setUint16(26, name.length, true);
+      dv.setUint16(28, 0, true);
+      lh.set(name, 30);
+      parts.push(lh, data);
+
+      var ch = new Uint8Array(46 + name.length);
+      var cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0x21, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, name.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      ch.set(name, 46);
+      central.push(ch);
+      offset += lh.length + data.length;
+    }
+    var cdSize = central.reduce(function (s, c) { return s + c.length; }, 0);
+    var eocd = new Uint8Array(22);
+    var ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    var all = parts.concat(central, [eocd]);
+    var total = all.reduce(function (s, c) { return s + c.length; }, 0);
+    var buf = new Uint8Array(total), pos = 0;
+    for (i = 0; i < all.length; i++) { buf.set(all[i], pos); pos += all[i].length; }
+    return new Blob([buf], { type: 'application/zip' });
+  }
+
+  function canvasBlob(cv, type, q) {
+    return new Promise(function (res) {
+      cv.toBlob(function (b) { res(b); }, type, q);
+    });
+  }
+
+  function blobBytes(b) {
+    return b.arrayBuffer().then(function (ab) { return new Uint8Array(ab); });
+  }
+
+  function download(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+  }
+
+  function stamp() {
+    var d = new Date(), p = function (v) { return (v < 10 ? '0' : '') + v; };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+
+  function baseName(n) { return n.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|\s]+/g, '_'); }
+
+  /** 收集所有已标四角的条目（当前图先提交） */
+  function collect() {
+    commit();
+    var out = [];
+    for (var i = 0; i < S.files.length; i++) {
+      var f = S.files[i], it = store[itemKey(f)];
+      if (!it || !it.quad || it.quad.length !== 4) continue;
+      out.push({ file: f, name: f.name, key: itemKey(f), it: it });
+    }
+    return out;
+  }
+
+  function buildLabels(items) {
+    return {
+      version: 1,
+      note: '票面四角是原图坐标；冠号框是「摆正后票面」坐标；导出 zip 里的 notes/images 就是同一张摆正图',
+      items: items.map(function (e) {
+        return {
+          name: e.name,
+          quad: e.it.quad,
+          note: e.it.note || null,
+          boxes: (e.it.boxes || []).map(function (b) {
+            var o = { xyxy: [b.x1, b.y1, b.x2, b.y2], text: b.text || '' };
+            if (b.prefix) o.prefix = 1;      // 分数/前缀块（如 1 压 K），推理时拼到号码前
+            return o;
+          })
+        };
+      })
+    };
+  }
+
+  $('#exportJson').onclick = function () {
+    var items = collect();
+    if (!items.length) { setMsg('还没有标完四角的图'); return; }
+    var txt = JSON.stringify(buildLabels(items), null, 1);
+    download(new Blob([txt], { type: 'application/json' }), 'labels-' + stamp() + '.json');
+    setMsg('已导出 ' + items.length + ' 张的 labels.json');
+  };
+
+  /* 票面摆正图（全分辨率）——没在内存里就现算一张 */
+  function noteCanvasOf(e) {
+    var key = e.key;
+    if (cur && cur.key === key && cur.noteCanvas) return Promise.resolve(cur.noteCanvas);
+    return loadImage(e.file).then(function (im) {
+      var q = e.it.quad;
+      var tw = Math.max(8, Math.round(Math.max(dist(q[0], q[1]), dist(q[3], q[2]))));
+      var th = Math.max(8, Math.round(Math.max(dist(q[0], q[3]), dist(q[1], q[2]))));
+      var img = warpNote(im.data, im.W, im.H, q, tw, th);
+      if (!img) return null;
+      var off = document.createElement('canvas');
+      off.width = tw; off.height = th;
+      off.getContext('2d').putImageData(img, 0, 0);
+      return off;
+    });
+  }
+
+  /** 从摆正图裁一个冠号框（带边距；竖排转横排），返回 canvas */
+  function cropBox(noteCv, b) {
+    var W = noteCv.width, H = noteCv.height;
+    var x1 = clamp(b.x1, 0, W), y1 = clamp(b.y1, 0, H);
+    var x2 = clamp(b.x2, 0, W), y2 = clamp(b.y2, 0, H);
+    var bw = x2 - x1, bh = y2 - y1;
+    if (bw < 4 || bh < 4) return null;
+    var px = Math.round(bw * 0.04), py = Math.round(bh * 0.18);
+    var sx = Math.max(0, x1 - px), sy = Math.max(0, y1 - py);
+    var sw = Math.min(W, x2 + px) - sx, sh = Math.min(H, y2 + py) - sy;
+    var tall = sh > sw * 1.2;
+    var out = document.createElement('canvas');
+    out.width = tall ? sh : sw;
+    out.height = tall ? sw : sh;
+    var ctx = out.getContext('2d');
+    if (tall) { ctx.translate(sh, 0); ctx.rotate(Math.PI / 2); }
+    ctx.drawImage(noteCv, sx, sy, sw, sh, 0, 0, sw, sh);
+    return out;
+  }
+
+  $('#exportZip').onclick = function () {
+    var items = collect();
+    if (!items.length) { setMsg('还没有标完四角的图'); return; }
+    var btn = $('#exportZip');
+    btn.disabled = true;
+    var files = [];
+    var recLines = [];
+    var n = 0;
+    var chain = Promise.resolve();
+
+    items.forEach(function (e) {
+      chain = chain.then(function () {
+        return noteCanvasOf(e).then(function (nc) {
+          if (!nc) return;
+          return canvasBlob(nc, 'image/jpeg', 0.92).then(blobBytes).then(function (bytes) {
+            var base = baseName(e.name);
+            files.push({ name: 'notes/images/' + base + '.jpg', data: bytes });
+            var boxes = e.it.boxes || [];
+            var seq = 0;
+            var sub = Promise.resolve();
+            boxes.forEach(function (b) {
+              var text = (b.text || '').trim();
+              if (!text) return;
+              var cv = cropBox(nc, b);
+              if (!cv) return;
+              var nm = 'images/' + base + '__' + (++seq) + '.jpg';
+              sub = sub.then(function () {
+                return canvasBlob(cv, 'image/jpeg', 0.92).then(blobBytes).then(function (bb) {
+                  files.push({ name: 'rec/' + nm, data: bb });
+                  recLines.push(nm + '\t' + text);
+                });
+              });
+            });
+            return sub;
+          });
+        });
+      }).then(function () {
+        n++;
+        setMsg('导出中… ' + n + ' / ' + items.length + '　' + e.name);
+      });
+    });
+
+    chain.then(function () {
+      var labels = buildLabels(items);
+      var enc = new TextEncoder();
+      files.unshift({ name: 'labels.json', data: enc.encode(JSON.stringify(labels, null, 1)) });
+      if (recLines.length) {
+        files.push({ name: 'rec/train.txt', data: enc.encode(recLines.join('\n') + '\n') });
+      }
+      files.push({ name: 'README.txt', data: enc.encode(
+        'labels.json         每张图的票面四角（原图坐标）+ 冠号框（摆正图坐标）+ 文本\n' +
+        '                    带 "prefix":1 的是分数/前缀块（如 1 压 K），文本写 1K，\n' +
+        '                    推理时由号码框 + 前缀块拼成 1K955369\n' +
+        'notes/images/*.jpg  按四角摆正后的票面（与 labels 里的坐标同一套像素）\n' +
+        'rec/images/*.jpg    冠号框裁图（左右留 4%、上下留 18% 边距；竖排已转横排）\n' +
+        'rec/train.txt       PaddleX 识别格式：images/xxx.jpg<TAB>文本（只含 0-9 A-Z Ⅰ-Ⅹ）\n' +
+        '                    罗马数字冠字直接写字形 Ⅰ Ⅱ Ⅲ … Ⅹ（每组一个字符），不要拆成 I I I\n') });
+      var zip = makeZip(files);
+      download(zip, 'note-labels-' + stamp() + '.zip');
+      setMsg('已导出 ' + items.length + ' 张、' + recLines.length + ' 条冠号裁图（zip 里含 labels.json / rec / notes）');
+      btn.disabled = false;
+    }).catch(function (err) {
+      setMsg('导出失败：' + err);
+      btn.disabled = false;
+    });
+  };
+
+  /* ------------------------------- 启动 ------------------------------- */
+  zoomBar($('#origZoom'), 'zoom', function () { drawOrig(); });
+  zoomBar($('#noteZoom'), 'noteZoom', function () { drawNote(); });
+  window.addEventListener('resize', function () { drawOrig(); drawNote(); });
+  updateProg();
+  bootOcr();
+})();
+</script>
+</body>
+</html>

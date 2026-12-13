@@ -1,0 +1,123 @@
+# ============================================================================
+# PP-OCRv4 识别分支微调配置 —— 适配 RTX 5070 / 4060 8GB 显存
+# ============================================================================
+# 显存预算分析（PP-OCRv4 mobile rec）：
+#   - 输入 48×320, batch=16 → 约 5-6GB
+#   - 加上梯度累积 / AMP / 优化器状态 → 约 7-7.5GB
+#   - 留 0.5-1GB 给系统 → 刚好
+# 如果 OOM：先减 batch（16→12→8），再加 gradient_accumulation 保持等效 batch
+# ============================================================================
+
+Global:
+  use_gpu: true
+  epoch_num: 200
+  log_smooth_window: 20
+  print_batch_step: 10
+  save_model_dir: ./outputs/rec_ppocrv4/
+  save_model_epoch: 5
+  eval_batch_step: [0, 500]           # 每 500 step 评估一次
+  cal_metric_during_train: true
+  pretrained_model: ./models/PP-OCRv4_rec_train/best_accuracy.pdparams
+  checkpoints: ""
+  save_inference_dir: ./models/inference/rec_ppocrv4/
+  use_visualdl: true
+  visualdl_log_dir: ./outputs/vdl_log/rec_ppocrv4/
+  seed: 42
+
+Optimizer:
+  name: Adam
+  beta1: 0.9
+  beta2: 0.999
+  epsilon: 1.0e-8
+  learning_rate:
+    name: Cosine
+    learning_rate: 0.0005          # 微调小学习率
+    warmup_epoch: 2
+  regularizer:
+    name: L2
+    factor: 3.0e-05
+
+Architecture:
+  model_type: rec
+  algorithm: SVTR_LCNet
+  Transform:
+    name: RecAug
+  Backbone:
+    name: MobileNetV1Enhance
+    scale: 0.5
+    last_conv_stride: [1, 2]
+    last_conv_channel_mult: 1.5
+  Head:
+    name: CTC
+    in_channels: 96
+    out_channels: 9999              # 会被 character_dict_path 自动覆盖
+
+Loss:
+  name: CTCLoss
+  zero_infinity: true
+
+PostProcess:
+  name: CTCLabelDecode
+
+Metric:
+  name: RecMetric
+  main_indicator: cer              # 用 CER（字符错误率）而不是 acc
+
+Train:
+  dataset:
+    name: SimpleDataSet
+    data_dir: ./data/processed/
+    label_file_list:
+      - ./data/processed/train.tsv
+    ratio_list: [1.0]
+    transforms:
+      - DecodeImage:
+          img_mode: BGR
+          channel_first: false
+      - RecAug: {}                  # 票证数据增强：模糊/褪色/轻微透视
+      - CTCLabelEncode:
+          max_text_length: 25
+          character_dict_path: ./data/processed/dict_extended.txt
+          use_space_char: false
+      - RecResizeImg:
+          image_shape: [3, 48, 320] # 高度48，宽度最大320，自动padding
+      - KeepKeys:
+          keep_keys: ['image', 'label', 'length', 'ctc_label']
+  loader:
+    shuffle: true
+    batch_size_per_card: 16
+    num_workers: 4
+    drop_last: true
+    use_shared_memory: false
+
+Eval:
+  dataset:
+    name: SimpleDataSet
+    data_dir: ./data/processed/
+    label_file_list:
+      - ./data/processed/val.tsv
+    transforms:
+      - DecodeImage:
+          img_mode: BGR
+          channel_first: false
+      - CTCLabelEncode:
+          max_text_length: 25
+          character_dict_path: ./data/processed/dict_extended.txt
+          use_space_char: false
+      - RecResizeImg:
+          image_shape: [3, 48, 320]
+      - KeepKeys:
+          keep_keys: ['image', 'label', 'length', 'ctc_label']
+  loader:
+    shuffle: false
+    batch_size_per_card: 16
+    num_workers: 2
+    drop_last: false
+
+# ============================================================================
+# 显存应急方案（如果上面配置 OOM）：
+#   方案A（推荐）：batch_size_per_card 8 + gradient_accumulation_steps 2
+#                  等效 batch 仍为 16，但显存占用减半
+#   方案B：减 batch 到 8，学习率不变，步数翻倍（epoch_num 改成 400）
+#   方案C：MobileNetV1Enhance scale 从 0.5 降到 0.25（模型更小）
+# ============================================================================
