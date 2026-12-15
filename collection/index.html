@@ -354,6 +354,9 @@
          放在 layout.css **之后**：这样里边万一有同名声明也一定以工具箱为准，
          而且不会去动主站任何既有类名。 -->
     <link rel="stylesheet" href="toolbox.css">
+    <!-- ★ 「OCR识别」工具的样式。同样单独一个文件、只用 .ocr- 前缀，且排在
+         toolbox.css 之后：里边万一有同名声明也一定以本工具的为准，不会动主站类名。 -->
+    <link rel="stylesheet" href="ocr-tool.css">
     <!-- ★ Hammer.js 只服务于灯箱的双指缩放（category-view.js initPinchZoom，打开弹窗时才调用）。
          A3：已改为本地 vendor/hammer.min.js（同一份 2.0.8 构建，20.3KB）——
          站内从此没有任何外部依赖：CDN 被墙/抽风时不会再"静默丢失缩放功能"，
@@ -798,6 +801,14 @@
      ★ 它不注册任何 Service Worker、不请求任何资源，所以不需要进 sw.js 的资源清单
        （那个清单是"缓存哪些后缀"，不是文件白名单 —— 见 sw.js 的 ASSET_RE）。 -->
 <script src="toolbox.js"></script>
+
+<!-- ========== 「OCR识别」工具（入口同样在「我的 → 工具箱」）==========
+     弹窗 DOM **由 ocr-tool.js 自己建**，不写进本文件：这块完全独立，只有用户真的
+     点开时才需要，塞进本已很长的 body 里只会让"哪里是主站结构"更难分辨。
+     推理跑在 collection/ocr/engine.html（隐藏 iframe，首次打开工具时才创建并下载模型）。
+     ★ 它请求的资源只有 /collection/ocr/ 下面那几个模型文件，那条缓存策略写在 sw.js
+       末尾（cache-first，20MB 级的东西不能每次都重下）。 -->
+<script src="ocr-tool.js"></script>
 
 <!-- ========== 图片本地缓存（离线可用） ========== -->
 <script>

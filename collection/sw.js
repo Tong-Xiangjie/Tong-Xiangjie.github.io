@@ -107,6 +107,47 @@ function networkFirstAsset(request) {
     );
 }
 
+// ==================== OCR 识别引擎的大文件（cache-first） ====================
+// 「我的 → 工具箱 → OCR识别」用的模型与运行时：det/rec 两个 onnx（共 12MB）、
+// onnxruntime 的 wasm（10.7MB）+ 胶水 mjs + ort.min.js。这些文件**内容不会变**，
+// 体积又是 20MB 级，必须缓存优先：走上面那条 network-first 的话，每次打开工具
+// 都要先重下 20MB 才能用（手机流量/等待时间都受不了）。
+//
+// ★ 为什么用白名单而不是"整目录"：engine.html、ocr.js、imgproc.js 是**代码**，
+//   改一次就该立刻生效。只要列在这张表里的才是"写一次就再不动的字节"。
+//   新增模型文件时记得把它加进来，否则它每次都会重新下载。
+const OCR_CACHE = 'collection-ocr-v1';
+const OCR_PREFIX = 'collection-ocr-';
+const OCR_ASSET_RE = /^\/collection\/ocr\/(?:det\.onnx|rec\.onnx|dict\.txt|lib\/(?:ort\.min\.js|ort-wasm-simd-threaded\.(?:mjs|wasm)))$/;
+
+function isOcrAsset(request) {
+    if (!request || request.method !== 'GET') return false;
+    let url;
+    try {
+        url = new URL(request.url);
+    } catch (e) {
+        return false;
+    }
+    if (url.origin !== self.location.origin) return false;
+    return OCR_ASSET_RE.test(url.pathname);
+}
+
+// 缓存优先；没命中才走网络，命中网络时顺手写进缓存。
+function cacheFirstOcr(request) {
+    return caches.open(OCR_CACHE).then(cache =>
+        cache.match(request).then(hit => {
+            if (hit) return hit;
+            return fetch(request, { cache: 'reload' }).then(response => {
+                if (isCacheable(response)) {
+                    const clone = response.clone();
+                    cache.put(request, clone).catch(() => {});
+                }
+                return response;
+            });
+        })
+    );
+}
+
 self.addEventListener('install', () => {
     self.skipWaiting();
 });
@@ -116,8 +157,9 @@ self.addEventListener('activate', (event) => {
         caches.keys()
             .then(keys => Promise.all(
                 // ★ 只清理本 SW 自己的旧版本（前缀限定），绝不碰同源其它应用的缓存
-                keys.filter(k => (k.startsWith(CACHE_PREFIX) || k.startsWith(ASSET_PREFIX)) &&
-                                 k !== CACHE_NAME && k !== ASSET_CACHE)
+                keys.filter(k => (k.startsWith(CACHE_PREFIX) || k.startsWith(ASSET_PREFIX) ||
+                                  k.startsWith(OCR_PREFIX)) &&
+                                 k !== CACHE_NAME && k !== ASSET_CACHE && k !== OCR_CACHE)
                     .map(k => caches.delete(k))
             ))
             .then(() => self.clients.claim())
@@ -161,13 +203,19 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // ② 页面资源：network-first（在线永远拿最新，断网才有缓存兜底）
+    // ② OCR 引擎的模型/运行时：cache-first（20MB 级、内容不变，见上面的说明）
+    if (isOcrAsset(request)) {
+        event.respondWith(cacheFirstOcr(request));
+        return;
+    }
+
+    // ③ 页面资源：network-first（在线永远拿最新，断网才有缓存兜底）
     if (shouldCacheAsset(request)) {
         event.respondWith(networkFirstAsset(request));
     }
 });
 
-// ③ 文档（HTML）导航：同样强制绕过 HTTP 缓存。
+// ④ 文档（HTML）导航：同样强制绕过 HTTP 缓存。
 //    ★ 为什么必须单独做：GitHub Pages 给 HTML 发的是 Cache-Control: max-age=600
 //      （10 分钟）。HTML 被缓存 ⇒ 里面那两个 <script src="…?v=…"> 的版本戳也是旧的
 //      ⇒ 浏览器照旧加载**旧脚本**，于是"代码明明改了，页面表现没变"（用户实测的

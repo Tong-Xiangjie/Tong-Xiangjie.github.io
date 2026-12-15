@@ -326,6 +326,10 @@ function renderSettingsPage() {
     html += `<h3>工具箱</h3>`;
     html += `<div class="export-buttons">`;
     html += `<button class="export-btn" id="toolboxOpenBtn" onclick="toolboxOpen()">文章 HTML 生成器</button>`;
+    // ★ 同上：内联 onclick 指向 ocr-tool.js 挂在 window 上的 ocrToolOpen()
+    //   （那边自己建弹窗 DOM、自己起隐藏的推理 iframe）。
+    //   按钮文字是用户指定的「OCR识别」，不要写成"文字识别"——它只认冠号。
+    html += `<button class="export-btn" id="ocrToolOpenBtn" onclick="ocrToolOpen()">OCR识别</button>`;
     html += `</div>`;
     html += `</div>`;
 

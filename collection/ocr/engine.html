@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
+<title>OCR 推理引擎</title>
+<style>
+    /* 这一页永远被塞在 ocr-tool.js 的隐藏 iframe 里，没有任何界面。
+       给个白底只是为了让"万一被人直接打开"时不至于黑漆漆一片。 */
+    html, body { margin: 0; background: #fff; }
+</style>
+</head>
+<body>
+<!-- ==========================================================================
+     OCR 推理引擎（隐藏页）
+
+     为什么要单独一个文档，而不是把推理塞进主页面：
+       ① onnxruntime-web 的 wasm 胶水是动态 import() 的独立模块，跑在自己的
+          全局里最干净 —— 换版本时整个 iframe 换掉就行，不需要在主页面里做
+          "先卸载旧会话"这种易错的事；
+       ② 24MB 模型 + 10.7MB wasm 的解析、12MP 图的透视校正都在**这**个线程里跑，
+          放进主页面会跟滚动/动画抢主线程（用户明确要求复用站内 loading 动画，
+          只有把重活放这里，那个动画才不会卡成静态图）；
+       ③ 主页面只需要"发图 + 收结果"，两者之间的耦合只有下面这套 postMessage 协议。
+
+     协议（全部 postMessage，父页见 ocr-tool.js）：
+       父 → 子：{type:'init'}                        预热引擎（下载模型 + 建会话）
+                {type:'run', id, data(ArrayBuffer RGBA), w, h, ch}
+       子 → 父：{type:'ready'}                       引擎就绪
+                {type:'progress', pct, text}          加载进度（0~1）
+                {type:'step', id, text}               识别阶段文案
+                {type:'result', id, payload}          识别结果
+                {type:'error', id, message}           出错（id 为 null 表示加载期出错）
+
+     ★ 本页**不做任何访问控制**：它没有界面、没有数据，只是一段能算数的代码。
+       真正的门禁在 collection/index.html（gate.js），这里被单独打开也拿不到东西。
+     ========================================================================== -->
+<script src="./lib/ort.min.js"></script>
+<script src="./imgproc.js"></script>
+<script src="./ocr.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    var ready = false;        // NoteOcr.init 是否完成
+    var initPromise = null;   // 只初始化一次（重复 init 直接复用）
+    var busy = false;         // 一次只跑一张图
+
+    // 两个模型的下载权重（只用来算进度条比例，与实际体积大致成比例）
+    var W_DET = 0.34, W_REC = 0.56;
+
+    function send(msg, transfer) {
+        try { parent.postMessage(msg, '*', transfer || []); } catch (e) { /* 父页已关，忽略 */ }
+    }
+
+    function fail(err, id) {
+        var msg = (err && err.message) ? err.message : String(err);
+        // 控制台留一份：手机上没法开 devtools 时，"页面提示 + 这里"两边都能查
+        try { console.error('[ocr-engine]', err); } catch (e) { }
+        send({ type: 'error', id: (id === undefined ? null : id), message: msg });
+    }
+
+    /**
+     * 带进度的取文件。GitHub Pages 会给 content-length，所以能算出百分比；
+     * 没有 content-length（或浏览器不支持流式读取）就退化成"一次读完"，
+     * 进度条会卡在起点然后直接满 —— 不影响功能。
+     */
+    function fetchWithProgress(url, onProgress) {
+        return fetch(url, { cache: 'force-cache' }).then(function (res) {
+            if (!res.ok) throw new Error('模型下载失败：HTTP ' + res.status + '（' + url + '）');
+            var len = Number(res.headers.get('content-length') || 0);
+            if (!res.body || !len || typeof res.body.getReader !== 'function') {
+                return res.arrayBuffer();
+            }
+            var reader = res.body.getReader();
+            var chunks = [], got = 0;
+            return (function step() {
+                return reader.read().then(function (r) {
+                    if (r.done) {
+                        var out = new Uint8Array(got), off = 0;
+                        for (var i = 0; i < chunks.length; i++) {
+                            out.set(chunks[i], off);
+                            off += chunks[i].length;
+                        }
+                        return out.buffer;
+                    }
+                    chunks.push(r.value);
+                    got += r.value.length;
+                    onProgress(got / len);
+                    return step();
+                });
+            })();
+        });
+    }
+
+    /** 拉字典：一行一个字（OCR 的 CTC 类别表，第 0 类「blank」由 ocr.js 自己补） */
+    function fetchDict() {
+        return fetch('./dict.txt', { cache: 'force-cache' })
+            .then(function (res) {
+                if (!res.ok) throw new Error('字典下载失败：HTTP ' + res.status);
+                return res.text();
+            })
+            .then(function (text) {
+                return text.split('\n').filter(function (s) { return s.length > 0; });
+            });
+    }
+
+    function initEngine() {
+        if (initPromise) return initPromise;
+        var pct = 0;
+        initPromise = Promise.all([
+            fetchWithProgress('./det.onnx', function (f) {
+                pct = W_DET * f;
+                send({ type: 'progress', pct: pct, text: '正在加载检测模型…' });
+            }),
+            fetchWithProgress('./rec.onnx', function (f) {
+                send({ type: 'progress', pct: W_DET + W_REC * f, text: '正在加载识别模型…' });
+            }),
+            fetchDict()
+        ]).then(function (arr) {
+            send({ type: 'progress', pct: W_DET + W_REC, text: '正在初始化推理引擎…' });
+            // ★ wasmPaths 必须在 InferenceSession.create **之前**设好。
+            //   ocr.js 只在"内联 wasm"那条路径里自己设（双击打开 dist/index.html 用的），
+            //   我们走同源静态文件，所以在这里设：mjs 是胶水、wasm 是二进制，两个都要指对。
+            //   不设的话 ORT 会拿 mjs 自己的 import.meta.url 去猜 wasm 位置，
+            //   这个页面是普通 <script> 加载的，猜出来的路径一样能用 —— 但显式指定
+            //   才不会因为以后把本页挪个目录就整段失效。
+            ort.env.wasm.wasmPaths = {
+                mjs: new URL('./lib/ort-wasm-simd-threaded.mjs', location.href).href,
+                wasm: new URL('./lib/ort-wasm-simd-threaded.wasm', location.href).href
+            };
+            return NoteOcr.init({
+                ort: ort,
+                imgproc: ImgProc,
+                detBytes: arr[0],
+                recBytes: arr[1],
+                dict: arr[2]
+            });
+        }).then(function () {
+            ready = true;
+            send({ type: 'progress', pct: 1, text: '引擎就绪' });
+            send({ type: 'ready' });
+        });
+        // ★ 失败要"能重试"：把 initPromise 清掉，父页点「重新识别」时还能再试一次
+        //   （第一次是断网、第二次连上了这种场景很常见）。
+        initPromise.catch(function () { initPromise = null; });
+        return initPromise;
+    }
+
+    /**
+     * 票面预览图：自动色阶后的摆正图，缩到长边 ≤ maxSide，编成 JPEG dataURL。
+     * 为什么不直接传像素：跨 frame 传 20MB 的 RGBA 太浪费，而这张图只用来**看**；
+     * 冠号放大区也从这张图上裁（坐标同属摆正图），所以长边 1400 足够看清冠号。
+     */
+    function makePreview(img, maxSide) {
+        var ch = img.ch || 4;
+        var full = document.createElement('canvas');
+        full.width = img.w;
+        full.height = img.h;
+        var fctx = full.getContext('2d');
+        var id = fctx.createImageData(img.w, img.h);
+        var n = img.w * img.h * ch;
+        id.data.set(img.data.subarray(0, Math.min(n, id.data.length)));
+        fctx.putImageData(id, 0, 0);
+
+        var s = Math.min(1, maxSide / Math.max(img.w, img.h));
+        var w = Math.max(1, Math.round(img.w * s));
+        var h = Math.max(1, Math.round(img.h * s));
+        var out = document.createElement('canvas');
+        out.width = w;
+        out.height = h;
+        var octx = out.getContext('2d');
+        octx.imageSmoothingQuality = 'high';
+        octx.drawImage(full, 0, 0, w, h);
+        return { url: out.toDataURL('image/jpeg', 0.92), w: w, h: h };
+    }
+
+    function runOne(d) {
+        var px = { data: new Uint8Array(d.data), w: d.w, h: d.h, ch: d.ch || 4 };
+        NoteOcr.run(px, function (text) {
+            send({ type: 'step', id: d.id, text: text });
+        }).then(function (res) {
+            var preview = null;
+            try { preview = makePreview(res.noteImg, 1400); } catch (e) { console.warn('[ocr-engine] 预览图生成失败', e); }
+            var cands = (res.cands || []).map(function (c) {
+                return {
+                    text: c.text, norm: c.norm, conf: c.conf, shape: c.shape,
+                    score: c.score, status: c.status || 'review',
+                    alts: c.alts || [], box: c.box, rect: c.rect
+                };
+            });
+            send({
+                type: 'result',
+                id: d.id,
+                payload: {
+                    ms: res.ms,
+                    cands: cands,
+                    view: {
+                        hasNote: !!res.view.quad,
+                        quad: res.view.quad || null,
+                        angle: res.view.angle || 0,
+                        yTop: res.view.yTop || 0
+                    },
+                    note: { w: res.note.w, h: res.note.h },
+                    preview: preview
+                }
+            });
+        }).catch(function (e) {
+            fail(e, d.id);
+        }).then(function () {
+            busy = false;
+            pump();
+        });
+    }
+
+    // ★ 识别是"一次十几秒"的重活，用户很可能在等的时候又拖进来一张。
+    //   这里只保留**最新**一张排队（旧的直接丢掉，反正父页也只认最新那个 id），
+    //   而正在跑的那张让它跑完 —— onnx 推理中途没法取消，硬打断只会把会话搞坏。
+    var latest = null;
+    function pump() {
+        if (busy || !latest) return;
+        var d = latest;
+        latest = null;
+        busy = true;
+        try {
+            runOne(d);
+        } catch (e) {
+            busy = false;
+            fail(e, d.id);
+            pump();
+        }
+    }
+
+    window.addEventListener('message', function (ev) {
+        var d = ev.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'init') {
+            initEngine().catch(function (e) { fail(e, null); });
+        } else if (d.type === 'run') {
+            if (!ready) { fail(new Error('引擎还没就绪'), d.id); return; }
+            latest = d;
+            pump();
+        }
+    });
+
+    // 脚本都加载完了：告诉父页"我还活着，可以发 init 了"
+    send({ type: 'boot' });
+})();
+</script>
+</body>
+</html>
