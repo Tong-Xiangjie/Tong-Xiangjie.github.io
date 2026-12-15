@@ -145,6 +145,14 @@
             '          <button type="button" class="ocr-btn" id="ocrRetryBtn">重新识别</button>',
             '        </div>',
             '      </div>',
+            '      <div class="ocr-similar" id="ocrSimilar">',
+            '        <div class="ocr-similar-head">',
+            '          <span class="ocr-similar-title">在收藏中找</span>',
+            '          <button type="button" class="ocr-btn small" id="ocrFindBtn">找相似的</button>',
+            '        </div>',
+            '        <div class="ocr-similar-meta" id="ocrSimilarMeta"></div>',
+            '        <div class="ocr-similar-list" id="ocrSimilarList"></div>',
+            '      </div>',
             '      <div class="ocr-batch" id="ocrBatch">',
             '        <div class="ocr-batch-head">',
             '          <span id="ocrBatchTitle">批量识别</span>',
@@ -201,6 +209,10 @@
             jsonBtn: byId('ocrJsonBtn'),
             retryBtn: byId('ocrRetryBtn'),
             batch: byId('ocrBatch'),
+            similar: byId('ocrSimilar'),
+            similarMeta: byId('ocrSimilarMeta'),
+            similarList: byId('ocrSimilarList'),
+            findBtn: byId('ocrFindBtn'),
             batchTitle: byId('ocrBatchTitle'),
             batchCount: byId('ocrBatchCount'),
             batchList: byId('ocrBatchList'),
@@ -315,6 +327,9 @@
         });
         els.batchExit.addEventListener('click', exitBatch);
 
+        // 以图找藏品
+        els.findBtn.addEventListener('click', findSimilar);
+
         // 窗口尺寸变了要重画（画布是按容器尺寸算的）
         window.addEventListener('resize', function () {
             if (!built || !els.modal.classList.contains('open')) return;
@@ -383,6 +398,9 @@
         pickedIndex = 0;
         overrideText = null;
         currentJobId = 0;             // 让"正在跑的那张"的结果回来时被丢弃
+        embedId = 0;                  // 向量计算也一并作废
+        resetSimilar();
+        if (els.similar) els.similar.classList.remove('show');
         els.drop.classList.remove('has-image');
         els.seg.classList.remove('show');
         clearError();
@@ -562,6 +580,21 @@
                     els.retryBtn.disabled = !src;
                 }
                 break;
+            case 'embedProgress':
+                onEmbedProgress(d.text);
+                break;
+            case 'embedResult':
+                if (d.id !== embedId) return;
+                onEmbedResult(d.vec, d.ms);
+                break;
+            case 'embedError':
+                if (d.id !== embedId) return;
+                embedding = false;
+                els.findBtn.disabled = false;
+                els.findBtn.textContent = '找相似的';
+                els.similarMeta.textContent = '';
+                showError('相似检索失败：' + d.message);
+                break;
         }
     }
 
@@ -622,6 +655,8 @@
             src = fitted;
             srcSeq++;
             imgQuality = computeQuality(fitted.canvas);   // "拍不清"的分型提示要用
+            resetSimilar();                              // 换图 = 上一张的相似结果作废
+            if (els.similar) els.similar.classList.add('show');
             shownMode = null;         // 换了图：下一帧必须淡入
             result = null;
             noteImg = null;
@@ -669,6 +704,8 @@
         els.result.classList.remove('show');
         els.empty.style.display = 'none';
         els.batch.classList.add('show');
+        if (els.similar) els.similar.classList.remove('show');
+        resetSimilar();
         hideLoading();
         clearError();
         renderBatch();
@@ -1011,6 +1048,141 @@
         el.innerHTML = '<span class="ocr-own-tag">已收藏</span>'
             + '<span class="ocr-own-name">' + esc(h.name) + (hits.length > 1 ? ' 等 ' + hits.length + ' 件' : '') + '</span>'
             + (bits.length ? '<span class="ocr-own-meta">' + esc(bits.join(' · ')) + '</span>' : '');
+    }
+
+    /* ============== 以图找藏品（DINOv2 图像向量 + 站内索引） ============== */
+
+    let dinoIndex = null;      // 站内索引（懒加载，约 1MB：硬币 + 纸币，正反面各一条）
+    let similarState = null;   // { list: [{it, score}], ms, hits }
+    let embedId = 0;           // 当前这次向量计算的 id（丢弃过期结果）
+    let embedding = false;
+
+    // 相似度下限：达到就列出来，不再固定"前 5"——前 5 会把"确实很像"的 8 条砍掉。
+    // 反过来，命中不足 5 条时补到 5 条，否则只有 1、2 行时用户没法比较。
+    const SIMILAR_MIN = 0.80;
+    const SIMILAR_MIN_ROWS = 5;
+
+    function loadDinoIndex() {
+        if (dinoIndex) return Promise.resolve(dinoIndex);
+        // ★ 不能写 force-cache：索引会随藏品数据被 CI 重建，吃缓存就成了"新加的搜不到"。
+        //   交给浏览器/SW 正常协商（1MB，且只在点「找相似的」时取一次，页面内缓存住）。
+        return fetch('ocr/dino-index.json')
+            .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(function (d) {
+                dinoIndex = (d && d.items) ? d : { items: [] };
+                // 分类计数在这里一次算完（渲染时只读）
+                const cnt = { coin: 0, note: 0, other: 0 };
+                for (let i = 0; i < dinoIndex.items.length; i++) {
+                    const k = dinoIndex.items[i].k;
+                    if (k === 'coin' || k === 'note') cnt[k]++; else cnt.other++;
+                }
+                dinoIndex.counts = cnt;
+                return dinoIndex;
+            });
+    }
+
+    function resetSimilar() {
+        similarState = null;
+        embedding = false;
+        if (!els.similar) return;
+        els.similarList.innerHTML = '';
+        els.similarMeta.textContent = '';
+        els.findBtn.disabled = false;
+        els.findBtn.textContent = '找相似的';
+    }
+
+    function findSimilar() {
+        if (!src) { showError('先放一张图片。'); return; }
+        if (embedding) return;
+        clearError();
+        embedding = true;
+        els.findBtn.disabled = true;
+        els.findBtn.textContent = '算图中…';
+        els.similarMeta.textContent = '第一次要点时间：要下图像模型（约 23MB）';
+        els.similar.classList.add('show');
+        const data = src.canvas.getContext('2d').getImageData(0, 0, src.w, src.h);
+        const copy = new Uint8Array(data.data);
+        embedId = ++jobSeq;
+        sendEngine({ type: 'embed', id: embedId, data: copy.buffer, w: src.w, h: src.h, ch: 4 }, [copy.buffer]);
+    }
+
+    function onEmbedProgress(text) {
+        if (embedding && text) els.similarMeta.textContent = text;
+    }
+
+    function onEmbedResult(vec, ms) {
+        embedding = false;
+        els.findBtn.disabled = false;
+        els.findBtn.textContent = '再找一次';
+        loadDinoIndex().then(function (idx) {
+            const list = [];
+            for (let k = 0; k < idx.items.length; k++) {
+                const it = idx.items[k];
+                const v = it.v || [];
+                let s = 0;
+                const m = Math.min(v.length, vec.length);
+                // 索引里存的是"归一化后 ×127 的 int8"，所以点积 /127 就是余弦
+                for (let i = 0; i < m; i++) s += (v[i] / 127) * vec[i];
+                list.push({ it: it, score: s });
+            }
+            list.sort(function (a, b) { return b.score - a.score; });
+            // 先按"≥80%"全收，再在不足 5 条时补齐
+            const hits = [];
+            for (let i = 0; i < list.length; i++) {
+                if (list[i].score >= SIMILAR_MIN) hits.push(list[i]);
+            }
+            const shown = (hits.length >= SIMILAR_MIN_ROWS) ? hits : list.slice(0, SIMILAR_MIN_ROWS);
+            similarState = {
+                list: shown,
+                ms: ms,
+                hits: hits.length,
+                total: list.length,
+                counts: idx.counts || null
+            };
+            renderSimilar();
+        }).catch(function (e) {
+            els.similarMeta.textContent = '索引没加载成功';
+            showError('相似检索失败：' + ((e && e.message) || e));
+        });
+    }
+
+    function renderSimilar() {
+        const wrap = els.similarList;
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        if (!similarState) { els.similarMeta.textContent = ''; return; }
+        const c = similarState.counts;
+        const scope = '索引 ' + (similarState.total || 0) + ' 件'
+            + (c ? '（硬币 ' + c.coin + ' · 纸币 ' + c.note + (c.other ? ' · 其它 ' + c.other : '') + '）' : '');
+        const tail = (similarState.ms || 0) + ' 毫秒';
+        els.similarMeta.textContent = (similarState.hits >= SIMILAR_MIN_ROWS)
+            ? scope + '；≥80% 共 ' + similarState.hits + ' 件 · ' + tail
+            : scope + '；没有 ≥80% 的，最像的 ' + (similarState.list || []).length + ' 件 · ' + tail;
+        const list = similarState.list || [];
+        if (!list.length) {
+            wrap.innerHTML = '<div class="ocr-similar-empty">收藏里还没有可比对的条目</div>';
+            return;
+        }
+        list.forEach(function (row) {
+            const it = row.it || {};
+            const pct = Math.max(0, Math.round(row.score * 100));
+            // 索引里正反两面各一条，名字上要标出来，否则同一品种会出现两行一样的标题
+            const name = (it.n || '') + (it.b ? '（背面）' : '');
+            const el = document.createElement('div');
+            el.className = 'ocr-similar-row';
+            el.innerHTML = '<img class="ocr-similar-thumb" src="' + esc(it.i || '') + '" alt="" loading="lazy">'
+                + '<span class="ocr-similar-body">'
+                + '<span class="ocr-similar-line">'
+                + '<span class="ocr-similar-name">' + esc(name) + '</span>'
+                + '<span class="ocr-similar-pct' + (pct >= 85 ? ' near' : '') + '">' + pct + '%</span>'
+                + '</span>'
+                + '<span class="ocr-similar-sub">' + esc([it.y, it.g].filter(Boolean).join(' · ')) + '</span>'
+                + '</span>';
+            wrap.appendChild(el);
+        });
     }
 
     /* ==================== 拍不清的判断（纯图像指标） ==================== */

@@ -396,6 +396,101 @@ body.ocr-modal-open { overflow: hidden; }
 }
 .ocr-quality.show { display: block; }
 
+/* ---------------- 以图找藏品 ---------------- */
+.ocr-similar {
+    display: none;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 8px;
+    /* 分割线上下都要留白：上面紧贴「复制/重新识别」那排按钮、下面紧贴标题，
+       都会显得挤在一起（用户反馈"这条线距离有点近"） */
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+.ocr-similar.show { display: flex; }
+.ocr-similar-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+}
+.ocr-similar-title { flex: 1 1 auto; color: var(--text); }
+.ocr-similar-meta {
+    font-size: 0.7rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+.ocr-btn.small {
+    flex: 0 0 auto;
+    padding: 3px 10px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+.ocr-similar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    /* 只露 6 行（每行 34px 缩略图 + 6px 行距），其余滚动：结果可能一屏几十条 */
+    max-height: 234px;
+    overflow-y: auto;
+}
+.ocr-similar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    line-height: 1.35;
+}
+.ocr-similar-thumb {
+    flex: 0 0 auto;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: var(--border);
+}
+.ocr-similar-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.ocr-similar-line {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+}
+.ocr-similar-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+}
+.ocr-similar-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.68rem;
+    color: var(--text-secondary);
+}
+.ocr-similar-pct {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+.ocr-similar-pct.near { color: #1f9d55; }
+.ocr-similar-empty {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
 /* 站内对账：已收藏就给评级/买入价，没有就说没有 */
 .ocr-own {
     display: flex;

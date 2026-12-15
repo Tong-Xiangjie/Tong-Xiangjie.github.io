@@ -1,0 +1,74 @@
+# 重建「以图找藏品」的向量索引
+#
+# 为什么放在 CI 而不是页面里：静态站没有后端，浏览器算出来的向量没有地方能写回
+# 所有人都能看到的那份 dino-index.json。所以改成"数据一改，CI 重算并提交索引"，
+# 新增藏品就不需要再手动跑脚本了。
+#
+# 触发：藏品数据（硬币 / 纸币）或分类树、构建脚本本身有改动时；也可以手动 Run workflow。
+# 产物：collection/ocr/dino-index.json（只提交这个文件，不会引起再次触发）。
+name: 重建以图找藏品索引
+
+on:
+  push:
+    paths:
+      - 'coincollection/data/**'
+      - 'notecollection/data/**'
+      - 'collection/config.js'
+      - 'collection/coin-config.js'
+      - 'collection/tools/build-dino-index.mjs'
+      - '.github/workflows/build-dino-index.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# 连推几次时只保留最后一次：旧的那次算出来的索引本来就过时了
+concurrency:
+  group: build-dino-index
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 构建脚本用 CDP 驱动一个真 Chrome 来跑 onnxruntime-web，所以必须有无头浏览器
+      - name: 找到 Chrome
+        run: |
+          CHROME=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || true)
+          if [ -z "$CHROME" ]; then echo "没找到 Chrome"; exit 1; fi
+          echo "CHROME_PATH=$CHROME" >> "$GITHUB_ENV"
+          "$CHROME" --version
+
+      # 脚本通过 http 读数据与图片（数据里的图片地址会被换成同源相对路径）
+      - name: 起本地静态服务
+        run: |
+          python3 -m http.server 8123 --bind 127.0.0.1 --directory . >/tmp/http.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:8123/collection/ && break
+            sleep 1
+          done
+
+      - name: 重建索引
+        env:
+          BASE_URL: http://localhost:8123/collection/
+          CHROME_HEADLESS: '1'
+        run: node collection/tools/build-dino-index.mjs
+
+      - name: 提交变化
+        run: |
+          if git diff --quiet -- collection/ocr/dino-index.json; then
+            echo "索引没有变化"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add collection/ocr/dino-index.json
+          git commit -m "chore(ocr): 自动重建以图找藏品索引"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

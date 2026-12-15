@@ -116,9 +116,13 @@ function networkFirstAsset(request) {
 // ★ 为什么用白名单而不是"整目录"：engine.html、ocr.js、imgproc.js 是**代码**，
 //   改一次就该立刻生效。只要列在这张表里的才是"写一次就再不动的字节"。
 //   新增模型文件时记得把它加进来，否则它每次都会重新下载。
+// ★ dino-index.json **不在**这张表里：它是「以图找藏品」的向量索引，藏品数据一改
+//   就会被 CI 重建 —— 放进 cache-first 白名单，用户会一直拿旧索引（新加的藏品怎么
+//   都搜不到，且看起来完全正常）。它只有 1MB 且是懒加载，走普通的 network-first
+//   完全够用。
 const OCR_CACHE = 'collection-ocr-v1';
 const OCR_PREFIX = 'collection-ocr-';
-const OCR_ASSET_RE = /^\/collection\/ocr\/(?:det\.onnx|rec\.onnx|dict\.txt|lib\/(?:ort\.min\.js|ort-wasm-simd-threaded\.(?:mjs|wasm)))$/;
+const OCR_ASSET_RE = /^\/collection\/ocr\/(?:det\.onnx|rec\.onnx|dino_vits14_q8\.onnx|dict\.txt|lib\/(?:ort\.min\.js|ort-wasm-simd-threaded\.(?:mjs|wasm)))$/;
 
 function isOcrAsset(request) {
     if (!request || request.method !== 'GET') return false;
