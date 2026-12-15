@@ -426,8 +426,19 @@ async function applyRoute(hash, opts) {
                     const host = sList.length ? sList[0] : 0;
                     vList.push(host + '.' + vi);
                 }
-                if (sList.length) {
-                    blank.focusSeries = sList;
+                // ★ 只有 v 段、没有 s 段的链接（用户实测 #notes/rmb/rmb3/v2 就是这种）：
+                //   原来的写法是 vList 算出来了，却卡在 `if (sList.length)` 里没写进快照，
+                //   于是"链接里写着展开、页面却没展开"，紧接着 syncRoute() 按页面状态
+                //   重写地址栏 ⇒ v 段被抹掉。这里改成"品种指向的系列也算展开"：
+                //   系列号从 v 段的 si 分量推出来（旧语义就是 sList[0] 或 0）。
+                const seriesFromV = [];
+                for (const k of vList) {
+                    const si = parseInt(String(k).split('.')[0], 10);
+                    if (Number.isFinite(si)) seriesFromV.push(si);
+                }
+                const mergedSeries = [...new Set(sList.concat(seriesFromV))].sort((a, b) => a - b);
+                if (mergedSeries.length) {
+                    blank.focusSeries = mergedSeries;
                     blank.focusVariety = vList;
                 }
             }
@@ -520,12 +531,27 @@ async function applyRoute(hash, opts) {
         //   ★ 传列表而不是单值：深链接可以带多个系列/品种（#…/s1,3/v1.0,3.2），
         //     渲染时要一次性把**全部**目标都标成已展开 —— 若只传第一个，
         //     链接里其余的条目会打开后保持收起，等于链接说了不算。
-        if (route.view === VIEW.CATEGORY && route.sIdx !== undefined) {
+        //   ★ 判据不能只看 s 段：用户实测的 #notes/rmb/rmb3/v2 只有品种段，
+        //     route.sIdx 是 undefined ⇒ pendingReveal 从来没被登记 ⇒ 品种不展开 ⇒
+        //     紧接着 syncRoute() 按"眼前什么都没展开"重写地址栏，v 段就被抹掉了。
+        //     所以这里只要有**任何一种**展开段（s / v / c）就登记，并从 v 段
+        //     反推出它所属的系列一并展开（品种在收起的系列里是看不见的）。
+        const revealSeries = [];
+        for (const n of (route.sIdxList || [])) if (revealSeries.indexOf(n) < 0) revealSeries.push(n);
+        if (route.sIdx !== undefined && revealSeries.indexOf(route.sIdx) < 0) revealSeries.push(route.sIdx);
+        for (const pair of (route.vPairList || [])) if (revealSeries.indexOf(pair[0]) < 0) revealSeries.push(pair[0]);
+        for (const vi of (route.vBareList || [])) {
+            const host = revealSeries.length ? revealSeries[0] : 0;
+            if (revealSeries.indexOf(host) < 0) revealSeries.push(host);
+        }
+        const hasRevealSeg = revealSeries.length > 0
+            || route.cIdx !== undefined || route.sIdx !== undefined;
+        if (route.view === VIEW.CATEGORY && hasRevealSeg) {
             pendingReveal = {
                 // 与 category-view.js 里 renderSeriesList 的匹配口径一致
                 catId: String(route.subId || route.catId || ''),
-                sIdx: route.sIdx,
-                sIdxList: (route.sIdxList || []).slice(),
+                sIdx: (route.sIdx === undefined) ? revealSeries[0] : route.sIdx,
+                sIdxList: revealSeries,
                 vPairList: (route.vPairList || []).map(p => [p[0], p[1]]),
                 vIdx: (route.vIdx === undefined) ? null : route.vIdx,
                 cIdx: (route.cIdx === undefined) ? null : route.cIdx
