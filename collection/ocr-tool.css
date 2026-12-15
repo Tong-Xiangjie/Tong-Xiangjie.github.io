@@ -387,6 +387,102 @@ body.ocr-modal-open { overflow: hidden; }
     line-height: 1.6;
 }
 
+/* 照片质量提示：只有明显糊 / 反光 / 冠号贴边时才出现，正常图不占版面 */
+.ocr-quality {
+    display: none;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: #c47f17;
+}
+.ocr-quality.show { display: block; }
+
+/* 站内对账：已收藏就给评级/买入价，没有就说没有 */
+.ocr-own {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    line-height: 1.6;
+}
+.ocr-own-tag {
+    flex: 0 0 auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 0.7rem;
+}
+.ocr-own.hit .ocr-own-tag { color: #1f9d55; }
+.ocr-own.miss .ocr-own-tag { color: var(--text-secondary); }
+.ocr-own-name { color: var(--text); }
+.ocr-own-meta { color: var(--text-secondary); }
+
+/* 候选编号：和图上的 ①②③ 对应 */
+.ocr-cand-no {
+    flex: 0 0 auto;
+    width: 1.1em;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
+/* ---------------- 批量录入 ---------------- */
+.ocr-batch {
+    display: none;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    gap: 10px;
+}
+.ocr-batch.show { display: flex; }
+.ocr-batch-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+.ocr-batch-count {
+    margin-left: auto;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+.ocr-batch-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+.ocr-batch-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.78rem;
+}
+.ocr-batch-row:last-child { border-bottom: 0; }
+.ocr-batch-row.running { background: color-mix(in srgb, var(--theme) 7%, transparent); }
+.ocr-batch-no { flex: 0 0 auto; width: 1.4em; color: var(--text-secondary); }
+.ocr-batch-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-secondary);
+}
+.ocr-batch-serial {
+    font-family: 'OCRB10PitchBT-Regular', ui-monospace, monospace;
+    color: var(--text);
+}
+.ocr-batch-conf { font-size: 0.72rem; color: var(--text-secondary); }
+.ocr-batch-own { font-size: 0.7rem; }
+.ocr-batch-own.hit { color: #1f9d55; }
+.ocr-batch-own.miss { color: var(--text-secondary); opacity: 0.75; }
+.ocr-batch-hint { font-size: 0.72rem; color: var(--text-secondary); }
+.ocr-batch-hint.err { color: #d9534f; }
+.ocr-batch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* 备选（Ⅴ/Ⅵ、Ⅸ/Ⅹ 之类只差一个 Ⅰ 的字形） */
 .ocr-alts { display: flex; flex-wrap: wrap; gap: 6px; }
 .ocr-alt {

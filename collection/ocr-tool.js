@@ -52,6 +52,9 @@
     let stepCount = 0;
     let toastTimer = 0;
     let closeTimer = 0;      // 关窗动画的收尾定时器（关了立刻开会把它清掉）
+    let imgQuality = null;   // 当前图的质量指标（清晰度/高光），用于"拍不清"的分型提示
+    let batch = null;        // 批量录入的队列状态（null = 单张模式）
+    let batchJobId = 0;      // 批量模式下当前这张的任务 id
 
     function esc(s) {
         return String(s === null || s === undefined ? '' : s)
@@ -126,6 +129,8 @@
             '          <span class="ocr-status" id="ocrStatus"></span>',
             '        </div>',
             '        <div class="ocr-meta" id="ocrMeta"></div>',
+            '        <div class="ocr-quality" id="ocrQuality"></div>',
+            '        <div class="ocr-own" id="ocrOwn"></div>',
             '        <div id="ocrAltsBlock">',
             '          <div class="ocr-row-label">备选</div>',
             '          <div class="ocr-alts" id="ocrAlts"></div>',
@@ -140,12 +145,24 @@
             '          <button type="button" class="ocr-btn" id="ocrRetryBtn">重新识别</button>',
             '        </div>',
             '      </div>',
+            '      <div class="ocr-batch" id="ocrBatch">',
+            '        <div class="ocr-batch-head">',
+            '          <span id="ocrBatchTitle">批量识别</span>',
+            '          <span class="ocr-batch-count" id="ocrBatchCount"></span>',
+            '        </div>',
+            '        <div class="ocr-batch-list" id="ocrBatchList"></div>',
+            '        <div class="ocr-batch-actions">',
+            '          <button type="button" class="ocr-btn primary" id="ocrBatchCsv">导出 CSV</button>',
+            '          <button type="button" class="ocr-btn" id="ocrBatchCopy">复制全部</button>',
+            '          <button type="button" class="ocr-btn" id="ocrBatchExit">退出批量</button>',
+            '        </div>',
+            '      </div>',
             '      <div class="ocr-error" id="ocrError"></div>',
             '    </div>',
             '  </div>',
             '</div>',
             '<div class="ocr-toast" id="ocrToast"></div>',
-            '<input type="file" accept="image/*" id="ocrFile" hidden>',
+            '<input type="file" accept="image/*" id="ocrFile" multiple hidden>',
             '<input type="file" accept="image/*" capture="environment" id="ocrCamera" hidden>'
         ].join('\n');
 
@@ -174,6 +191,8 @@
             serial: byId('ocrSerial'),
             status: byId('ocrStatus'),
             meta: byId('ocrMeta'),
+            quality: byId('ocrQuality'),
+            own: byId('ocrOwn'),
             altsBlock: byId('ocrAltsBlock'),
             alts: byId('ocrAlts'),
             candsBlock: byId('ocrCandsBlock'),
@@ -181,6 +200,13 @@
             copyBtn: byId('ocrCopyBtn'),
             jsonBtn: byId('ocrJsonBtn'),
             retryBtn: byId('ocrRetryBtn'),
+            batch: byId('ocrBatch'),
+            batchTitle: byId('ocrBatchTitle'),
+            batchCount: byId('ocrBatchCount'),
+            batchList: byId('ocrBatchList'),
+            batchCsv: byId('ocrBatchCsv'),
+            batchCopy: byId('ocrBatchCopy'),
+            batchExit: byId('ocrBatchExit'),
             error: byId('ocrError'),
             toast: byId('ocrToast')
         };
@@ -281,6 +307,14 @@
             if (src) startRecognize();
         });
 
+        // 批量：导出 CSV / 复制全部 / 退出
+        els.batchCsv.addEventListener('click', exportBatchCsv);
+        els.batchCopy.addEventListener('click', function () {
+            const text = batchRowsText('\t');
+            if (text) copyText(text, '已复制全部结果');
+        });
+        els.batchExit.addEventListener('click', exitBatch);
+
         // 窗口尺寸变了要重画（画布是按容器尺寸算的）
         window.addEventListener('resize', function () {
             if (!built || !els.modal.classList.contains('open')) return;
@@ -338,6 +372,7 @@
     }
 
     function clearImage() {
+        if (batch) { batch = null; els.batch.classList.remove('show'); }
         src = null;
         srcSeq++;
         shownMode = null;
@@ -498,7 +533,7 @@
 
             case 'result':
                 if (d.id !== currentJobId) return;
-                onResult(d.payload);
+                onResult(d.payload, d.id);
                 break;
 
             case 'error':
@@ -513,6 +548,15 @@
                     if (!result) showEmpty();
                 } else if (d.id === currentJobId) {
                     hideLoading();
+                    if (batch && d.id === batchJobId) {
+                        // 批量里某一张失败不该打断整批：记一笔、接着跑下一张
+                        const it = batch.items[batch.i];
+                        if (it) { it.status = 'error'; it.err = d.message; }
+                        batch.i++;
+                        renderBatch();
+                        runBatchNext();
+                        break;
+                    }
                     showError('识别失败：' + d.message);
                     if (!result) showEmpty();
                     els.retryBtn.disabled = !src;
@@ -551,17 +595,25 @@
 
     function handleFiles(files) {
         if (!files || !files.length) return;
-        const file = files[0];
-        const isImage = /^image\//.test(file.type || '') ||
-            /\.(jpe?g|png|webp|bmp|gif|avif|heic|heif)$/i.test(file.name || '');
-        if (!isImage) {
-            showError('请选择一张图片文件。');
+        const imgs = [];
+        for (let i = 0; i < files.length; i++) {
+            const f = files[i];
+            const isImage = /^image\//.test(f.type || '') ||
+                /\.(jpe?g|png|webp|bmp|gif|avif|heic|heif)$/i.test(f.name || '');
+            if (isImage) imgs.push(f);
+        }
+        if (!imgs.length) {
+            showError('请选择图片文件。');
             return;
         }
-        loadFile(file);
+        // 一次拖进来多张 = 批量录入（单张仍是原来的"进去就出结果"）
+        if (imgs.length > 1) startBatch(imgs);
+        else loadFile(imgs[0]);
     }
 
     function loadFile(file) {
+        // 从批量切回单张：先把批量表收掉
+        if (batch) { batch = null; els.batch.classList.remove('show'); }
         clearError();
         showLoading('正在读取图片…', '');
         decodeImage(file).then(function (bmp) {
@@ -569,6 +621,7 @@
             if (bmp.close) { try { bmp.close(); } catch (e) { } }
             src = fitted;
             srcSeq++;
+            imgQuality = computeQuality(fitted.canvas);   // "拍不清"的分型提示要用
             shownMode = null;         // 换了图：下一帧必须淡入
             result = null;
             noteImg = null;
@@ -594,6 +647,184 @@
             hideLoading();
             showError('图片读取失败：' + errText(e));
         });
+    }
+
+    /* ============================ 批量录入 ============================ */
+
+    /**
+     * 一次拖进来多张 = 批量。左边照常显示"正在识别的那张"，右边换成一张表。
+     *
+     * ★ 必须**串行**：引擎那边一次只跑一张（onnx 推理中途打断会把会话搞坏），
+     *   所以这里是"发一张 → 等结果 → 记一行 → 下一张"。
+     * ★ 绝不写库：只出表格和 CSV，用户自己核对后再决定要不要录进藏品。
+     */
+    function startBatch(files) {
+        const list = Array.prototype.slice.call(files, 0, 40);
+        batch = {
+            items: list.map(function (f) {
+                return { file: f, name: f.name || '（粘贴的图片）', status: 'pending', serial: '', conf: 0, own: null, ms: 0, err: '' };
+            }),
+            i: 0
+        };
+        els.result.classList.remove('show');
+        els.empty.style.display = 'none';
+        els.batch.classList.add('show');
+        hideLoading();
+        clearError();
+        renderBatch();
+        runBatchNext();
+    }
+
+    function exitBatch() {
+        batch = null;
+        els.batch.classList.remove('show');
+        els.batchList.innerHTML = '';
+        if (!result) showEmpty();
+        else els.result.classList.add('show');
+    }
+
+    function runBatchNext() {
+        if (!batch) return;
+        if (batch.i >= batch.items.length) {
+            hideLoading();
+            setBatchHead('批量识别完成');
+            renderBatch();
+            return;
+        }
+        renderBatch();
+        const it = batch.items[batch.i];
+        it.status = 'running';
+        renderBatch();
+        showLoading('正在识别第 ' + (batch.i + 1) + ' / ' + batch.items.length + ' 张…', it.name);
+        waitEngine().then(runBatchItem, function () {
+            // 引擎都没起来：整批没法跑，直接把当前这张标失败并停在这
+            it.status = 'error';
+            it.err = '识别引擎加载失败';
+            hideLoading();
+            renderBatch();
+        });
+    }
+
+    function runBatchItem() {
+        if (!batch) return;
+        const it = batch.items[batch.i];
+        decodeImage(it.file).then(function (bmp) {
+            const fitted = fitToCanvas(bmp);
+            if (bmp.close) { try { bmp.close(); } catch (e) { } }
+            src = fitted;
+            srcSeq++;
+            imgQuality = computeQuality(fitted.canvas);
+            shownMode = null;
+            result = null;
+            noteImg = null;
+            previewNoteUrl = '';
+            els.drop.classList.add('has-image');
+            els.seg.classList.add('show');
+            setPreviewMode('orig');
+            const data = fitted.canvas.getContext('2d').getImageData(0, 0, src.w, src.h);
+            const copy = new Uint8Array(data.data);
+            const id = ++jobSeq;
+            currentJobId = id;
+            batchJobId = id;
+            sendEngine({ type: 'run', id: id, data: copy.buffer, w: src.w, h: src.h, ch: 4 }, [copy.buffer]);
+        }).catch(function (e) {
+            it.status = 'error';
+            it.err = errText(e);
+            batch.i++;
+            renderBatch();
+            runBatchNext();
+        });
+    }
+
+    function onBatchResult(payload) {
+        if (!batch) return;
+        const it = batch.items[batch.i];
+        if (it) {
+            const cands = (payload && payload.cands) || [];
+            const cand = cands[0];
+            it.status = cand ? 'done' : 'empty';
+            it.ms = (payload && payload.ms) || 0;
+            if (cand) {
+                it.serial = cand.text;
+                it.conf = cand.conf;
+                it.own = lookupOwned(cand.norm || textToNorm(cand.text))[0] || null;
+            }
+        }
+        hideLoading();
+        batch.i++;
+        renderBatch();
+        runBatchNext();
+    }
+
+    function setBatchHead(text) {
+        if (els.batchTitle) els.batchTitle.textContent = text || '批量识别';
+    }
+
+    function renderBatch() {
+        if (!batch) return;
+        const done = batch.items.filter(function (x) { return x.status !== 'pending' && x.status !== 'running'; }).length;
+        const ok = batch.items.filter(function (x) { return x.status === 'done'; }).length;
+        els.batchCount.textContent = done + ' / ' + batch.items.length + '，识别到 ' + ok + ' 张';
+        if (done < batch.items.length) setBatchHead('批量识别');
+        els.batchList.innerHTML = '';
+        batch.items.forEach(function (it, i) {
+            const row = document.createElement('div');
+            row.className = 'ocr-batch-row ' + it.status;
+            let right;
+            if (it.status === 'done') {
+                right = '<span class="ocr-batch-serial">' + esc(it.serial) + '</span>'
+                    + '<span class="ocr-batch-conf">' + (it.conf * 100).toFixed(1) + '%</span>'
+                    + '<span class="ocr-batch-own ' + (it.own ? 'hit' : 'miss') + '">'
+                    + (it.own ? '已收藏' : '未收藏') + '</span>';
+            } else if (it.status === 'running') {
+                right = '<span class="ocr-batch-hint">识别中…</span>';
+            } else if (it.status === 'empty') {
+                right = '<span class="ocr-batch-hint">没识别到冠号</span>';
+            } else if (it.status === 'error') {
+                right = '<span class="ocr-batch-hint err">' + esc(it.err || '失败') + '</span>';
+            } else {
+                right = '<span class="ocr-batch-hint">等待</span>';
+            }
+            row.innerHTML = '<span class="ocr-batch-no">' + (i + 1) + '</span>'
+                + '<span class="ocr-batch-name">' + esc(it.name) + '</span>'
+                + right;
+            els.batchList.appendChild(row);
+        });
+    }
+
+    function batchRowsText(sep) {
+        if (!batch) return '';
+        const lines = [];
+        batch.items.forEach(function (it, i) {
+            lines.push([
+                String(i + 1),
+                it.name,
+                it.status === 'done' ? it.serial : '',
+                it.status === 'done' ? it.conf.toFixed(3) : '',
+                it.own ? '已收藏' : '未收藏',
+                it.own ? it.own.condition : '',
+                it.own ? it.own.price : '',
+                it.status === 'done' ? String(it.ms) : '',
+                it.status === 'error' ? it.err : ''
+            ].join(sep));
+        });
+        return lines.join('\r\n');
+    }
+
+    function exportBatchCsv() {
+        if (!batch) return;
+        const head = ['序号', '文件', '冠号', '置信度', '是否已收藏', '评级', '买入价', '用时(ms)', '备注'].join(',');
+        const body = batchRowsText(',');
+        // BOM：Excel 双击打开中文不乱码
+        const blob = new Blob(['\ufeff' + head + '\r\n' + body], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ocr-batch-' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
     function decodeImage(file) {
@@ -649,7 +880,9 @@
         sendEngine({ type: 'run', id: id, data: copy.buffer, w: src.w, h: src.h, ch: 4 }, [copy.buffer]);
     }
 
-    function onResult(payload) {
+    function onResult(payload, id) {
+        // 批量模式下结果进队列表格，不走单张那套渲染
+        if (batch && id === batchJobId) { onBatchResult(payload); return; }
         hideLoading();
         els.retryBtn.disabled = false;
         result = payload || { cands: [] };
@@ -699,6 +932,168 @@
         return { text: '待核对', cls: 'warn' };
     }
 
+    /* ====================== 站内对账（按冠号查有没有） ====================== */
+
+    /**
+     * 冠号的归一化：全角/罗马字形/空格/大小写全部抹平，只剩 0-9A-Z。
+     * 站内搜索用的 normalizeForSearch 已经做了 NFKC + 去空白 + 小写，
+     * 这里再剥掉非字母数字（站里存的冠号可能写成 "Ⅸ 06173849"）。
+     */
+    function normKey(v) {
+        const s = (typeof normalizeForSearch === 'function')
+            ? normalizeForSearch(v)
+            : String(v === null || v === undefined ? '' : v).toLowerCase();
+        return s.toUpperCase().replace(/[^0-9A-Z]/g, '');
+    }
+
+    /**
+     * 在站内全部藏品里按冠号对账。
+     * 遍历方式与 search.js 的"按冠字号搜索"同一套数据形状：
+     *   getData(dataKey).series[].varieties[].copies[] 或 series[].copies[]
+     * 返回 [{name, series, condition, price, date, copyId}]，可能多件（同号多收藏）。
+     */
+    function lookupOwned(norm) {
+        const out = [];
+        if (!norm) return out;
+        if (typeof getData !== 'function' || typeof getAllDataKeys !== 'function') return out;
+        let keys;
+        try { keys = getAllDataKeys() || []; } catch (e) { return out; }
+        for (let k = 0; k < keys.length; k++) {
+            let data;
+            try { data = getData(keys[k]); } catch (e) { continue; }
+            if (!data || !data.series) continue;
+            for (let si = 0; si < data.series.length; si++) {
+                const series = data.series[si];
+                const groups = series.varieties
+                    ? series.varieties.map(function (v) { return { v: v, copies: v.copies || [] }; })
+                    : [{ v: null, copies: series.copies || [] }];
+                for (let gi = 0; gi < groups.length; gi++) {
+                    const copies = groups[gi].copies;
+                    for (let ci = 0; ci < copies.length; ci++) {
+                        const copy = copies[ci];
+                        if (!copy || !copy.version) continue;
+                        if (normKey(copy.version) !== norm) continue;
+                        out.push({
+                            name: groups[gi].v ? (groups[gi].v.varietyName || '') : (series.seriesName || ''),
+                            series: series.seriesName || '',
+                            condition: copy.condition || '',
+                            price: copy.price || '',
+                            date: copy.purchaseDate || '',
+                            copyId: copy.copyId || ''
+                        });
+                    }
+                }
+            }
+            // 同号多件都列出来没意义，前端只显示第一件 + 总数（见 renderOwn）
+            if (out.length > 20) break;
+        }
+        return out;
+    }
+
+    function renderOwn(cand) {
+        const el = els.own;
+        if (!el) return;
+        if (!cand) { el.style.display = 'none'; el.innerHTML = ''; return; }
+        const norm = overrideText ? textToNorm(overrideText) : (cand.norm || textToNorm(cand.text));
+        const hits = lookupOwned(norm);
+        el.style.display = '';
+        if (!hits.length) {
+            el.className = 'ocr-own miss';
+            el.innerHTML = '<span class="ocr-own-tag">未收藏</span>站内还没有这个冠号';
+            return;
+        }
+        const h = hits[0];
+        const bits = [];
+        if (h.condition) bits.push(h.condition);
+        if (h.price) bits.push(h.price);
+        if (h.date) bits.push(h.date);
+        el.className = 'ocr-own hit';
+        el.innerHTML = '<span class="ocr-own-tag">已收藏</span>'
+            + '<span class="ocr-own-name">' + esc(h.name) + (hits.length > 1 ? ' 等 ' + hits.length + ' 件' : '') + '</span>'
+            + (bits.length ? '<span class="ocr-own-meta">' + esc(bits.join(' · ')) + '</span>' : '');
+    }
+
+    /* ==================== 拍不清的判断（纯图像指标） ==================== */
+
+    /**
+     * 在长边 480 的灰度图上算两个指标：
+     *   lapVar —— 拉普拉斯响应的方差，越小越糊（<90 基本是虚焦/手抖）
+     *   glare  —— "接近纯白且几乎无彩"的像素占比，高就是反光/过曝
+     * 只用来**提示**，不参与打分：判错顶多多一句废话，不会影响识别结果。
+     */
+    function computeQuality(cv) {
+        try {
+            const maxSide = 480;
+            const s = Math.min(1, maxSide / Math.max(cv.width, cv.height));
+            const w = Math.max(16, Math.round(cv.width * s));
+            const h = Math.max(16, Math.round(cv.height * s));
+            const tmp = document.createElement('canvas');
+            tmp.width = w; tmp.height = h;
+            const ctx = tmp.getContext('2d');
+            ctx.drawImage(cv, 0, 0, w, h);
+            const d = ctx.getImageData(0, 0, w, h).data;
+            const gray = new Float32Array(w * h);
+            let bright = 0;
+            for (let i = 0, p = 0; i < w * h; i++, p += 4) {
+                const r = d[p], g = d[p + 1], b = d[p + 2];
+                gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+                const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+                const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+                if (mx >= 248 && (mx - mn) <= 14) bright++;
+            }
+            let sum = 0, sum2 = 0, n = 0;
+            for (let y = 1; y < h - 1; y++) {
+                for (let x = 1; x < w - 1; x++) {
+                    const i = y * w + x;
+                    const v = 4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - w] - gray[i + w];
+                    sum += v; sum2 += v * v; n++;
+                }
+            }
+            const mean = n ? sum / n : 0;
+            const lapVar = n ? Math.max(0, sum2 / n - mean * mean) : 0;
+            return { lapVar: Math.round(lapVar), glare: bright / (w * h) };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /** 一句话说明"这张图为什么可能不准"。没有明显问题时返回空串。 */
+    function qualityHint(hasResult) {
+        const q = imgQuality;
+        if (!q) return '';
+        // ★ 阈值是拿实测数据定的（长边 480 上的拉普拉斯方差）：
+        //   原图 9542~15647；缩到 25% 再放大 4918~8119；12% 2341~4167；6% 445~840。
+        //   所以 "800 以下=明显糊"、"1200 以下=偏糊"，再往下就全是糊图了。
+        const veryBlur = q.lapVar < 800;
+        const blur = q.lapVar < 1200;
+        const glare = q.glare >= 0.18;
+        if (!hasResult) {
+            if (veryBlur) return '照片偏糊：手稳一点、点一下屏幕对焦后再拍';
+            if (glare) return '画面有强反光：换个角度，别让灯光直射票面';
+            if (blur) return '照片略糊，冠号可能看不清：靠近一点或重新对焦';
+            return '';
+        }
+        const cand = currentCand();
+        // 有结果时只在"糊 + 置信度也不高"才提糊：置信度 0.99 旁边挂一句"可能不准"是自相矛盾
+        if (veryBlur || (blur && cand && cand.conf < 0.9)) return '照片偏糊，结果可能不准';
+        // 冠号框贴着摆正图的边：多半是票面被框少了一截，冠号被切掉一半
+        const note = result && result.note;
+        if (note && cand && cand.box) {
+            const ex = note.w * 0.015, ey = note.h * 0.015;
+            if (cand.box[0] <= ex || cand.box[1] <= ey || cand.box[2] >= note.w - ex || cand.box[3] >= note.h - ey) {
+                return '冠号贴着票面边缘，可能被裁掉了一截';
+            }
+        }
+        if (glare) return '画面有强反光，冠号可能被挡住';
+        return '';
+    }
+
+    /** 候选编号：①②③…（超过 20 个就退回普通数字） */
+    const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+    function circled(i) {
+        return i < CIRCLED.length ? CIRCLED.charAt(i) : String(i + 1);
+    }
+
     function renderResult() {
         if (!result) { els.result.classList.remove('show'); return; }
         els.result.classList.add('show');
@@ -712,9 +1107,16 @@
             els.serial.classList.add('empty');
             els.status.textContent = '无结果';
             els.status.className = 'ocr-status weak';
-            els.meta.textContent = '用时 ' + (result.ms || 0) + ' 毫秒，试试让票面占满画面、避开反光';
+            // ★ 失败也要分型：糊了 / 反光了 / 真的没有，三种应对完全不同，
+            //   只给一句"没找到"等于让用户自己猜。
+            const why = qualityHint(false);
+            els.meta.textContent = '用时 ' + (result.ms || 0) + ' 毫秒'
+                + (why ? '' : '，试试让票面占满画面、避开反光');
+            els.quality.textContent = why;
+            els.quality.classList.toggle('show', !!why);
             els.altsBlock.style.display = 'none';
             els.candsBlock.style.display = 'none';
+            if (els.own) els.own.style.display = 'none';
             els.copyBtn.disabled = true;
             els.jsonBtn.disabled = false;
             return;
@@ -732,6 +1134,14 @@
         if (result.ms) meta += '，用时' + result.ms + '毫秒';
         if (result.view && !result.view.hasNote) meta += '，未定位到票面（整图识别）';
         els.meta.textContent = meta;
+
+        // 质量提示（明显糊/反光/冠号贴边才出现，正常图不占版面）
+        const why = qualityHint(true);
+        els.quality.textContent = why;
+        els.quality.classList.toggle('show', !!why);
+
+        // 站内对账：已收藏就报评级/买入价，没有就说没有
+        renderOwn(cand);
 
         els.copyBtn.disabled = false;
         els.jsonBtn.disabled = false;
@@ -754,13 +1164,16 @@
         });
 
         // 其它候选（连体钞一张上有多个冠号时全部列出来，点哪条哪条当主结果）
+        // ★ 每条前面带 ①②③，和图上框的编号一一对应：一张图上有三处冠号时，
+        //   "刚才看的是哪一处"靠编号就能对上，不用来回猜。
         els.candsBlock.style.display = cands.length > 1 ? '' : 'none';
         els.cands.innerHTML = '';
         cands.forEach(function (c, i) {
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'ocr-cand' + (i === pickedIndex ? ' active' : '');
-            b.innerHTML = '<span class="ocr-cand-text">' + esc(c.text) + '</span>'
+            b.innerHTML = '<span class="ocr-cand-no">' + circled(i) + '</span>'
+                + '<span class="ocr-cand-text">' + esc(c.text) + '</span>'
                 + '<span class="ocr-cand-meta">' + (c.conf * 100).toFixed(1) + '%</span>';
             b.addEventListener('click', function () {
                 pickedIndex = i;
@@ -931,6 +1344,28 @@
             strokeQuadRect(ctx, cands[i].rect, s, 'rgba(150,150,150,0.85)', Math.max(1, canvas.width / 700));
         }
         if (cand) strokeQuadRect(ctx, cand.rect, s, themeColor(), Math.max(2, canvas.width / 320));
+
+        // 编号：和右侧候选列表的 ①②③ 对应（只标"这张图上真有多处冠号"的时候）
+        if (cands.length > 1) {
+            const rad = Math.max(9, Math.round(canvas.width / 55));
+            for (let i = 0; i < cands.length; i++) {
+                const r = cands[i].rect;
+                if (!r) continue;
+                const active = cands[i] === cand;
+                // 放在框的左上角外侧，框本身不被盖住
+                const bx = Math.max(rad + 1, Math.min(canvas.width - rad - 1, r.cx * s - r.w * s / 2));
+                const by = Math.max(rad + 1, Math.min(canvas.height - rad - 1, r.cy * s - r.h * s / 2));
+                ctx.beginPath();
+                ctx.arc(bx, by, rad, 0, Math.PI * 2);
+                ctx.fillStyle = active ? themeColor() : 'rgba(70,70,70,0.82)';
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.font = Math.round(rad * 1.15) + 'px system-ui, -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(circled(i), bx, by + rad * 0.06);
+            }
+        }
     }
 
     function drawNote(ctx, canvas, maxW, maxH, cand) {
