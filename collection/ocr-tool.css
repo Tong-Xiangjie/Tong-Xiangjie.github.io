@@ -59,6 +59,8 @@ body.ocr-modal-open { overflow: hidden; }
     overflow: hidden;
     animation: ocrCardIn 0.22s var(--ease-out, ease-out);
 }
+/* 卡片用 tabindex="-1" 接焦点（否则焦点会落在关闭按钮上、带出一圈焦点框） */
+.ocr-card:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
     .ocr-modal, .ocr-card, .ocr-modal.closing, .ocr-modal.closing .ocr-card { animation: none; }
 }
@@ -78,7 +80,7 @@ body.ocr-modal-open { overflow: hidden; }
     font-weight: 600;
     line-height: 1.2;
 }
-/* 「已接入 DeepSee Vision 1.0」：跟标题同一行，说明这条链路用了什么模型 */
+/* 「已接入 Numis Eye 1.0」：跟标题同一行，说明这条链路用了什么模型 */
 .ocr-badge {
     display: inline-flex;
     align-items: center;
@@ -118,6 +120,11 @@ body.ocr-modal-open { overflow: hidden; }
     transition: background 0.15s ease, color 0.15s ease;
 }
 .ocr-close:hover { background: var(--bg); color: var(--text); }
+/* 打开弹窗时会 focus 到关闭按钮（键盘用户直接 Esc 走人），但鼠标/触屏点开时
+   不该亮出那一圈焦点框 —— 只对 :focus-visible 给样式。 */
+.ocr-close:focus { outline: none; }
+.ocr-close:focus-visible { outline: 2px solid var(--theme); outline-offset: 1px; }
+
 
 /* ---------------- 主体：左图右结果 ---------------- */
 .ocr-body {
@@ -500,5 +507,7 @@ body.ocr-modal-open { overflow: hidden; }
         padding: 10px;
     }
     .ocr-right { flex: 1 1 auto; padding: 12px; }
+    /* 手机上左右分区之后剩余高度不大，空态再垂直居中就会顶出一大块空白，改成靠上 */
+    .ocr-empty { margin: 2px 0 0; }
     .ocr-serial { font-size: 1.35rem; }
 }

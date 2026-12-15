@@ -4,7 +4,7 @@
 // 入口在「我的 → 工具箱」（settings.js 的 renderSettingsPage，和「文章 HTML 生成器」并列）。
 //
 // 结构：
-//   ┌ OCR识别  [已接入 DeepSee Vision 1.0] ─────────────┐
+//   ┌ OCR识别  [已接入 Numis Eye 1.0] ─────────────┐
 //   │ 左：拖图 / 选择图片 / 拍照 / Ctrl+V，下面是画布       │ 右：冠号 + 备选 + 操作
 //   └────────────────────────────────────────────────┘
 //
@@ -71,10 +71,10 @@
         wrap.className = 'ocr-modal';
         wrap.id = 'ocrModal';
         wrap.innerHTML = [
-            '<div class="ocr-card" role="dialog" aria-modal="true" aria-label="OCR识别">',
+            '<div class="ocr-card" role="dialog" aria-modal="true" aria-label="OCR识别" tabindex="-1">',
             '  <div class="ocr-head">',
             '    <h3 class="ocr-title">OCR识别</h3>',
-            '    <span class="ocr-badge">已接入 DeepSee Vision 1.0</span>',
+            '    <span class="ocr-badge">已接入 Numis Eye 1.0</span>',
             '    <span class="ocr-head-spacer"></span>',
             '    <button type="button" class="ocr-close" id="ocrClose" title="关闭">×</button>',
             '  </div>',
@@ -199,9 +199,17 @@
         els.camBtn.addEventListener('click', function () { els.camera.click(); });
         // ★ 电脑上「拍照」和「选择图片」打开的是同一个文件对话框（没有摄像头入口，
         //   capture 属性只对手机有意义），按钮留着只会让人以为功能坏了 —— 直接藏掉。
-        //   触屏设备（pointer:coarse）才显示。
-        const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-        if (!coarse) els.camBtn.style.display = 'none';
+        //   用 matchMedia 的 change 事件而不是开机查一次：平板/触屏本/开发者工具切换
+        //   设备模拟时，指针类型是会变的。
+        const coarseMq = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+        const syncCamBtn = function () {
+            els.camBtn.style.display = (coarseMq && coarseMq.matches) ? '' : 'none';
+        };
+        syncCamBtn();
+        if (coarseMq) {
+            if (coarseMq.addEventListener) coarseMq.addEventListener('change', syncCamBtn);
+            else if (coarseMq.addListener) coarseMq.addListener(syncCamBtn);
+        }
         els.file.addEventListener('change', function () {
             handleFiles(els.file.files);
             els.file.value = '';
@@ -292,7 +300,10 @@
         els.modal.classList.add('open');
         // 独立类名：不动 body.modal-open（大图灯箱用的），两边同时开也不会互相解锁
         document.body.classList.add('ocr-modal-open');
-        try { els.close.focus({ preventScroll: true }); } catch (e) { }
+        // 焦点给卡片本身（tabindex=-1）而不是关闭按钮：按钮一聚焦就会带出焦点框，
+        // 看着像被"高亮选中"了。卡片接住焦点后 Tab / Esc 的行为不变。
+        const cardEl = els.modal.querySelector('.ocr-card');
+        if (cardEl) { try { cardEl.focus({ preventScroll: true }); } catch (e) { } }
 
         // 把引擎起来：模型下载要一会儿，趁用户选图的空档先跑
         ensureIframe();
@@ -769,7 +780,7 @@
         const cand = currentCand();
         const out = {
             tool: 'OCR识别',
-            engine: 'DeepSee Vision 1.0',
+            engine: 'Numis Eye 1.0',
             serial: displayText() || '',
             normalized: cand ? (overrideText ? textToNorm(overrideText) : cand.norm) : '',
             confidence: cand ? Number(cand.conf.toFixed(4)) : null,
