@@ -337,6 +337,9 @@
 
     function clearImage() {
         src = null;
+        srcSeq++;
+        shownMode = null;
+        shownSeq = -1;
         result = null;
         noteImg = null;
         previewNoteUrl = '';
@@ -543,6 +546,8 @@
             const fitted = fitToCanvas(bmp);
             if (bmp.close) { try { bmp.close(); } catch (e) { } }
             src = fitted;
+            srcSeq++;
+            shownMode = null;         // 换了图：下一帧必须淡入
             result = null;
             noteImg = null;
             previewNoteUrl = '';
@@ -778,11 +783,15 @@
 
     /* ============================ 画布预览 ============================ */
 
-    // ★ 双层画布：两层都绝对定位居中、max-width/height 100%，只是透明度互换。
-    //   切换「原图 / 摆正 / 放大」时新图先画在**背面**那层，再交叉淡入 —— 这样既不是
-    //   "同一块画布被瞬间重绘"的突变，两层的宽高比不同（放大是长条）也不会互相挤压。
+    // ★ 双层画布：两层都绝对定位居中、max-width/height 100%，靠透明度互换。
+    //   但**只在"图真的换了"的时候才淡入**（首张、换图、进出「放大」）；
+    //   「原图 ↔ 摆正」是同一张票面上的两种看法，底的图没变、只是框的位置挪了，
+    //   这时候整张图淡出淡入反而像闪了一下 —— 直接原地重绘，只有框会动。
     let frontCanvas = null;
     let backCanvas = null;
+    let shownMode = null;    // 当前可见层画的是哪个模式
+    let shownSeq = -1;       // 当前可见层对应第几张图（loadFile / clearImage 时 +1）
+    let srcSeq = 0;
 
     function initLayers() {
         if (frontCanvas) return;
@@ -817,7 +826,13 @@
     function drawPreview() {
         if (!src || !built) return;
         initLayers();
-        const canvas = backCanvas;
+
+        // 什么时候值得淡入：第一次画、换了另一张图、或者进出「放大」（取景完全不同）
+        const fade = shownMode === null
+            || shownSeq !== srcSeq
+            || (previewMode === 'zoom') !== (shownMode === 'zoom');
+
+        const canvas = fade ? backCanvas : frontCanvas;
         const ctx = canvas.getContext('2d');
         const stage = els.stage;
         const maxW = Math.max(200, (stage.clientWidth || 520) - 2);
@@ -834,12 +849,19 @@
             drawOriginal(ctx, canvas, maxW, maxH, cand);
         }
 
-        // 画完了才交换两层：新的一层淡入、旧的淡出
-        canvas.style.opacity = '1';
-        frontCanvas.style.opacity = '0';
-        const tmp = frontCanvas;
-        frontCanvas = backCanvas;
-        backCanvas = tmp;
+        if (fade) {
+            // 画完才交换两层：新的一层淡入、旧的淡出
+            canvas.style.opacity = '1';
+            frontCanvas.style.opacity = '0';
+            const tmp = frontCanvas;
+            frontCanvas = backCanvas;
+            backCanvas = tmp;
+        } else {
+            // 原地重绘：图上不闪，只有框跟着换位置
+            canvas.style.opacity = '1';
+        }
+        shownMode = previewMode;
+        shownSeq = srcSeq;
     }
 
     function fitCanvas(canvas, imW, imH, maxW, maxH) {
