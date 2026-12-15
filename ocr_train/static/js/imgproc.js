@@ -1627,10 +1627,87 @@
   }
 
   /**
+   * 摆正图里「票面上沿」在哪 —— 评级盒照片专用。
+   *
+   * 壳内的标签条和票面常常被纸面框框成一整块：塑料钞底色和标签条一样亮，
+   * 中间只隔一条窄窄的深色内衬，纸面框顺着壳内那圈细亮边把两者连了起来。
+   * 结果摆正图顶上顶着整条 ACG 标签，标签上的「冠号：YR735333」「2014年拾圓」
+   * 又被识别成冠号混进候选（港币塑料钞就是这么「看着不好」的）。
+   *
+   * 做法：在摆正图上按「有色且够亮」再取一次最大色块，先开运算把壳那圈细亮边
+   * 腐蚀掉，标签条自己长宽比就很扁（≈6）会被下面那道闸弹掉，剩下的大块就是票面。
+   * 只返回它上沿要切掉的行数，左右和下面都不动 —— 标签永远在票面上方，
+   * 横着切不会切到贴边印的真号。
+   *
+   * 三道闸，缺一不可：
+   *   1. 色块得是「一张票」的形状：长宽比 1.4~3.0、占摆正图 20%~85%
+   *      （几乎占满说明本来就是票面，不用切）
+   *   2. 它上方紧邻的位置必须有条暗内衬（很暗、横贯整幅）—— 白纸边、浅色
+   *      纸头不会有这条暗带，这样不会把票面上沿误当成标签切掉
+   *   3. 切掉的不能太薄（≥6% 高），否则收益不值当
+   *
+   * 返回要切掉的行数（摆正图坐标），不切返回 0。
+   */
+  function labelTopCut(img) {
+    const small = downscale(img, 480);
+    const w = small.w, h = small.h, n = w * h;
+    const vs = hsvVS(small);
+    const V = vs.V, S = vs.S;
+    const m = new Uint8Array(n);
+    for (let i = 0; i < n; i++) m[i] = (S[i] > 18 && V[i] > 110) ? 255 : 0;
+    const k = Math.max(3, Math.round(w * 0.012)) | 1;
+    const mm = closeRect(dilateRect(erodeRect(m, w, h, k), w, h, k), w, h,
+      Math.max(3, Math.round(w * 0.006)) | 1);
+    const cc = connectedComponents(mm, w, h, true);
+    let best = null, bestSc = 0;
+    for (let i = 1; i <= cc.count; i++) {
+      const s = cc.stats[i];
+      if (s.w < 24 || s.h < 24) continue;
+      const fill = s.area / (s.w * s.h);
+      if (fill < 0.5) continue;
+      const ar = Math.max(s.w, s.h) / Math.max(1, Math.min(s.w, s.h));
+      if (ar < 1.4 || ar > 3.0) continue;
+      const cover = (s.w * s.h) / n;
+      if (cover < 0.2 || cover > 0.85) continue;
+      const sc = s.area * fill;
+      if (sc > bestSc) { bestSc = sc; best = s; }
+    }
+    if (!best) return 0;
+    // 闸 2：上沿外侧要有一条暗内衬，比票面本身明显暗。
+    // 基准取「票面里 V 的中位数」，不取最上面几行的均值 —— 塑料钞上半幅本来就
+    // 偏暗偏灰，拿局部均值当基准，暗带就不够暗了（hk6 那张就是这么漏判的）。
+    const rowV = function (y) {
+      let sum = 0;
+      for (let x = 0; x < w; x++) sum += V[y * w + x];
+      return sum / w;
+    };
+    let darkMin = 255;
+    const yTop = best.y;
+    for (let y = Math.max(0, yTop - Math.round(h * 0.08)); y < yTop; y++) {
+      const v = rowV(y);
+      if (v < darkMin) darkMin = v;
+    }
+    const inVals = [];
+    const yEnd = Math.min(h, yTop + best.h), xEnd = Math.min(w, best.x + best.w);
+    for (let y = yTop; y < yEnd; y++) {
+      for (let x = best.x; x < xEnd; x++) inVals.push(V[y * w + x]);
+    }
+    if (!inVals.length) return 0;
+    inVals.sort(function (a, b) { return a - b; });
+    const medV = inVals[inVals.length >> 1];
+    if (!medV || darkMin > medV * 0.6) return 0;
+    // 闸 3：切掉的高度；往上多留 1% 免得切到纸边
+    const y = Math.round((yTop - h * 0.01) * (img.h / h));
+    if (y <= img.h * 0.06) return 0;
+    return y;
+  }
+
+  /**
    * 透视校正 + 裁切，等价 crop_note.note_view。
-   * 返回 {img, quad, H, Hinv, rect, angle, M, Minv, x0, y0}
+   * 返回 {img, quad, H, Hinv, yTop, rect, angle, M, Minv, x0, y0}
    *   quad  —— 原图里的四角（找不到票面时为 null）
    *   H     —— 原图 → 摆正图的单应（仿射兜底时为 null）
+   *   yTop  —— 摆正图顶部切掉的评级标签高度（没切为 0）
    *   rect  —— 四角的最小外接旋转矩形（显示/角度用，兼容旧接口）
    */
   function noteView(img, rectIn) {
@@ -1694,13 +1771,16 @@
       };
     }
     const out = warpPerspective(img, Hm, tg.w + pad * 2, tg.h + pad * 2);
+    // 评级盒照片：摆正后顶上顶着整条标签（见 labelTopCut），把它切掉
+    const yTop = labelTopCut(out);
+    const noteImg = yTop > 0 ? cropImage(out, 0, yTop, out.w, out.h - yTop) : out;
     const mr = minAreaRect(quad2.map(function (p) { return { x: p[0], y: p[1] }; }));
     let angle = Math.atan2(quad[1][1] - quad[0][1], quad[1][0] - quad[0][0]) * 180 / Math.PI;
     while (angle <= -90) angle += 180;
     while (angle > 90) angle -= 180;
     return {
-      img: out, quad: quad2,
-      H: Hm, Hinv: invert3(Hm),
+      img: noteImg, quad: quad2,
+      H: Hm, Hinv: invert3(Hm), yTop: yTop,
       rect: mr ? { cx: mr.cx, cy: mr.cy, w: mr.rw, h: mr.rh, a: mr.ang } : null,
       angle: angle, M: null, Minv: null, x0: 0, y0: 0
     };
@@ -1740,7 +1820,10 @@
   function mapBoxBack(view, box) {
     let pts;
     if (view.Hinv) {
-      pts = [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]]
+      // 摆正图上可能切掉了顶部的评级标签（view.yTop），框坐标要加回来
+      const yt = view.yTop || 0;
+      pts = [[box[0], box[1] + yt], [box[2], box[1] + yt],
+        [box[2], box[3] + yt], [box[0], box[3] + yt]]
         .map(function (p) { return applyH(view.Hinv, p[0], p[1]); });
     } else if (view.rect && view.Minv) {
       const Mi = view.Minv;

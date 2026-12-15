@@ -8,6 +8,10 @@
       首位 2-9 → 补到 6 行；首位 0/1 → 补到 3 行。
       val.txt 不动，避免验证集被污染。
 用法：python scripts/boost_digits.py [--write]
+
+实测结论（2026-12-14）：这套过采样不值得用。train 1187→1316 行重训后
+val acc 0.8542→0.8542、norm_edit_dis 0.9436→0.9345，回归从 21/22 掉到
+18/22（r2、r5、f1 都坏，k09 只从第 3 升到第 2）。脚本留作记录，别再跑。
 """
 import argparse
 import shutil
