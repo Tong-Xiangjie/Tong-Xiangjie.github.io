@@ -839,11 +839,15 @@ function initRouter() {
     if (!location.hash && !window.dshHome) syncRoute();
 }
 
-// ========== 普通加载/刷新：不恢复任何旧深链 ==========
-// 用户 2026-12：一旦重新打开网站，之前的全部状态都清空 —— 包括浏览器开机后
-// 自动恢复的旧标签 URL、主页图版用的“上次位置”记忆（localStorage）。
-// 做法：每次页面加载先清掉 dsh:last-route:*，初始 hash 一律丢掉回主页；
-// 只有带 share= 的分享链接例外。页面内导航照常写 hash/记忆，本次会话内可用。
+// ========== 普通加载/刷新：保留深链接，只丢"临时状态" ==========
+// 2026-12 的旧策略是"重新打开网站一律回主页、初始 hash 全丢掉"（怕浏览器开机
+// 恢复的旧标签把人带到过期页面）。用户实测后要求改回来：
+//   刷新时**不能**把当前深链接抹掉 —— 深链接指向的东西（哪个板块、哪个分类、
+//   哪篇文章、哪个专题）必须保留；
+//   可以丢的是"临时状态"：滚动位置、主页图版的"上次位置"记忆（dsh:last-route:*）。
+// 所以这里不再改写地址栏，只清 localStorage 里的位置记忆，然后把 hash 原样应用。
+// 地址栏里的旧搜索深链会不会"看着乱"：会，但那是用户自己刷新出来的页面，
+// 保留比静默改写更符合直觉 —— 而且这正是他要的。
 function clearPersistedRouteMemory() {
     try {
         const keys = [];
@@ -858,15 +862,6 @@ function clearPersistedRouteMemory() {
 function applyInitialRoute() {
     let hash = location.hash;
     if (hash === '#') hash = '';
-    const isShare = /[?&]share=/.test(location.search + location.hash);
-    if (hash && !isShare) {
-        try {
-            // 同时把地址栏也清回板块根，避免用户看到/再复制旧搜索深链。
-            history.replaceState(history.state, '',
-                location.pathname + location.search);
-        } catch (e) { }
-        hash = '';
-    }
     if (!hash) {
         // ★ 空 hash = 主页（home.js）。渲染失败才退回原来的"写 #notes"。
         if (window.dshHome && window.dshHome.enter()) return;
