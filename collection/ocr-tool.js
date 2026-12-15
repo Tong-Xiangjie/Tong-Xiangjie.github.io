@@ -136,9 +136,6 @@
             '        </div>',
             '        <div class="ocr-actions">',
             '          <button type="button" class="ocr-btn primary" id="ocrCopyBtn">复制</button>',
-            '          <button type="button" class="ocr-btn" id="ocrSearchBtn">在纸币中搜索</button>',
-            '        </div>',
-            '        <div class="ocr-actions ocr-actions-sub">',
             '          <button type="button" class="ocr-btn" id="ocrJsonBtn">复制 JSON</button>',
             '          <button type="button" class="ocr-btn" id="ocrRetryBtn">重新识别</button>',
             '        </div>',
@@ -182,7 +179,6 @@
             candsBlock: byId('ocrCandsBlock'),
             cands: byId('ocrCands'),
             copyBtn: byId('ocrCopyBtn'),
-            searchBtn: byId('ocrSearchBtn'),
             jsonBtn: byId('ocrJsonBtn'),
             retryBtn: byId('ocrRetryBtn'),
             error: byId('ocrError'),
@@ -268,11 +264,6 @@
         els.copyBtn.addEventListener('click', function () {
             const t = displayText();
             if (t) copyText(t, '已复制冠号');
-        });
-        els.searchBtn.addEventListener('click', function () {
-            const c = currentCand();
-            if (!c) return;
-            searchInNotes(overrideText ? textToNorm(overrideText) : (c.norm || textToNorm(c.text)));
         });
         els.jsonBtn.addEventListener('click', function () {
             if (!result) return;
@@ -694,7 +685,6 @@
             els.altsBlock.style.display = 'none';
             els.candsBlock.style.display = 'none';
             els.copyBtn.disabled = true;
-            els.searchBtn.disabled = true;
             els.jsonBtn.disabled = false;
             return;
         }
@@ -713,7 +703,6 @@
         els.meta.textContent = meta;
 
         els.copyBtn.disabled = false;
-        els.searchBtn.disabled = false;
         els.jsonBtn.disabled = false;
 
         // 备选：同一处冠号里 Ⅴ/Ⅵ、Ⅸ/Ⅹ 这类只差一个 Ⅰ 的字形，点一下换过去
@@ -949,7 +938,7 @@
         ctx.drawImage(noteImg, x1, y1, rw, rh, 0, 0, canvas.width, canvas.height);
     }
 
-    /* ============================ 复制 / 搜索 ============================ */
+    /* ============================ 复制 ============================ */
 
     function copyText(text, tip) {
         const done = function () { toast(tip || '已复制'); };
@@ -973,7 +962,12 @@
         if (ok) done(); else toast('复制失败，请手动选择文本');
     }
 
-    /** 罗马数字字形 → ASCII（Ⅰ→I、Ⅴ→V …），去掉空格与其它符号，得到站内搜索用的关键词 */
+    /**
+     * 罗马数字字形 → ASCII（Ⅰ→I、Ⅴ→V …），去掉空格与其它符号。
+     * ★ 只用于「复制 JSON」里的 normalized 字段：用户要拿这串去站内搜索时，
+     *   搜索栏会走 normalizeForSearch（NFKC + 去空白 + 小写），"IX06173849"
+     *   能命中站里存的 "Ⅸ 06173849"。
+     */
     const ROMAN_ASCII = {
         'Ⅰ': 'I', 'Ⅱ': 'II', 'Ⅲ': 'III', 'Ⅳ': 'IV', 'Ⅴ': 'V', 'Ⅵ': 'VI',
         'Ⅶ': 'VII', 'Ⅷ': 'VIII', 'Ⅸ': 'IX', 'Ⅹ': 'X'
@@ -982,32 +976,5 @@
         let out = '';
         for (const ch of String(s || '')) out += (ROMAN_ASCII[ch] !== undefined ? ROMAN_ASCII[ch] : ch);
         return out.toUpperCase().replace(/[^0-9A-Z]/g, '');
-    }
-
-    /**
-     * 在纸币板块里按冠字号搜索。
-     * ★ 搜索栏的字段值会经过 normalizeForSearch（NFKC + 去空白 + 小写），所以
-     *   把冠号写成 "IX06173849" 也能命中站里存的 "Ⅸ 06173849"。
-     */
-    function searchInNotes(keyword) {
-        if (!keyword) return;
-        closeModal();
-        try {
-            const inSettings = (typeof isSettingsMode !== 'undefined') && isSettingsMode;
-            const mode = (typeof currentMode !== 'undefined') ? currentMode : null;
-            if ((inSettings || mode !== 'notes') && typeof enterNotesOrCoinsTab === 'function'
-                && typeof MODE !== 'undefined') {
-                enterNotesOrCoinsTab(MODE.NOTES);
-            }
-            const typeSel = document.getElementById('searchType');
-            const input = document.getElementById('searchInput');
-            if (!typeSel || !input) return;
-            typeSel.value = 'version';
-            typeSel.dispatchEvent(new Event('change', { bubbles: true }));
-            input.value = keyword;
-            if (typeof doSearch === 'function') doSearch();
-        } catch (e) {
-            console.warn('[ocr] 跳转搜索失败：', e);
-        }
     }
 })();

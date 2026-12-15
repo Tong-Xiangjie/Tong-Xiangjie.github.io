@@ -446,7 +446,6 @@ body.ocr-modal-open { overflow: hidden; }
 }
 .ocr-btn.primary:hover { color: #fff; filter: brightness(1.06); }
 .ocr-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.ocr-actions-sub { margin-top: 2px; }
 
 /* 错误提示 */
 .ocr-error {
