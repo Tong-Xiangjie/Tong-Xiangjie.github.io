@@ -51,6 +51,7 @@
     let currentJobId = 0;
     let stepCount = 0;
     let toastTimer = 0;
+    let closeTimer = 0;      // 关窗动画的收尾定时器（关了立刻开会把它清掉）
 
     function esc(s) {
         return String(s === null || s === undefined ? '' : s)
@@ -80,7 +81,11 @@
             '  <div class="ocr-body">',
             '    <div class="ocr-left">',
             '      <div class="ocr-drop" id="ocrDrop">',
-            '        <div class="ocr-stage" id="ocrStage"><canvas class="ocr-canvas" id="ocrCanvas"></canvas></div>',
+            '        <div class="ocr-stage" id="ocrStage">',
+            '          <canvas class="ocr-canvas" id="ocrCanvas"></canvas>',
+            '          <canvas class="ocr-canvas" id="ocrCanvasBuf"></canvas>',
+            '        </div>',
+            '        <button type="button" class="ocr-clear" id="ocrClear" title="清空图片">清空 ×</button>',
             '        <div class="ocr-drop-hint">',
             '          <div class="ocr-drop-title">拖图到这里</div>',
             '          <div class="ocr-drop-actions">',
@@ -91,6 +96,7 @@
             '        </div>',
             '      </div>',
             '      <div class="ocr-seg" id="ocrSeg">',
+            '        <span class="ocr-seg-pill" id="ocrSegPill" aria-hidden="true"></span>',
             '        <button type="button" class="ocr-seg-btn active" data-mode="orig">原图</button>',
             '        <button type="button" class="ocr-seg-btn" data-mode="note">摆正</button>',
             '        <button type="button" class="ocr-seg-btn" data-mode="zoom">放大</button>',
@@ -100,12 +106,18 @@
             '      <div class="ocr-loading data-loading" id="ocrLoading">',
             '        <div class="data-loading-text" id="ocrLoadingText">正在准备…</div>',
             '        <div class="data-loading-file" id="ocrLoadingFile"></div>',
-            '        <div class="data-loading-bar"><div class="data-loading-fill" id="ocrLoadingFill"></div></div>',
+            '        <div class="ocr-loading-track"><span class="ocr-loading-flow"></span></div>',
             '      </div>',
             '      <div class="ocr-empty" id="ocrEmpty">',
-            '        <p class="ocr-note">只识别<b>纸币冠号</b>（冠字 + 号码），不是通用文字识别。</p>',
-            '        <p class="ocr-note">识别在本机浏览器里完成，图片不会上传到任何服务器。</p>',
-            '        <p class="ocr-note">首次使用需要下载识别模型（约 24MB），之后走本地缓存。</p>',
+            '        <svg class="ocr-empty-icon" width="34" height="34" viewBox="0 0 24 24" fill="none"',
+            '             stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">',
+            '          <rect x="2.5" y="6" width="19" height="12" rx="2"></rect>',
+            '          <circle cx="12" cy="12" r="2.6"></circle>',
+            '        </svg>',
+            '        <p class="ocr-empty-title">识别结果会出现在这里</p>',
+            '        <p class="ocr-empty-text">只认纸币冠号（冠字 + 号码），不是通用文字识别。</p>',
+            '        <p class="ocr-empty-text">图片只在本机浏览器里计算，不会上传。</p>',
+            '        <p class="ocr-empty-meta">首次使用需下载识别模型（约 24MB），之后走本地缓存。</p>',
             '      </div>',
             '      <div class="ocr-result" id="ocrResult">',
             '        <div class="ocr-row-label">冠号</div>',
@@ -149,7 +161,10 @@
             drop: byId('ocrDrop'),
             stage: byId('ocrStage'),
             canvas: byId('ocrCanvas'),
+            canvasBuf: byId('ocrCanvasBuf'),
+            clearBtn: byId('ocrClear'),
             seg: byId('ocrSeg'),
+            segPill: byId('ocrSegPill'),
             pickBtn: byId('ocrPickBtn'),
             camBtn: byId('ocrCamBtn'),
             file: byId('ocrFile'),
@@ -157,7 +172,6 @@
             loading: byId('ocrLoading'),
             loadingText: byId('ocrLoadingText'),
             loadingFile: byId('ocrLoadingFile'),
-            loadingFill: byId('ocrLoadingFill'),
             empty: byId('ocrEmpty'),
             result: byId('ocrResult'),
             serial: byId('ocrSerial'),
@@ -187,6 +201,11 @@
 
         els.pickBtn.addEventListener('click', function () { els.file.click(); });
         els.camBtn.addEventListener('click', function () { els.camera.click(); });
+        // ★ 电脑上「拍照」和「选择图片」打开的是同一个文件对话框（没有摄像头入口，
+        //   capture 属性只对手机有意义），按钮留着只会让人以为功能坏了 —— 直接藏掉。
+        //   触屏设备（pointer:coarse）才显示。
+        const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (!coarse) els.camBtn.style.display = 'none';
         els.file.addEventListener('change', function () {
             handleFiles(els.file.files);
             els.file.value = '';
@@ -194,6 +213,10 @@
         els.camera.addEventListener('change', function () {
             handleFiles(els.camera.files);
             els.camera.value = '';
+        });
+        els.clearBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            clearImage();
         });
 
         // 拖放：整个左栏都能接（用户第一反应就是往图上拖）
@@ -261,7 +284,9 @@
 
         // 窗口尺寸变了要重画（画布是按容器尺寸算的）
         window.addEventListener('resize', function () {
-            if (built && els.modal.classList.contains('open') && src) drawPreview();
+            if (!built || !els.modal.classList.contains('open')) return;
+            moveSegPill();
+            if (src) drawPreview();
         });
     }
 
@@ -270,6 +295,9 @@
     function openModal() {
         buildDOM();
         if (els.modal.classList.contains('open')) return;
+        // 上一次的收尾动画可能还在跑（关了立刻开）
+        els.modal.classList.remove('closing');
+        clearTimeout(closeTimer);
         els.modal.classList.add('open');
         // 独立类名：不动 body.modal-open（大图灯箱用的），两边同时开也不会互相解锁
         document.body.classList.add('ocr-modal-open');
@@ -278,17 +306,55 @@
         // 把引擎起来：模型下载要一会儿，趁用户选图的空档先跑
         ensureIframe();
         if (!engineReady) {
-            showLoading('首次使用需要下载识别模型（约 24MB）…', 0);
+            showLoading('首次使用需要下载识别模型（约 24MB）…', '');
+        } else if (!result && src) {
+            showEmpty();
         } else if (!result) {
+            hideLoading();
             showEmpty();
         }
-        requestAnimationFrame(function () { if (src) drawPreview(); });
+        requestAnimationFrame(function () {
+            moveSegPill();
+            if (src) drawPreview();
+        });
     }
 
+    /**
+     * 关闭：先播 180ms 的淡出 + 缩小，动画结束再真正隐藏。
+     * ★ 逻辑上"已经关了"要立刻生效（ESC 连按、点了关闭又点开），所以先把
+     *   open 之外的互斥状态清掉，只有 display 这一步等动画。
+     */
     function closeModal() {
-        if (!els) return;
-        els.modal.classList.remove('open');
+        if (!els || !els.modal.classList.contains('open')) return;
+        els.modal.classList.add('closing');
         document.body.classList.remove('ocr-modal-open');
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(function () {
+            els.modal.classList.remove('open');
+            els.modal.classList.remove('closing');
+        }, 180);
+    }
+
+    function clearImage() {
+        src = null;
+        result = null;
+        noteImg = null;
+        previewNoteUrl = '';
+        pickedIndex = 0;
+        overrideText = null;
+        currentJobId = 0;             // 让"正在跑的那张"的结果回来时被丢弃
+        els.drop.classList.remove('has-image');
+        els.seg.classList.remove('show');
+        clearError();
+        hideLoading();
+        els.result.classList.remove('show');
+        showEmpty();
+        // 画布留一块黑底很难看：直接清空并淡出
+        [els.canvas, els.canvasBuf].forEach(function (c) {
+            c.style.opacity = '0';
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, c.width, c.height);
+        });
     }
 
     // settings.js 的按钮用内联 onclick="ocrToolOpen()"，所以这里必须挂到 window 上
@@ -296,26 +362,30 @@
 
     /* ======================== 右侧三种状态 ======================== */
 
-    function showLoading(text, pct) {
+    /**
+     * 加载态文案。第二条（sub）放"下载百分比 / 引擎状态"这类补充信息。
+     * ★ 进度条是**不确定型**的走马灯（和山河图的加载条同一套动效）：识别阶段根本
+     *   给不出真实百分比，硬编一个假数值只会让人盯着一条几乎不动的条发呆。
+     */
+    function showLoading(text, sub) {
         els.loading.classList.add('show');
         els.empty.style.display = 'none';
         els.result.classList.remove('show');
         if (text) els.loadingText.textContent = text;
-        setBar(pct);
+        els.loadingFile.textContent = sub || '';
     }
 
     function setLoadingText(text) {
         if (text) els.loadingText.textContent = text;
     }
 
-    function setBar(p) {
-        if (p === undefined || p === null) return;
-        const v = Math.max(0, Math.min(1, p));
-        els.loadingFill.style.width = Math.round(v * 100) + '%';
+    function setLoadingSub(text) {
+        els.loadingFile.textContent = text || '';
     }
 
     function hideLoading() {
         els.loading.classList.remove('show');
+        els.loadingFile.textContent = '';
     }
 
     function showEmpty() {
@@ -377,7 +447,9 @@
 
             case 'progress':
                 if (!engineReady) {
-                    showLoading(d.text || '正在加载识别引擎…', d.pct);
+                    // 模型下载有真实字节进度，放在第二行（主文案仍是"在加载什么"）
+                    const pct = typeof d.pct === 'number' ? Math.round(d.pct * 100) + '%' : '';
+                    showLoading(d.text || '正在加载识别引擎…', pct);
                 }
                 break;
 
@@ -385,7 +457,8 @@
                 engineReady = true;
                 if (engineReadyResolve) engineReadyResolve();
                 engineReadyPromise = null;
-                if (!result) {
+                // 已经选了图：紧接着就会开跑，别在这里闪一下空态
+                if (!result && !src) {
                     hideLoading();
                     showEmpty();
                 }
@@ -395,8 +468,6 @@
                 if (d.id === currentJobId) {
                     stepCount++;
                     setLoadingText(d.text);
-                    // 引擎只报"阶段"不报百分比，这里按阶段数推一个大致进度
-                    setBar(0.25 + Math.min(stepCount, 4) * 0.16);
                 }
                 break;
 
@@ -467,7 +538,7 @@
 
     function loadFile(file) {
         clearError();
-        showLoading('正在读取图片…', 0.05);
+        showLoading('正在读取图片…', '');
         decodeImage(file).then(function (bmp) {
             const fitted = fitToCanvas(bmp);
             if (bmp.close) { try { bmp.close(); } catch (e) { } }
@@ -481,7 +552,7 @@
             els.drop.classList.add('has-image');
             els.seg.classList.add('show');
             setPreviewMode('orig');
-            showLoading('正在准备识别引擎…', 0.12);
+            showLoading('正在准备识别引擎…', engineReady ? '' : '首次需要下载模型');
             // ★ 解码失败与引擎失败的提示必须分开：合成一条链会把"模型没下载成功"
             //   报成"图片读取失败"，用户按提示换图片，怎么换都没用。
             return waitEngine().then(function () {
@@ -541,7 +612,7 @@
         if (!src) return;
         clearError();
         els.retryBtn.disabled = true;
-        showLoading('正在定位票面…', 0.18);
+        showLoading('正在定位票面…', '整张图都在本机计算，不放心的可以断网');
         const data = src.canvas.getContext('2d').getImageData(0, 0, src.w, src.h);
         // ★ 拷一份再传：transfer 会把 buffer 从这边 detach 掉，而原图还要留着画预览
         const copy = new Uint8Array(data.data);
@@ -707,12 +778,34 @@
 
     /* ============================ 画布预览 ============================ */
 
+    // ★ 双层画布：两层都绝对定位居中、max-width/height 100%，只是透明度互换。
+    //   切换「原图 / 摆正 / 放大」时新图先画在**背面**那层，再交叉淡入 —— 这样既不是
+    //   "同一块画布被瞬间重绘"的突变，两层的宽高比不同（放大是长条）也不会互相挤压。
+    let frontCanvas = null;
+    let backCanvas = null;
+
+    function initLayers() {
+        if (frontCanvas) return;
+        frontCanvas = els.canvas;
+        backCanvas = els.canvasBuf;
+        frontCanvas.style.opacity = '0';
+        backCanvas.style.opacity = '0';
+    }
+
+    function moveSegPill() {
+        const active = els.seg.querySelector('.ocr-seg-btn.active');
+        if (!active) return;
+        els.segPill.style.width = active.offsetWidth + 'px';
+        els.segPill.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+    }
+
     function setPreviewMode(mode) {
         previewMode = mode;
         const btns = els.seg.querySelectorAll('.ocr-seg-btn');
         for (let i = 0; i < btns.length; i++) {
             btns[i].classList.toggle('active', btns[i].getAttribute('data-mode') === mode);
         }
+        moveSegPill();
         drawPreview();
     }
 
@@ -723,7 +816,8 @@
 
     function drawPreview() {
         if (!src || !built) return;
-        const canvas = els.canvas;
+        initLayers();
+        const canvas = backCanvas;
         const ctx = canvas.getContext('2d');
         const stage = els.stage;
         const maxW = Math.max(200, (stage.clientWidth || 520) - 2);
@@ -736,9 +830,16 @@
         if (previewMode !== 'orig' && noteImg && result && result.preview) {
             if (previewMode === 'zoom' && cand) drawZoom(ctx, canvas, maxW, maxH, cand);
             else drawNote(ctx, canvas, maxW, maxH, cand);
-            return;
+        } else {
+            drawOriginal(ctx, canvas, maxW, maxH, cand);
         }
-        drawOriginal(ctx, canvas, maxW, maxH, cand);
+
+        // 画完了才交换两层：新的一层淡入、旧的淡出
+        canvas.style.opacity = '1';
+        frontCanvas.style.opacity = '0';
+        const tmp = frontCanvas;
+        frontCanvas = backCanvas;
+        backCanvas = tmp;
     }
 
     function fitCanvas(canvas, imW, imH, maxW, maxH) {

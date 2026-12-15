@@ -2,6 +2,13 @@
    「OCR识别」弹窗的全部样式。只用 .ocr- 前缀，绝不碰主站任何既有类名；
    颜色一律取 layout.css 的 CSS 变量（--card-bg / --border / --text / --theme ...），
    所以亮色、暗色、主题色切换都自动跟着走，这里不写死任何一个色值。
+
+   ★ 三条硬约束（都是实测出来的观感问题，改样式时别破坏）：
+     1) 卡片**固定高度**：空态/加载/结果三种状态之间不能让窗口忽大忽小；
+        图在框里始终居中、框本身尺寸不变。
+     2) 框要少：说明文字不套边框（以前三条说明 = 三个框，很丑），
+        候选列表整组只占**一个**圆角矩形，行间用分隔线。
+     3) 切换要动：预览切换是交叉淡入、底部页签有滑动块、关窗是缩小淡出。
    ==================================================== */
 
 /* 弹窗打开时锁背景滚动。只锁 body 的 overflow：主滚动容器 .content 不是本弹窗的
@@ -23,11 +30,25 @@ body.ocr-modal-open { overflow: hidden; }
     animation: ocrFadeIn 0.18s var(--ease-out, ease-out);
 }
 .ocr-modal.open { display: flex; }
+/* 收起：整层先淡出、卡片同时缩小一点。动画结束才真正 display:none（见 closeModal） */
+.ocr-modal.closing { animation: ocrFadeOut 0.18s ease forwards; }
+.ocr-modal.closing .ocr-card { animation: ocrCardOut 0.18s var(--ease-in, ease-in) forwards; }
+
 @keyframes ocrFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ocrFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ocrCardIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes ocrCardOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(6px) scale(0.99); }
+}
 
 .ocr-card {
     width: min(980px, 100%);
-    max-height: min(88vh, 880px);
+    /* ★ 固定高度（不是 max-height）：三种状态下卡片一般高，切图/出结果时不抖 */
+    height: min(84vh, 720px);
     display: flex;
     flex-direction: column;
     background: var(--card-bg);
@@ -38,12 +59,8 @@ body.ocr-modal-open { overflow: hidden; }
     overflow: hidden;
     animation: ocrCardIn 0.22s var(--ease-out, ease-out);
 }
-@keyframes ocrCardIn {
-    from { opacity: 0; transform: translateY(10px) scale(0.985); }
-    to { opacity: 1; transform: none; }
-}
 @media (prefers-reduced-motion: reduce) {
-    .ocr-modal, .ocr-card { animation: none; }
+    .ocr-modal, .ocr-card, .ocr-modal.closing, .ocr-modal.closing .ocr-card { animation: none; }
 }
 
 /* ---------------- 标题栏 ---------------- */
@@ -61,8 +78,7 @@ body.ocr-modal-open { overflow: hidden; }
     font-weight: 600;
     line-height: 1.2;
 }
-/* 「已接入 DeepSee Vision 1.0」：跟标题同一行，是一条"说明这条链路用了什么模型"的
-   小标签 —— 用户明确要求弹窗顶部写着它。 */
+/* 「已接入 DeepSee Vision 1.0」：跟标题同一行，说明这条链路用了什么模型 */
 .ocr-badge {
     display: inline-flex;
     align-items: center;
@@ -99,6 +115,7 @@ body.ocr-modal-open { overflow: hidden; }
     font-size: 1.05rem;
     line-height: 1;
     cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
 }
 .ocr-close:hover { background: var(--bg); color: var(--text); }
 
@@ -111,6 +128,7 @@ body.ocr-modal-open { overflow: hidden; }
 .ocr-left {
     flex: 1 1 auto;
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     padding: 14px;
@@ -120,71 +138,128 @@ body.ocr-modal-open { overflow: hidden; }
 .ocr-right {
     flex: 0 0 340px;
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     padding: 14px;
     overflow-y: auto;
 }
 
-/* 拖放区 */
+/* 拖放区：只在"还没有图"的时候是虚线框；有图之后框消失，图自己占满 */
 .ocr-drop {
     position: relative;
     flex: 1 1 auto;
-    min-height: 260px;
+    min-height: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
     border: 2px dashed var(--border);
     border-radius: 12px;
     background: var(--bg);
     color: var(--text-secondary);
     text-align: center;
-    transition: border-color 0.15s ease, background 0.15s ease;
     overflow: hidden;
+    transition: border-color 0.15s ease, background 0.15s ease;
 }
 .ocr-drop.dragover {
     border-color: var(--theme);
     background: color-mix(in srgb, var(--theme) 8%, var(--bg));
 }
-.ocr-drop-hint { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 0.85rem; }
+.ocr-drop.has-image {
+    border-color: transparent;
+    background: transparent;
+}
+.ocr-drop-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px;
+    font-size: 0.85rem;
+    animation: ocrFadeIn 0.18s ease;
+}
 .ocr-drop-title { font-size: 0.95rem; color: var(--text); }
 .ocr-drop-keys { font-size: 0.75rem; opacity: 0.8; }
 .ocr-drop-actions { display: flex; gap: 8px; margin-top: 2px; }
 
-/* 画布（原图带框 / 摆正票面 / 冠号放大 三种模式共用一块画布） */
+/* 画布舞台：尺寸固定（跟着卡片走），图在里面等比居中 */
 .ocr-stage {
     display: none;
+    position: relative;
     width: 100%;
     height: 100%;
-    min-height: 240px;
-    align-items: center;
-    justify-content: center;
 }
-.ocr-drop.has-image { display: block; border-style: solid; padding: 8px; }
-.ocr-drop.has-image .ocr-stage { display: flex; }
+.ocr-drop.has-image .ocr-stage { display: block; }
 .ocr-drop.has-image .ocr-drop-hint { display: none; }
+
+/* 双层画布：切换「原图/摆正/放大」时，新图先画在背面那层，再交叉淡入，不会突变 */
 .ocr-canvas {
+    position: absolute;
+    inset: 0;
+    margin: auto;
     max-width: 100%;
     max-height: 100%;
     display: block;
-    border-radius: 6px;
+    border-radius: 8px;
     background: #000;
+    opacity: 0;
+    transition: opacity 0.2s var(--ease-out, ease-out);
+    will-change: opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+    .ocr-canvas { transition: none; }
 }
 
-/* 预览模式切换（原图 / 摆正 / 放大） */
+/* 「清空」：有图时浮在图片右上角 */
+.ocr-clear {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 3;
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 0.72rem;
+    line-height: 1.6;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+.ocr-clear:hover { background: rgba(0, 0, 0, 0.72); }
+.ocr-drop.has-image .ocr-clear { display: inline-flex; }
+
+/* 预览模式切换：滑动块 + 三个页签（和站内分段控件同一套观感） */
 .ocr-seg {
+    position: relative;
     display: none;
     flex: 0 0 auto;
-    gap: 4px;
     padding: 3px;
     border: 1px solid var(--border);
     border-radius: 9px;
     background: var(--bg);
 }
-.ocr-seg.show { display: inline-flex; }
+.ocr-seg.show { display: flex; }
+.ocr-seg-pill {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 0;
+    width: 0;
+    border-radius: 7px;
+    background: var(--card-bg);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    transition: transform 0.22s var(--ease-out, ease-out), width 0.22s var(--ease-out, ease-out);
+    pointer-events: none;
+}
 .ocr-seg-btn {
-    flex: 1 1 auto;
+    position: relative;
+    z-index: 1;
+    flex: 1 1 0;
     padding: 4px 10px;
     border: 0;
     border-radius: 7px;
@@ -193,41 +268,82 @@ body.ocr-modal-open { overflow: hidden; }
     font-size: 0.78rem;
     cursor: pointer;
     white-space: nowrap;
+    transition: color 0.18s ease;
 }
-.ocr-seg-btn.active {
-    background: var(--card-bg);
-    color: var(--text);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
-}
+.ocr-seg-btn.active { color: var(--text); }
 
-/* ---------------- 右侧：结果 ---------------- */
-.ocr-pane { display: flex; flex-direction: column; gap: 10px; }
-
+/* ---------------- 右侧：空态 / 加载 / 结果 ---------------- */
 .ocr-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 2px;
+    /* 空态在右栏里垂直居中：不然内容全挤在顶上，一片留白看着像没加载完 */
+    margin: auto 0;
     color: var(--text-secondary);
-    font-size: 0.82rem;
+}
+.ocr-empty-icon { color: var(--border); margin-bottom: 2px; }
+.ocr-empty-title {
+    margin: 0 0 2px;
+    font-size: 0.92rem;
+    color: var(--text);
+}
+.ocr-empty-text {
+    margin: 0;
+    font-size: 0.8rem;
     line-height: 1.7;
 }
-.ocr-note {
-    margin: 0;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text-secondary);
-    font-size: 0.75rem;
-    line-height: 1.65;
+.ocr-empty-meta {
+    margin: 10px 0 0;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 0.72rem;
+    line-height: 1.6;
+    opacity: 0.85;
 }
 
-/* 加载块：直接复用站里那套 .data-loading（文字呼吸 + 进度条），
-   只把进度条底色换成本站变量 —— layout.css 里写的是 rgba(0,0,0,.08)，暗色下看不见。 */
+/* 加载块：复用站里那套 .data-loading（文字呼吸），进度条换成"不确定型"走马灯。 */
 .ocr-loading { display: none; padding: 18px 0; }
 .ocr-loading.show { display: flex; }
-.ocr-loading .data-loading-bar { height: 6px; width: 100%; max-width: 240px; background: var(--border); }
-.ocr-loading .data-loading-fill { width: 0%; }
+
+/* ★ 和山河图加载条同一套机制（layout.css 的 shanheLoadingFlow）：只动 transform、
+   宽度固定 40%，线性匀速穿过轨道。识别阶段根本给不出真实百分比，与其画一条几乎
+   不动的假进度条，不如老老实实说"在算"。
+   为什么不用现成那条：.shanhe-map-loading-bar 是挂在山河地图里的样式，跨模块引用
+   会让两个功能的样式互相牵制；这里保持同样的动效参数、独立命名。 */
+.ocr-loading-track {
+    width: 100%;
+    max-width: 240px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    overflow: hidden;
+}
+.ocr-loading-flow {
+    display: block;
+    width: 40%;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--theme);
+    animation: ocrLoadingFlow 1.2s linear infinite;
+}
+@keyframes ocrLoadingFlow {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ocr-loading-flow { animation: none; width: 100%; opacity: 0.65; }
+}
 
 .ocr-result { display: none; flex-direction: column; gap: 10px; }
-.ocr-result.show { display: flex; }
+.ocr-result.show { display: flex; animation: ocrResultIn 0.22s var(--ease-out, ease-out); }
+@keyframes ocrResultIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ocr-result.show { animation: none; }
+}
 
 .ocr-row-label {
     font-size: 0.72rem;
@@ -235,7 +351,7 @@ body.ocr-modal-open { overflow: hidden; }
     letter-spacing: 0.04em;
 }
 
-/* 冠号本体：用站内 OCR-B（藏品卡上那个冠号字体），数字宽度均匀，和实物观感一致 */
+/* 冠号本体：用站内 OCR-B（藏品卡上那个冠号字体），数字宽度均匀 */
 .ocr-serial-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ocr-serial {
     font-family: 'OCRB10PitchBT-Regular', 'Noto Sans CJK SC', 'Source Han Sans SC', ui-monospace, monospace;
@@ -264,7 +380,7 @@ body.ocr-modal-open { overflow: hidden; }
     line-height: 1.6;
 }
 
-/* 备选 / 其它候选 */
+/* 备选（Ⅴ/Ⅵ、Ⅸ/Ⅹ 之类只差一个 Ⅰ 的字形） */
 .ocr-alts { display: flex; flex-wrap: wrap; gap: 6px; }
 .ocr-alt {
     padding: 2px 8px;
@@ -275,24 +391,35 @@ body.ocr-modal-open { overflow: hidden; }
     font-family: 'OCRB10PitchBT-Regular', ui-monospace, monospace;
     font-size: 0.8rem;
     cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
 }
 .ocr-alt:hover { border-color: var(--theme); color: var(--theme); }
-.ocr-cands { display: flex; flex-direction: column; gap: 6px; }
+
+/* ★ 候选列表整组**只占一个**圆角矩形，行之间用分隔线 —— 一条一个框会显得很碎 */
+.ocr-cands {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+}
 .ocr-cand {
     display: flex;
     align-items: baseline;
     gap: 8px;
     width: 100%;
-    padding: 6px 9px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    padding: 7px 10px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
     background: var(--card-bg);
     color: var(--text);
     text-align: left;
     cursor: pointer;
+    transition: background 0.15s ease;
 }
-.ocr-cand:hover { border-color: var(--theme); }
-.ocr-cand.active { border-color: var(--theme); background: color-mix(in srgb, var(--theme) 8%, var(--card-bg)); }
+.ocr-cand:last-child { border-bottom: 0; }
+.ocr-cand:hover { background: var(--bg); }
+.ocr-cand.active { background: color-mix(in srgb, var(--theme) 10%, var(--card-bg)); }
 .ocr-cand-text {
     font-family: 'OCRB10PitchBT-Regular', ui-monospace, monospace;
     font-size: 0.9rem;
@@ -309,6 +436,7 @@ body.ocr-modal-open { overflow: hidden; }
     color: var(--text);
     font-size: 0.8rem;
     cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, filter 0.15s ease;
 }
 .ocr-btn:hover { border-color: var(--theme); color: var(--theme); }
 .ocr-btn.primary {
@@ -331,6 +459,7 @@ body.ocr-modal-open { overflow: hidden; }
     font-size: 0.78rem;
     line-height: 1.6;
     word-break: break-word;
+    white-space: pre-line;
 }
 .ocr-error.show { display: block; }
 
@@ -357,7 +486,6 @@ body.ocr-modal-open { overflow: hidden; }
     .ocr-modal { padding: 0; }
     .ocr-card {
         width: 100%;
-        max-height: 100%;
         height: 100%;
         border-radius: 0;
         border: 0;
@@ -367,13 +495,11 @@ body.ocr-modal-open { overflow: hidden; }
     .ocr-body { flex-direction: column; }
     .ocr-left {
         flex: 0 0 auto;
+        height: 46%;
         border-right: 0;
         border-bottom: 1px solid var(--border);
         padding: 10px;
     }
-    .ocr-drop { min-height: 200px; }
-    .ocr-stage { min-height: 180px; max-height: 42vh; }
-    .ocr-canvas { max-height: 42vh; }
     .ocr-right { flex: 1 1 auto; padding: 12px; }
     .ocr-serial { font-size: 1.35rem; }
 }
