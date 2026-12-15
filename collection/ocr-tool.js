@@ -357,20 +357,39 @@
     /* ======================== 右侧三种状态 ======================== */
 
     /**
-     * 加载态文案。第二条（sub）放"下载百分比 / 引擎状态"这类补充信息。
+     * 加载态文案。第二条（sub）放"下载百分比"这类补充信息。
      * ★ 进度条是**不确定型**的走马灯（和山河图的加载条同一套动效）：识别阶段根本
      *   给不出真实百分比，硬编一个假数值只会让人盯着一条几乎不动的条发呆。
+     * ★ 主文案后面会自己挂一个"（N 秒）"：模型 24MB + ORT 编译内核，初始化本来就要
+     *   几秒，不给秒数的话用户只会以为卡死了（"进度条卡住"就是这么来的）。
      */
+    let loadingBase = '';
+    let loadingTimer = 0;
+    let loadingStart = 0;
+
+    function tickLoading() {
+        const s = Math.round((Date.now() - loadingStart) / 1000);
+        els.loadingText.textContent = s >= 2 ? loadingBase + '（' + s + ' 秒）' : loadingBase;
+    }
+
     function showLoading(text, sub) {
         els.loading.classList.add('show');
         els.empty.style.display = 'none';
         els.result.classList.remove('show');
-        if (text) els.loadingText.textContent = text;
+        if (text) {
+            loadingBase = text;
+            loadingStart = Date.now();
+        }
+        els.loadingText.textContent = loadingBase;
         els.loadingFile.textContent = sub || '';
+        if (!loadingTimer) loadingTimer = setInterval(tickLoading, 500);
     }
 
     function setLoadingText(text) {
-        if (text) els.loadingText.textContent = text;
+        if (!text) return;
+        loadingBase = text;
+        loadingStart = Date.now();
+        els.loadingText.textContent = text;
     }
 
     function setLoadingSub(text) {
@@ -380,6 +399,7 @@
     function hideLoading() {
         els.loading.classList.remove('show');
         els.loadingFile.textContent = '';
+        if (loadingTimer) { clearInterval(loadingTimer); loadingTimer = 0; }
     }
 
     function showEmpty() {
@@ -735,7 +755,9 @@
                 pickedIndex = i;
                 overrideText = null;
                 renderResult();
-                drawPreview();
+                // ★ 切另一处冠号：底图没变、只是框挪了位置 —— 不淡入。
+                //   只有「放大」是例外，那一档画的是别的裁剪区域，图确实换了。
+                drawPreview(previewMode === 'zoom');
             });
             els.cands.appendChild(b);
         });
@@ -812,14 +834,17 @@
         return (v && v.trim()) || '#1677ff';
     }
 
-    function drawPreview() {
+    function drawPreview(forceFade) {
         if (!src || !built) return;
         initLayers();
 
-        // 什么时候值得淡入：第一次画、换了另一张图、或者进出「放大」（取景完全不同）
-        const fade = shownMode === null
+        // 什么时候值得淡入：第一次画、换了另一张图、切换了预览档位（原图/摆正/放大）。
+        // ★ 点候选列表换个冠号**不算** —— 底图没变，只是框的位置挪了，整张图闪一下
+        //   反而碍眼；只有"放大"那一档换个冠号会换裁剪区域，由调用方传 forceFade。
+        const fade = !!forceFade
+            || shownMode === null
             || shownSeq !== srcSeq
-            || (previewMode === 'zoom') !== (shownMode === 'zoom');
+            || shownMode !== previewMode;
 
         const canvas = fade ? backCanvas : frontCanvas;
         const ctx = canvas.getContext('2d');
