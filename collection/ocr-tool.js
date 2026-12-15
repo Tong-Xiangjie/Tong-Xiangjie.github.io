@@ -973,14 +973,45 @@
 
     /**
      * 冠号的归一化：全角/罗马字形/空格/大小写全部抹平，只剩 0-9A-Z。
-     * 站内搜索用的 normalizeForSearch 已经做了 NFKC + 去空白 + 小写，
-     * 这里再剥掉非字母数字（站里存的冠号可能写成 "Ⅸ 06173849"）。
+     * 站内搜索用的 normalizeForSearch 已经做了去空白 + 小写，但它那套 foldCompat
+     * 不展开罗马数字字形（ⅧⅨⅩ 会原样留下、最后被剥成空串），所以这里先自己做一次
+     * NFKC —— ⅧⅨⅩ 变成 VIII IX X，才可能和 OCR 输出的 ASCII 字母比得上。
      */
     function normKey(v) {
+        const raw = (v === null || v === undefined) ? '' : String(v).normalize('NFKC');
         const s = (typeof normalizeForSearch === 'function')
-            ? normalizeForSearch(v)
-            : String(v === null || v === undefined ? '' : v).toLowerCase();
+            ? normalizeForSearch(raw)
+            : raw.toLowerCase();
         return s.toUpperCase().replace(/[^0-9A-Z]/g, '');
+    }
+
+    /**
+     * 把归一化冠号拆成「字母部分 + 末尾数字」。
+     * 冠号里的罗马数字在站内是单个字形（ⅧⅨⅩ），NFKC 展开后是 VIIIIXX；
+     * OCR 模型只会输出 ASCII 字母（ⅧⅨⅩ → VIIIXX，少了 Ⅸ 里那个 I），
+     * 两边归一化后必然差一两个字母 —— 所以要拆开来分开比。
+     */
+    function splitSerial(key) {
+        const m = /^(.*?)(\d+)$/.exec(key);
+        return m ? { head: m[1], num: m[2] } : { head: key, num: '' };
+    }
+
+    /** 编辑距离：只比 4~10 个字符的冠字部分，O(nm) 在这里完全可以忽略 */
+    function editDistance(a, b) {
+        if (a === b) return 0;
+        if (!a.length) return b.length;
+        if (!b.length) return a.length;
+        let prev = [];
+        for (let j = 0; j <= b.length; j++) prev[j] = j;
+        for (let i = 1; i <= a.length; i++) {
+            const cur = [i];
+            for (let j = 1; j <= b.length; j++) {
+                const cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+                cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+            }
+            prev = cur;
+        }
+        return prev[b.length];
     }
 
     /**
@@ -993,6 +1024,17 @@
         const out = [];
         if (!norm) return out;
         if (typeof getData !== 'function' || typeof getAllDataKeys !== 'function') return out;
+        // 数字部分（号码）必须一模一样，字母部分（冠字）容许差一两个字母：
+        // 这是罗马数字字形 vs ASCII 的唯一可行折中，且号码有 4 位以上时几乎不会误配。
+        const q = splitSerial(norm);
+        const maxEdits = Math.max(1, Math.min(2, Math.floor((q.head.length || 0) / 4)));
+        const sameSerial = function (dk) {
+            if (dk === norm) return true;
+            if (!q.num || q.num.length < 4) return false;
+            const d = splitSerial(dk);
+            if (d.num !== q.num) return false;
+            return editDistance(d.head, q.head) <= maxEdits;
+        };
         let keys;
         try { keys = getAllDataKeys() || []; } catch (e) { return out; }
         for (let k = 0; k < keys.length; k++) {
@@ -1009,7 +1051,7 @@
                     for (let ci = 0; ci < copies.length; ci++) {
                         const copy = copies[ci];
                         if (!copy || !copy.version) continue;
-                        if (normKey(copy.version) !== norm) continue;
+                        if (!sameSerial(normKey(copy.version))) continue;
                         out.push({
                             name: groups[gi].v ? (groups[gi].v.varietyName || '') : (series.seriesName || ''),
                             series: series.seriesName || '',
@@ -1037,6 +1079,15 @@
         if (!hits.length) {
             el.className = 'ocr-own miss';
             el.innerHTML = '<span class="ocr-own-tag">未收藏</span>站内还没有这个冠号';
+            // 站内数据是 72 个文件并发注入的，工具开得快时会早于数据就绪 —— 那时
+            // 对账全是"未收藏"，用户会以为没收藏。补几次：真收藏了会自己翻成"已收藏"。
+            [400, 1200, 2600].forEach(function (ms) {
+                setTimeout(function () {
+                    if (el.className.indexOf('hit') >= 0) return;
+                    if (currentCand() !== cand) return;
+                    if (lookupOwned(norm).length) renderOwn(cand);
+                }, ms);
+            });
             return;
         }
         const h = hits[0];
