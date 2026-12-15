@@ -42,13 +42,15 @@ PAGE = r"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>冠号识别 · 本地离线版</title>
+<title>DeepSee Vision 1.0 · 冠号识别（本地离线）</title>
 <style>
   :root { --line:#bbb; --blue:#0044cc; --red:#cc0000; --gray:#666; }
   html,body { margin:0; padding:0; }
   body { background:#fff; color:#000; font-family:"Times New Roman","SimSun",serif;
          font-size:14px; padding:16px 22px 40px; }
   h1 { font-size:19px; font-weight:bold; margin:0 0 6px; }
+  .sub { font-size:13px; font-weight:bold; color:var(--blue); letter-spacing:.02em;
+         margin:-4px 0 6px; }
   .hint { font-size:12px; color:var(--gray); margin-bottom:12px; }
   #drop { border:2px dashed #999; border-radius:8px; padding:34px; text-align:center;
           color:#666; background:#fafafa; cursor:pointer; }
@@ -74,6 +76,7 @@ PAGE = r"""<!DOCTYPE html>
 </head>
 <body>
 <h1>冠号识别 · 本地离线版</h1>
+<div class="sub">DeepSee Vision 1.0</div>
 <div style="font-size:11px;color:#999">构建 __BUILD__</div>
 <div class="hint">
   把评级图或裸票图拖进来（也可以点击选择，或 Ctrl+V 粘贴截图）。全部计算在这台电脑的浏览器里完成，不上传任何图片。
