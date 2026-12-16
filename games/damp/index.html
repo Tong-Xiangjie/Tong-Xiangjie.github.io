@@ -2522,6 +2522,14 @@ function showToast(t) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
 }
+/** 目标行：合闸进度 + 本层有没有还没合的总闸（省得满楼瞎找） */
+function updateObjective() {
+  if (Game.gateOpen) { $('#objTxt').textContent = '回一楼 · 从铁门离开'; return; }
+  const s = '合上总闸  ' + Game.breaker + ' / 3';
+  const here = World.breakers.some((b) => b.floor === Player.floor && !b.pulled);
+  $('#objTxt').textContent = here ? s + ' · 本层有一处' : s;
+}
+
 function onFloorChange(f) {
   const names = ['一', '二', '三', '四', '五', '六'];
   $('#floorTxt').textContent = names[f] + ' 楼';
@@ -2536,7 +2544,11 @@ function onFloorChange(f) {
       Entity.wake(0.5);
       setTimeout(() => A.whisper(new THREE.Vector3(0, f * FH + 1.5, Player.pos.z - 3), false), 1800);
     }
+    if (World.breakers.some((b) => b.floor === f && !b.pulled)) {
+      setTimeout(() => say('这层走廊中段的左墙上，有一处总闸。'), 1600);
+    }
   }
+  updateObjective();
 }
 
 /* =======================================================================
@@ -2596,7 +2608,7 @@ const Game = {
     $('#dead').classList.remove('show');
     document.body.classList.add('playing');
     $('#floorTxt').textContent = '三 楼';
-    $('#objTxt').textContent = '合上总闸  0 / 3';
+    updateObjective();
     this.state = 'play';
   },
 
@@ -2669,13 +2681,15 @@ function updateDoors(dt) {
 
 function buildBreakers() {
   const floors = [1, 3, 5];
+  // 铁皮箱用偏亮的镀锌色，暗走廊里手电一扫就能认出来
+  const boxM = new THREE.MeshStandardMaterial({ color: 0x9a968a, roughness: 0.52, metalness: 0.55, envMapIntensity: 0.8 });
   for (let i = 0; i < floors.length; i++) {
     const F = floors[i];
     const grp = new THREE.Group();
-    grp.position.set(-L.CW + 0.02, 0, 12);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.38), M.metal);
+    grp.position.set(-L.CW + 0.11, 0, 12);   // 凸出墙面 10cm：原来几乎全埋在墙里，等于看不见
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.38), boxM);
     box.position.set(0, 1.42, 0);
-    box.castShadow = true;
+    box.receiveShadow = true;
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.24), M.rust);
     plate.position.set(0.09, 1.42, 0);
     const leverPivot = new THREE.Group();
@@ -2686,10 +2700,15 @@ function buildBreakers() {
     leverPivot.rotation.z = 0.6;
     grp.add(box, plate, leverPivot);
     // 一点点自发光，黑暗中能看见拉杆
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.1),
-      new THREE.MeshBasicMaterial({ color: 0x5a1f1f, transparent: true, opacity: 0.55 }));
-    glow.position.set(0.13, 1.62, 0); glow.rotation.y = Math.PI / 2;
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.12),
+      new THREE.MeshBasicMaterial({ color: 0x8e2323, transparent: true, opacity: 0.8 }));
+    glow.position.set(0.14, 1.62, 0); glow.rotation.y = Math.PI / 2;
     grp.add(glow);
+    // 闸箱侧面一颗常亮的小红灯：走廊远处也能认出"就是那个"
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xff4034 }));
+    led.position.set(0.13, 1.3, 0.16);
+    grp.add(led);
     World.floors[F].group.add(grp);
     const b = {
       type: 'breaker', floor: F, pulled: false, pivot: leverPivot, glow,
@@ -2935,11 +2954,7 @@ function interact(o) {
       Entity.target.copy(Player.pos);
       setTimeout(() => Scare.lightsOut(), 700);
     }
-    if (Game.breaker >= 3) {
-      $('#objTxt').textContent = '回一楼 · 从铁门离开';
-    } else {
-      $('#objTxt').textContent = '合上总闸  ' + Game.breaker + ' / 3';
-    }
+    updateObjective();
     return;
   }
   if (o.type === 'battery') {
