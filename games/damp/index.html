@@ -3830,6 +3830,9 @@ function quitToMenu() {
   document.body.classList.remove('playing');
   document.exitPointerLock && document.exitPointerLock();
   $('#boot').classList.add('show');
+  // 回到菜单要能再进一次：enterBuilding 里把按钮 disable 了
+  const eb = $('#enterBtn');
+  if (eb) eb.disabled = false;
   handsGroup.visible = false;
   if (Net.ws) { try { Net.ws.close(); } catch (e) {} }
   if (A.ctx) A.setVolume(UI.vol);
