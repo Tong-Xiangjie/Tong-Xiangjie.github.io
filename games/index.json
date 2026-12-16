@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "count": 15,
+  "count": 16,
   "games": [
     {
       "dir": "AURA",
@@ -51,6 +51,12 @@
       "title": "五子棋",
       "desc": "",
       "bytes": 20161
+    },
+    {
+      "dir": "damp",
+      "title": "回南天 · 三楼没有灯",
+      "desc": "回南天，老宿舍楼里全是水。你回来拿最后一件东西，而它喜欢光。",
+      "bytes": 134446
     },
     {
       "dir": "neon-breaker",
