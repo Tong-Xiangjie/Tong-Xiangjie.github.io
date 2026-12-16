@@ -2668,6 +2668,8 @@ const Entity = {
   drag: null,
   seen: 0,
   lost: 0,
+  memory: 0,
+  floorSaid: -99,
   lastWhisper: 0,
   stepT: 0,
   anim: 0,
@@ -2690,6 +2692,8 @@ const Entity = {
     this.active = false;
     this.seen = 0;
     this.lost = 0;
+    this.memory = 0;
+    this.floorSaid = -99;
     if (this.mesh) {
       this.mesh.position.copy(this.pos);
       this.mesh.visible = false;
@@ -2728,6 +2732,10 @@ const Entity = {
 
     // 感知
     const lit = this.litByPlayer();
+    const heard = Player.noise > 0 && dist < Player.noise * 1.35;
+    // 记忆：它上一次确认“你就在这一层”是多久以前。听不到、看不见就会忘
+    if (sameFloor && (lit || heard || dist < 4)) this.memory = 0;
+    else this.memory += dt;
     if (lit && sameFloor) {
       this.seen += dt;
       if (this.seen > 0.12) {
@@ -2755,15 +2763,26 @@ const Entity = {
       this.state = 'chase';
       this.target.copy(pp);
     } else if (this.state === 'chase' && !sameFloor) {
-      // 追到楼梯口
-      this.target.set(-1.5, this.pos.y, 27.2);
+      // 它只在“还记得你在哪”的时候才会追下楼；最后一次合闸后会一路追到底
+      const limit = Game.breaker >= 3 ? 45 : 3.6;
+      if (this.memory > limit) {
+        this.state = 'alert';
+        this.target.copy(this.pos);
+        this.target.z = this.pos.z + 3;
+      } else {
+        this.target.set(-1.5, this.pos.y, 27.2);
+      }
       if (dist > 26) this.state = 'alert';
     } else if (this.state === 'chase' && dist > 30) {
       this.state = 'alert';
     }
 
+    // 已经追到同一层：咬住玩家的位置，从楼梯间追出来
+    if (this.state === 'chase' && Math.abs(pp.y - this.pos.y) < 0.6) this.target.copy(pp);
+
     // 跟丢：不照它、不出声、拉开距离，它会失去耐心（回头去你最后待过的地方）
-    if (this.state === 'chase' && !lit && Player.noise === 0 && sameFloor && dist > 5) {
+    if (this.state === 'chase' && !lit && Player.noise === 0 && sameFloor && dist > 5 &&
+      Math.abs(pp.y - this.pos.y) < 0.6 && this.pos.z < L.SH_Z0) {
       this.lost += dt;
       if (this.lost > 3.4) {
         this.lost = 0;
@@ -2794,13 +2813,13 @@ const Entity = {
         mvx = (tg.x / d2) * sp * dt;
         mvz = (tg.z / d2) * sp * dt;
       }
-      // 高度：跟随目标楼层
+      // 高度：追着玩家的楼层上下楼（楼板/楼梯上一直走到他那一层为止）
       const wantY = this.state === 'chase' ? pp.y : this.pos.y;
-      if (this.state === 'chase' && !sameFloor) {
-        // 走楼梯：先到楼梯口再上下
+      if (this.state === 'chase' && Math.abs(wantY - this.pos.y) > 0.08) {
+        // 走楼梯：先到楼梯口再上下（一层要爬五六秒，你有时间跑）
         const st = 27.2;
         if (Math.abs(this.pos.z - st) < 2.4) {
-          mvy = clamp(wantY - this.pos.y, -FH * dt * 0.9, FH * dt * 0.9);
+          mvy = clamp(wantY - this.pos.y, -FH * dt * 0.55, FH * dt * 0.55);
           if (Math.abs(this.pos.x) > 0.4) mvx = (Math.sign(this.pos.x) * -1) * sp * dt;
         }
       }
@@ -2811,7 +2830,20 @@ const Entity = {
       if (this.pos.z < L.LOBBY_Z + 0.12) this.pos.z = L.LOBBY_Z + 0.12;
     }
 
-    this.floor = clamp(Math.round(this.pos.y / FH), 0, FLOORS - 1);
+    const nf = clamp(Math.round(this.pos.y / FH), 0, FLOORS - 1);
+    if (nf !== this.floor) {
+      const dn = nf < this.floor;
+      this.floor = nf;
+      if (this.active) {
+        // 它换楼层时一定听得见：楼梯间的脚步声
+        for (let i = 0; i < 3; i++) setTimeout(() => A.step(true, 0.15), i * 340);
+        if (Game.time - this.floorSaid > 7 && Math.abs(nf - Player.floor) <= 2) {
+          this.floorSaid = Game.time;
+          if (dn) sayPick(['楼梯间里有脚步声，在往下走。', '有人在下楼，一步一级。'], 'whisper');
+          else sayPick(['有东西在往上爬。'], 'whisper');
+        }
+      }
+    }
     this.mesh.visible = Math.abs(this.floor - Player.floor) <= 1;
     this.mesh.position.copy(this.pos);
 
@@ -3361,12 +3393,22 @@ function interact(o) {
       say('三处总闸都合上了。', 'sys');
       say('电梯还能用。别走楼梯。', 'sys');
       Entity.wake(3);
-      // 把它放到走廊另一头，留出跑向电梯的时间
-      const far = Player.pos.z > 12 ? 1.6 : 22.4;
-      Entity.pos.set((Math.random() - 0.5) * 1.2, Player.pos.y, far);
       Entity.state = 'chase';
+      Entity.memory = 0;
       Entity.target.copy(Player.pos);
-      Entity.frozen = 1.3;
+      if (Math.abs(Entity.pos.y - Player.pos.y) < 1.9) {
+        // 它就在这一层：从走廊另一头出现，僵一会儿让你跑
+        const far = Player.pos.z > 12 ? 1.6 : 22.4;
+        Entity.pos.set((Math.random() - 0.5) * 1.2, Player.pos.y, far);
+        Entity.frozen = 1.3;
+      } else {
+        // 它在别的楼层：只能一层层走楼梯下来（每一层都有脚步声）
+        Entity.frozen = 0.6;
+        setTimeout(() => sayPick([
+          '楼上开始有脚步声。一层，一层，往下。',
+          '它在走楼梯。你会先听见它。'
+        ], 'sys'), 2400);
+      }
       setTimeout(() => Scare.lightsOut(), 700);
     }
     updateObjective();
