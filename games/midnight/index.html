@@ -1170,6 +1170,7 @@ const World = {
       });
       root.add(res.group);
       R.extRects = res.rects;
+      R.turnBranch = res.group;
     }
 
     /* ---------- 近端电梯（固定在 z=0，朝 +z） ---------- */
@@ -3622,46 +3623,167 @@ const A_DEFS = {
     cleanup(R) { if (R.chA) { disposeTmp(R.chA.g); R.chA = null; } }
   },
   /* ---------- 无限拐角走廊（拐角章节）：尽头电梯消失，支路接到一个一模一样的转角环路 ---------- */
+  /* ---------- 无限拐角：拐过弯又是「刚出电梯」的走廊，一直生成下去，身后的路留着 ---------- */
   inf_corner: {
     cls: 'A', tier: 'light', cat: 'end',
     apply(R) {
-      const th = World.th; if (!th.turn) return;
-      const tg = World.turnGeom(), s2 = tg.s2;
+      const th = World.th; if (!th || !th.turn) return;
+      const tg = World.turnGeom(), Xd = tg.s1, Zd = tg.s2;
+      const H = HALF_W, S = H * 2, N = 10, F = N * S;
+      const root = World.root, M = World.M;
       R.endBlock.visible = false;
-      const ent = { x: tg.cx, z: tg.cz + s2 * HALF_W * 2 };
-      const e1 = 1, L = 5.2;
-      const pts = [
-        { x: ent.x, z: ent.z },
-        { x: ent.x + e1 * L, z: ent.z },
-        { x: ent.x + e1 * L, z: ent.z + s2 * L },
-        { x: ent.x, z: ent.z + s2 * L }
-      ];
-      const cells = World.pathCells(pts);
-      const openZ = ent.z - s2 * HALF_W;
-      const res = World.buildCells(cells, { skip: [{ along: 'z', at: openZ, lo: ent.x - HALF_W, hi: ent.x + HALF_W }] });
-      World.root.add(res.group);
-      R.ringWalls = res.rects;
-      const M = World.M;
-      const lampMat = new THREE.MeshBasicMaterial({ color: th.lampHex });
-      const addRingLamp = (x, z, rotY) => {
-        const g = new THREE.Group();
-        const sh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 1.32), M.frame); sh.position.y = CEIL_Y - 0.035; g.add(sh);
-        const df = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 1.2), lampMat); df.rotation.x = Math.PI / 2; df.position.y = CEIL_Y - 0.075; g.add(df);
-        g.position.set(x, 0, z); g.rotation.y = rotY; res.group.add(g);
+      if (R.turnBranch) R.turnBranch.visible = false;
+      // 原支路的三盏灯撤掉，换成生成模块自带的灯
+      const savedLamps = [];
+      R.lamps = R.lamps.filter((l) => { if (l.i >= 7 && !l.isExt) { savedLamps.push(l); l.group.visible = false; return false; } return true; });
+      const savedExt = R.extRects;
+      R.extRects = [];
+      const lampTpl = R.lamps[0];
+      const IM = R.infMap = { chunks: new Map(), E: [{ x: 0, z: tg.ez }], savedLamps, savedExt, acc: 0, seq: 0 };
+      // 第 m 个模块：入口拐角格中心、前进方向
+      const entryAt = (m) => {
+        while (IM.E.length <= m) {
+          const e = IM.E[IM.E.length - 1], i = IM.E.length - 1;
+          IM.E.push(i % 2 === 0 ? { x: e.x + Xd * F, z: e.z + Zd * S } : { x: e.x + Xd * S, z: e.z + Zd * F });
+        }
+        return IM.E[m];
       };
-      addRingLamp(ent.x + e1 * L / 2, ent.z, Math.PI / 2);
-      addRingLamp(ent.x + e1 * L, ent.z + s2 * L / 2, 0);
-      addRingLamp(ent.x + e1 * L / 2, ent.z + s2 * L, Math.PI / 2);
-      addRingLamp(ent.x, ent.z + s2 * L / 2, 0);
-      const lp = new THREE.PointLight(th.lightHex, th.lightInt * 1.35, 14, 1.85);
-      lp.position.set(ent.x + e1 * L / 2, 2.7, ent.z + s2 * L / 2);
-      res.group.add(lp);
-      R.chA = { g: res.group };
+      const dirAt = (m) => m % 2 === 0 ? { x: Xd, z: 0 } : { x: 0, z: Zd };
+      IM.build = (m) => {
+        if (IM.chunks.has(m)) return IM.chunks.get(m);
+        const E = entryAt(m), dir = dirAt(m);
+        const left = { x: -dir.z, z: dir.x }, rot = Math.atan2(dir.x, dir.z);
+        const dn = m % 2 === 0 ? { x: 0, z: Zd } : { x: Xd, z: 0 };
+        const L = { x: E.x + dir.x * F, z: E.z + dir.z * F };
+        // 只用 3 个格子（入口拐角格 + 整段直走廊 + 出口拐角格），减少墙面拼接缝
+        const cells = [
+          { x0: E.x - H, x1: E.x + H, z0: E.z - H, z1: E.z + H },
+          dir.x !== 0
+            ? { x0: Math.min(E.x + dir.x * H, L.x - dir.x * H), x1: Math.max(E.x + dir.x * H, L.x - dir.x * H), z0: E.z - H, z1: E.z + H }
+            : { x0: E.x - H, x1: E.x + H, z0: Math.min(E.z + dir.z * H, L.z - dir.z * H), z1: Math.max(E.z + dir.z * H, L.z - dir.z * H) },
+          { x0: L.x - H, x1: L.x + H, z0: L.z - H, z1: L.z + H }
+        ];
+        const skip = [];
+        if (m === 0) skip.push({ along: 'z', at: E.z - H, lo: E.x - H, hi: E.x + H });
+        else if (dir.x !== 0) skip.push({ along: 'x', at: E.x - dir.x * H, lo: E.z - H, hi: E.z + H });
+        else skip.push({ along: 'z', at: E.z - dir.z * H, lo: E.x - H, hi: E.x + H });
+        if (dn.x !== 0) skip.push({ along: 'x', at: L.x + dn.x * H, lo: L.z - H, hi: L.z + H });
+        else skip.push({ along: 'z', at: L.z + dn.z * H, lo: L.x - H, hi: L.x + H });
+        const res = World.buildCells(cells, { skip });
+        const g = res.group;
+        const ownGeo = [], mats = [], lamps = [];
+        g.children.forEach((c) => { if (c.isMesh) ownGeo.push(c.geometry); });
+        const wpt = (f, lat) => ({ x: E.x + dir.x * f + left.x * lat, z: E.z + dir.z * f + left.z * lat });
+        // 吊顶龙骨 + 踢脚线
+        const BB = new Builder();
+        const fMid = F / 2, len = F + S;
+        for (let u = 0.4; u < len; u += 0.6) {
+          const p = wpt(u - H, 0);
+          if (dir.x !== 0) BB.box(M.frame, p.x, CEIL_Y - 0.008, p.z, 0.024, 0.022, S, null);
+          else BB.box(M.frame, p.x, CEIL_Y - 0.008, p.z, S, 0.022, 0.024, null);
+        }
+        for (const lat of [-0.65, 0, 0.65]) {
+          const p = wpt(fMid, lat);
+          if (dir.x !== 0) BB.box(M.frame, p.x, CEIL_Y - 0.012, p.z, len, 0.03, 0.024, null);
+          else BB.box(M.frame, p.x, CEIL_Y - 0.012, p.z, 0.024, 0.03, len, null);
+        }
+        // 踢脚线；转弯开口那一侧的末端要截断，否则会在开口处横着一条"门槛"
+        const dnSide = Math.sign(dn.x * left.x + dn.z * left.z);
+        for (const lat of [-H + 0.01, H - 0.01]) {
+          const cut = Math.sign(lat) === dnSide;
+          const p = wpt(cut ? F / 2 - H : fMid, lat);
+          const tl = cut ? F : len;
+          if (dir.x !== 0) BB.box(M.trim, p.x, 0.075, p.z, tl, 0.15, 0.024, null);
+          else BB.box(M.trim, p.x, 0.075, p.z, 0.024, 0.15, tl, null);
+        }
+        const barGrp = new THREE.Group();
+        BB.finish(barGrp, { cast: false, recv: true });
+        barGrp.children.forEach((c) => { if (c.isMesh) ownGeo.push(c.geometry); });
+        g.add(barGrp);
+        // 左墙一排关着的诊室门：从原走廊的门克隆（几何/材质共享，门牌单独一份）
+        for (let di = 0; di < DOOR_Z.length; di++) {
+          const d = R.doors[di], fd = DOOR_Z[di];
+          const pv = d.pivot.clone(true);
+          const dp = wpt(fd - 0.485, H - 0.005);
+          pv.position.set(dp.x, 0, dp.z); pv.rotation.y = rot;
+          g.add(pv);
+          const pm = d.pMat.clone();
+          const plate = d.plate.clone();
+          plate.material = pm;
+          const pp = wpt(fd, H - 0.012);
+          plate.position.set(pp.x, 2.33, pp.z);
+          plate.rotation.y = Math.atan2(dir.z, -dir.x);
+          g.add(plate);
+          mats.push(pm);
+        }
+        // 吊顶灯
+        for (let li = 0; li < LAMP_Z.length; li++) {
+          const lg = lampTpl.group.clone(true);
+          const lm = lampTpl.mat.clone();
+          lg.traverse((o) => { if (o.isMesh && o.material === lampTpl.mat) o.material = lm; });
+          const lp = wpt(LAMP_Z[li], 0);
+          lg.position.set(lp.x, 0, lp.z); lg.rotation.y = rot;
+          g.add(lg);
+          const ent = { i: 50 + (++IM.seq), z: lp.z, baseZ: lp.z, x: lp.x, group: lg, mat: lm, isExt: false, state: 'on', _inf: true };
+          R.lamps.push(ent); lamps.push(ent); mats.push(lm);
+        }
+        root.add(g);
+        const ch = { m, g, rects: res.rects, lamps, mats, ownGeo };
+        IM.chunks.set(m, ch);
+        return ch;
+      };
+      IM.drop = (m) => {
+        const ch = IM.chunks.get(m); if (!ch) return;
+        IM.chunks.delete(m);
+        root.remove(ch.g);
+        for (const gg of ch.ownGeo) { try { gg.dispose(); } catch (e) {} }
+        for (const mm of ch.mats) { try { mm.dispose(); } catch (e) {} }
+        R.lamps = R.lamps.filter((l) => ch.lamps.indexOf(l) < 0);
+      };
+      IM.refresh = () => {
+        const rects = [];
+        for (const ch of IM.chunks.values()) for (const r of ch.rects) rects.push(r);
+        R.ringWalls = rects;
+        World.rebuildColliders();
+      };
+      IM.ensure = () => {
+        let cur = 0, best = 1e9;
+        for (const ch of IM.chunks.values()) {
+          const E = entryAt(ch.m), dir = dirAt(ch.m);
+          const dx = Player.pos.x - E.x, dz = Player.pos.z - E.z;
+          const f = clamp(dx * dir.x + dz * dir.z, 0, F);
+          const d = Math.hypot(dx - dir.x * f, dz - dir.z * f);
+          if (d < best) { best = d; cur = ch.m; }
+        }
+        let changed = false;
+        for (let m = Math.max(0, cur - 2); m <= cur + 2; m++) {
+          if (!IM.chunks.has(m)) { IM.build(m); changed = true; }
+        }
+        for (const m of [...IM.chunks.keys()]) {
+          if (Math.abs(m - cur) > 3) { IM.drop(m); changed = true; }
+        }
+        if (changed) IM.refresh();
+      };
+      for (let m = 0; m <= 2; m++) IM.build(m);
+      IM.refresh();
+    },
+    update(R, dt, t) {
+      const IM = R.infMap; if (!IM) return false;
+      IM.acc += dt;
+      if (IM.acc < 0.15) return false;
+      IM.acc = 0;
+      IM.ensure();
+      return false;
     },
     cleanup(R) {
+      const IM = R.infMap; if (!IM) return;
+      for (const m of [...IM.chunks.keys()]) IM.drop(m);
+      for (const l of IM.savedLamps) { l.group.visible = true; R.lamps.push(l); }
+      R.extRects = IM.savedExt;
       R.ringWalls = null;
+      if (R.turnBranch) R.turnBranch.visible = true;
       if (R.endBlock) R.endBlock.visible = true;
-      if (R.chA) { disposeTmp(R.chA.g); R.chA = null; }
+      R.infMap = null;
     }
   },
 
@@ -4781,7 +4903,7 @@ const POOLS = {
         ['laser_grid', '定位激光', '几道红色激光横在走廊里交替明灭；穿过它们拿到尽头的电梯钥匙再回头，被亮着的扫到就没命。'],
         ['ceiling_collapse', '吊顶塌落', '走廊左半边天花板一块块往下砸，贴右侧走。'],
         ['chasing_steps', '身后的脚步', '有个影子贴着你的背后同步跟着；用 Shift 跑，它就会越贴越近，直到摸到你。'],
-        ['inf_corner', '拐不完的弯', '拐角后面还是拐角，一模一样的走廊首尾相接，怎么拐都拐不到头。'],
+        ['inf_corner', '拐不完的弯', '拐过弯又是刚出电梯时那条走廊，一模一样的走廊一段接一段没有尽头，身后的路还在。'],
     ['heavy_lights_out', '灯灭了', '灯从近到远一盏一盏灭掉，整条走廊漆黑一片。'],
     ['heavy_door_pushing', '门在往外顶', '尽头那扇门被什么东西从里面顶着；倒计时结束门会被撞开，冲出一个人追你。'],
     ['heavy_black_water', '黑水', '尽头涌出了黑色的水，贴着地面爬过来，越来越快。'],
@@ -4843,7 +4965,7 @@ const POOLS = {
         ['laser_grid', '定位激光', '几道红色激光横在走廊里交替明灭；穿过它们拿到尽头的电梯钥匙再回头，被亮着的扫到就没命。'],
         ['ceiling_collapse', '吊顶塌落', '走廊左半边天花板一块块往下砸，贴右侧走。'],
         ['chasing_steps', '身后的脚步', '有个影子贴着你的背后同步跟着；用 Shift 跑，它就会越贴越近，直到摸到你。'],
-        ['inf_corner', '无限拐角', '拐过弯还有下一个弯，一模一样的转角连成一个圈，永远走不出去。'],
+        ['inf_corner', '无限拐角', '拐过弯又是刚出电梯时那条走廊，一模一样的走廊一段接一段没有尽头，身后的路还在。'],
     ['heavy_lights_out', '灯灭了', '灯从近到远一盏一盏灭掉，整条走廊漆黑一片。'],
     ['heavy_door_pushing', '门在往外顶', '尽头那扇门被什么东西从里面顶着；倒计时结束门会被撞开，冲出一个人追你。'],
     ['heavy_black_water', '黑水', '尽头涌出了黑色的水，贴着地面爬过来，越来越快。'],
@@ -5001,6 +5123,7 @@ const Game = {
     hideAllScreens();
     document.body.classList.add('playing');
     UI.danger(0);
+    UI.fade(0, 250); // 结局过场把黑幕淡到 1 后如果没复位，切下一章会整屏黑
     A.resume(); A.startAmbience();
     if (lock !== false) lockPointer();
   },
