@@ -198,8 +198,21 @@ function replaySidebarEnter(sidebar) {
     if (!sidebar) return;
     const scope = sidebarScope();
     const prev = sidebar.getAttribute(SIDEBAR_SCOPE_ATTR);
+    // ★ 切视图时会连着重建两次侧栏（一次是切换本身，一次是 syncRoute → 恢复状态），
+    //   第二次重建会换掉 .sidebar-inner 节点，把刚挂上的 animation 一起丢掉 ——
+    //   表现就是"切板块/文集时淡入没了"。所以 scope 变化时留一个短时标记，
+    //   期间的重建都重新挂动画；300ms 后自动清掉，避免后续点分类时误播。
+    const pending = sidebar.getAttribute('data-enter-pending') === '1';
+    if (scope === prev && !pending) return;
+
     markSidebarEnterScope(sidebar);   // 先落记录：早退的分支也不会漏
-    if (scope === prev) return;
+    if (scope !== prev) {
+        sidebar.setAttribute('data-enter-pending', '1');
+        if (sidebar._enterTimer) clearTimeout(sidebar._enterTimer);
+        sidebar._enterTimer = setTimeout(() => sidebar.removeAttribute('data-enter-pending'), 300);
+    } else {
+        sidebar.removeAttribute('data-enter-pending');
+    }
 
     const inner = sidebar.querySelector('.sidebar-inner');
     if (!inner) return;

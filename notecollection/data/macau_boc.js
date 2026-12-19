@@ -18,7 +18,9 @@ const macau_bocData = {
     ],
     readme: {
         title: "新时期中国银行纸币——澳门币",
-        content: "file:readmes/mo_boc_0000.html"
+        content: "file:readmes/mo_boc_0000.html",
+                group: "中国银行澳门元钞票",
+                groupOrder: 0
     },
     series: [
         // ==================== 1995～2003年版 ====================
@@ -26,14 +28,14 @@ const macau_bocData = {
             seriesName: "1995～2003年版",
             year: "1995～2003",
                 readmes: [
-                { title: "中国银行1995版澳门元钞票", content: "file:readmes/mo_boc_1995.html" },
-                { title: "中国银行1995版澳门元钞票（10元面值，不流通）", content: "file:readmes/mo_boc_1995_10.html" },
-                { title: "中国银行1996版澳门元钞票", content: "file:readmes/mo_boc_1996.html" },
-                { title: "中国银行1997版澳门元钞票", content: "file:readmes/mo_boc_1997.html" },
-                { title: "中国银行1999版澳门元钞票", content: "file:readmes/mo_boc_1999.html" },
-                { title: "中国银行2001版澳门元钞票", content: "file:readmes/mo_boc_2001.html" },
-                { title: "中国银行2002版澳门元钞票", content: "file:readmes/mo_boc_2002.html" },
-                { title: "中国银行2003版澳门元钞票", content: "file:readmes/mo_boc_2003.html" }
+                { title: "中国银行1995版澳门元钞票", content: "file:readmes/mo_boc_1995.html", group: "中国银行澳门元钞票", groupOrder: 1995 },
+                { title: "中国银行1995版澳门元钞票（10元面值，不流通）", content: "file:readmes/mo_boc_1995_10.html", group: "中国银行澳门元钞票", groupOrder: 1995.1 },
+                { title: "中国银行1996版澳门元钞票", content: "file:readmes/mo_boc_1996.html", group: "中国银行澳门元钞票", groupOrder: 1996 },
+                { title: "中国银行1997版澳门元钞票", content: "file:readmes/mo_boc_1997.html", group: "中国银行澳门元钞票", groupOrder: 1997 },
+                { title: "中国银行1999版澳门元钞票", content: "file:readmes/mo_boc_1999.html", group: "中国银行澳门元钞票", groupOrder: 1999 },
+                { title: "中国银行2001版澳门元钞票", content: "file:readmes/mo_boc_2001.html", group: "中国银行澳门元钞票", groupOrder: 2001 },
+                { title: "中国银行2002版澳门元钞票", content: "file:readmes/mo_boc_2002.html", group: "中国银行澳门元钞票", groupOrder: 2002 },
+                { title: "中国银行2003版澳门元钞票", content: "file:readmes/mo_boc_2003.html", group: "中国银行澳门元钞票", groupOrder: 2003 }
             ],
             varieties: [
                 {
@@ -120,7 +122,9 @@ const macau_bocData = {
             year: "2008～2017",
             readme: {
                 title: "中国银行2008版澳门元钞票",
-                content: "file:readmes/mo_boc_2008.html"
+                content: "file:readmes/mo_boc_2008.html",
+                group: "中国银行澳门元钞票",
+                groupOrder: 2008
             },
             varieties: [
                 {
@@ -189,7 +193,9 @@ const macau_bocData = {
             year: "2020",
             readme: {
                 title: "中国银行2020版澳门元钞票",
-                content: "file:readmes/mo_boc_2020.html"
+                content: "file:readmes/mo_boc_2020.html",
+                group: "中国银行澳门元钞票",
+                groupOrder: 2020
             },
             varieties: [
                 {

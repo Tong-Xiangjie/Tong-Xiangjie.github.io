@@ -1224,16 +1224,29 @@ const coincommData = {
                     ]
                 },{
                     varietyName: "甲辰龙年",
+                    // 正文与纸币板块的龙年贺岁纪念钞公告共用一份（note: 前缀 = 从纸币板块取）
+                    readme: {
+                        title: "龙年贺岁纪念币、纪念钞发行公告",
+                        content: "note:readmes/dragon_release.html"
+                    },
                     copies: [
                         // 240109 1.2y
                     ]
                 },{
                     varietyName: "乙巳蛇年",
+                    readme: {
+                        title: "蛇年贺岁纪念币、纪念钞发行公告",
+                        content: "note:readmes/snake_release.html"
+                    },
                     copies: [
                         // 250103 1y
                     ]
                 },{
                     varietyName: "丙午马年",
+                    readme: {
+                        title: "马年贺岁纪念币、纪念钞发行公告",
+                        content: "note:readmes/horse_release.html"
+                    },
                     copies: [
                         // 260113 1y
                     ]
@@ -1526,7 +1539,7 @@ const coincommData = {
                         title: "三江源国家公园纪念币发行公告",
                         content: "file:readmes/2023_sanjiangyuan_giantpanda_release.html",
                         column: "release",
-                        group: "中国国家公园普通纪念币",
+                        group: "中国国家公园系列普通纪念币发行公告",
                         groupOrder: 2023
                     },
                     copies: [
@@ -1560,7 +1573,7 @@ const coincommData = {
                         title: "大熊猫国家公园纪念币发行公告",
                         content: "file:readmes/2023_sanjiangyuan_giantpanda_release.html",
                         column: "release",
-                        group: "中国国家公园普通纪念币",
+                        group: "中国国家公园系列普通纪念币发行公告",
                         groupOrder: 2023
                     },
                     copies: [
@@ -1594,7 +1607,7 @@ const coincommData = {
                         title: "东北虎豹国家公园纪念币发行公告",
                         content: "file:readmes/2024_northeast_tiger_leopard_release.html",
                         column: "release",
-                        group: "中国国家公园普通纪念币",
+                        group: "中国国家公园系列普通纪念币发行公告",
                         groupOrder: 2024
                     },
                     copies: []
@@ -1605,7 +1618,7 @@ const coincommData = {
                         title: "海南热带雨林国家公园纪念币发行公告",
                         content: "file:readmes/2025_hainan_rainforest_release.html",
                         column: "release",
-                        group: "中国国家公园普通纪念币",
+                        group: "中国国家公园系列普通纪念币发行公告",
                         groupOrder: 2025
                     },
                     copies: []
@@ -1616,7 +1629,7 @@ const coincommData = {
                         title: "武夷山国家公园纪念币发行公告",
                         content: "file:readmes/2026_wuyishan_release.html",
                         column: "release",
-                        group: "中国国家公园普通纪念币",
+                        group: "中国国家公园系列普通纪念币发行公告",
                         groupOrder: 2026
                     },
                     copies: []
@@ -1634,7 +1647,7 @@ const coincommData = {
                         title: "中国京剧艺术——生角纪念币发行公告",
                         content: "file:readmes/2023_jingju_sheng_release.html",
                         column: "release",
-                        group: "中国京剧艺术普通纪念币",
+                        group: "中国京剧艺术系列普通纪念币发行公告",
                         groupOrder: 2023
                     },
                     copies: [
@@ -1646,7 +1659,7 @@ const coincommData = {
                         title: "中国京剧艺术——旦角纪念币发行公告",
                         content: "file:readmes/2024_jingju_dan_release.html",
                         column: "release",
-                        group: "中国京剧艺术普通纪念币",
+                        group: "中国京剧艺术系列普通纪念币发行公告",
                         groupOrder: 2024
                     },
                     copies: [
@@ -1680,7 +1693,7 @@ const coincommData = {
                         title: "中国京剧艺术——净角纪念币发行公告",
                         content: "file:readmes/2025_jingju_jing_release.html",
                         column: "release",
-                        group: "中国京剧艺术普通纪念币",
+                        group: "中国京剧艺术系列普通纪念币发行公告",
                         groupOrder: 2025
                     },
                     copies: [
@@ -1692,7 +1705,7 @@ const coincommData = {
                         title: "中国京剧艺术——丑角纪念币发行公告",
                         content: "file:readmes/2026_jingju_chou_release.html",
                         column: "release",
-                        group: "中国京剧艺术普通纪念币",
+                        group: "中国京剧艺术系列普通纪念币发行公告",
                         groupOrder: 2026
                     },
                     copies: [
@@ -1734,6 +1747,11 @@ const coincommData = {
             varieties: [
                 {
                     varietyName: "丁未羊年",
+                    // 正文与纸币板块的羊年贺岁纪念钞公告共用一份
+                    readme: {
+                        title: "羊年贺岁纪念币、纪念钞发行公告",
+                        content: "note:readmes/2027_dingwei_goat_release.html"
+                    },
                     copies: [
                         // 27.1.5 1y 复合铜合金
                     ]

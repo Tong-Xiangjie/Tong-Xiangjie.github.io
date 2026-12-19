@@ -254,11 +254,20 @@ function articleSearchTip(fulltextState) {
 function articleSlugOf(a) {
   let p = String((a && a.contentPath) || '');
   if (p.startsWith('file:')) p = p.substring(5);
+  // ★ 跨板块引用（content 写成 note:readmes/x.html）时，正文物理上在另一个板块，
+  //   但条目还在当前板块。这里把前缀转成 slug 前缀，避免同一份正文在两边各有一条时
+  //   slug 撞车（撞了以后刷新会跳到另一板块那一条）。
+  let blockPrefix = '';
+  const ref = p.match(/^(notes?|coins?):/i);
+  if (ref) {
+    blockPrefix = /^note/i.test(ref[1]) ? 'note-' : 'coin-';
+    p = p.substring(ref[0].length);
+  }
   p = p.split('/').pop() || p;                  // 只取文件名
   p = p.replace(/\.[A-Za-z0-9]+$/, '');         // 去掉扩展名
   p = p.replace(/[^A-Za-z0-9_.-]+/g, '-');      // URL 安全化
   p = p.replace(/^[-.]+|[-.]+$/g, '');          // 掐掉首尾的 -/. （好看，也不容易被误截）
-  return p;
+  return blockPrefix + p;
 }
 
 // 建 slug → 下标表，并把 slug 挂到每篇文章上（buildRoute 生成深链要用）。
@@ -359,7 +368,8 @@ function articleCollectionIndex() {
 
 function articleCollectionOf(contentPath) {
   const idx = articleCollectionIndex();
-  const p = String(contentPath || '').replace(/^file:/, '');
+  // 跨板块引用（note:/coin: 前缀）不影响归属：配置里照常写 readmes/x.html。
+  const p = String(contentPath || '').replace(/^file:/, '').replace(/^(notes?|coins?):/i, '');
   if (!p) return null;
   if (idx[p]) return idx[p];
   return idx[p.split('/').pop()] || null;
@@ -418,9 +428,18 @@ function readArticleMeta(rm) {
 //   key = contentPath；value = [{ kind:'data'|'series'|'variety', name }]
 let articleOwnerIndex = {};
 
+// 正文的**归一化身份**：去掉 file: 和跨板块前缀（note:/coin:）。
+// 同一份正文既在纸币板块挂一次、又在硬币板块挂一次时，两边的 contentPath 长得不一样，
+// 若按原样比较就会被当成两篇 → 列表里出现两条内容完全一样的文章（用户："重复了"）。
+// 取正文/图片仍用各自的 contentPath（前缀决定板块），只有"是不是同一篇"用这个键判断。
+function articleContentKey(contentPath) {
+  return String(contentPath || '').replace(/^file:/, '').replace(/^(notes?|coins?):/i, '');
+}
+
 function articleAddOwner(contentPath, owner) {
   if (!contentPath || !owner || !owner.name) return;
-  const list = articleOwnerIndex[contentPath] || (articleOwnerIndex[contentPath] = []);
+  const key = articleContentKey(contentPath);
+  const list = articleOwnerIndex[key] || (articleOwnerIndex[key] = []);
   for (const o of list) {
     if (o.kind === owner.kind && o.name === owner.name) return;   // 同一系列里重复引用只留一条
   }
@@ -447,7 +466,7 @@ function collectAllArticles() {
 
   // 每条条目都挂上完整的「所属」列表：列表合并重复正文时，另一条的数量/名字仍然完整。
   for (const a of collectedArticles) {
-    a.owners = articleOwnerIndex[a.contentPath] || [];
+    a.owners = articleOwnerIndex[articleContentKey(a.contentPath)] || [];
   }
 
   // ★ 顺手把深链要用的稳定键表建出来（见上面 articleSlugOf 的说明）。
@@ -510,13 +529,28 @@ function collectFromSource(data, dataKey, sourceType) {
       meta.columnOrder = cfg.order;
     }
     const fullPath = buildFullPath(sourceType, catInfo, seriesName || null, varietyName || null);
+    // ★ 跨板块复用同一份正文：content 写 "note:readmes/x.html" / "coin:readmes/x.html"，
+    //   条目仍归属当前板块（分类、路径、排序都不变），但正文和图片都去那个板块取 ——
+    //   这样同一份公告只存一个物理文件，纸币/硬币两边都能挂（用户的要求）。
+    const refMatch = String(rm.content || '').match(/^(notes?|coins?):/i);
+    const contentSourceType = refMatch
+      ? (/^note/i.test(refMatch[1]) ? MODE.NOTES : MODE.COINS)
+      : sourceType;
+    // ★ 同一份正文只成一条条目：纸币板块挂一次、硬币板块再挂一次时，
+    //   contentPath 前缀不同（file: vs note:），但归一化后是同一个文件 ——
+    //   这里只补归属，不再 push 第二条（用户报的"重复了"）。
+    const dupKey = articleContentKey(rm.content);
+    if (collectedArticles.some(a => articleContentKey(a.contentPath) === dupKey)) {
+      articleAddOwner(rm.content, { kind: ownerKind, name: ownerName, path: fullPath });
+      return;
+    }
     collectedArticles.push({
       title: rm.title,
       contentPath: rm.content,
       category: catInfo.category,
       parentCategory: catInfo.parentCategory,
       dataKey,
-      sourceType,
+      sourceType: contentSourceType,
       fullPath,
       groupPath,
       seriesIndex: si,
@@ -529,7 +563,7 @@ function collectFromSource(data, dataKey, sourceType) {
       group: meta.group,
       groupOrder: meta.groupOrder
     });
-    articleAddOwner(rm.content, { kind: ownerKind, name: ownerName });
+    articleAddOwner(rm.content, { kind: ownerKind, name: ownerName, path: fullPath });
   };
 
   if (data.readme) addArticle(data.readme, 'data', data.name || '', -1, -1, null, null);
@@ -738,8 +772,30 @@ function articleTreeForView() {
 
 // 深链接 / 会话恢复只带 currentArticleCategory 这个字符串，视图模式得从它反推
 // （`col-…` = 文集视图，其余 = 板块视图），否则恢复成 `col-release` 时侧栏还在画板块树。
+//
+// ★ 没带分类的链接（典型是首页封面直接点进某一篇：`#articles/a-xxx`）不能一律当成
+//   "按板块" —— 用户当时可能正停在按文集视图里，返回列表却变成按板块。
+//   所以这里记住上次选的视图（localStorage），分类段缺失时沿用它；
+//   但如果链接**明确带了板块分类**（如 `c-notes-rmb`），那就得按板块，不能自作主张。
+const ARTICLE_VIEW_KEY = 'collection-article-view';
+function articleViewPref() {
+  try { return localStorage.getItem(ARTICLE_VIEW_KEY) === 'column' ? 'column' : 'board'; } catch (e) { return 'board'; }
+}
+function setArticleViewPref(mode) {
+  try { localStorage.setItem(ARTICLE_VIEW_KEY, mode === 'column' ? 'column' : 'board'); } catch (e) { }
+}
+
 function syncArticleViewModeFromCategory() {
-  articleViewMode = /^col-/.test(String(currentArticleCategory || '')) ? 'column' : 'board';
+  const cat = String(currentArticleCategory || '');
+  if (/^col-/.test(cat)) { articleViewMode = 'column'; return; }
+  if (!cat || cat === 'all') {
+    if (articleViewPref() === 'column') {
+      articleViewMode = 'column';
+      currentArticleCategory = 'col-all';     // 文集视图里"都不选"的状态
+      return;
+    }
+  }
+  articleViewMode = 'board';
 }
 
 // 两个视图各自记住"上次停在哪个分类/文集"，切走再切回来就还原（用户要求：视图要有记忆）。
@@ -753,6 +809,7 @@ function setArticleViewMode(mode) {
   // 不这样做的话，从"文集 · 发行公告"切到板块再切回来，会掉回"全部文集"。
   articleViewMemory[articleViewMode] = currentArticleCategory || articleViewMemory[articleViewMode];
   articleViewMode = next;
+  setArticleViewPref(next);       // 记住这次选择：从封面直接点进文章时沿用它
   const remembered = articleViewMemory[next];
   currentArticleCategory = remembered || (next === 'column' ? 'col-all' : 'all');
   articleGroupExpanded.clear();
@@ -859,6 +916,9 @@ async function preloadArticle(article) {
   if (articleContentCache[article.contentPath]) return;
   let filePath = article.contentPath;
   if (filePath.startsWith('file:')) filePath = filePath.substring(5);
+  // ★ 跨板块引用：content 可能是 "note:readmes/x.html"，前缀只决定去哪个板块取
+  //   （article.sourceType 已改成对应板块），拼 URL 时必须剥掉，否则 404。
+  filePath = filePath.replace(/^(notes?|coins?):/i, '');
   try {
     const basePath = getArticleBasePath(article.sourceType);
     const response = await fetch(basePath + filePath);
@@ -1506,29 +1566,36 @@ function buildArticleFlatList(entries, keyword) {
   return flatList;
 }
 
-// 折叠行的显示数据：组名 + 年份区间（取 groupOrder 的最小/最大值，纯数字运算，
-// 不从标题里解析）。区间和组名相同（只有一年）时不加括号。
+// 折叠行的显示数据。
+// ★ 名字**就是 group 原文**，代码不再往里拼年份区间（用户明确要求"不要这样加东西"）。
+//   想显示「（2023–2026）」就自己写进 group；groupOrder 只负责组内排序，不参与显示。
 // path 取组内第一条的分类路径 —— 折叠行要长得和普通条目一模一样，第二条就得是路径。
 // range 是组内条目的**序号区间**（"#4～15"）：折叠行右侧不写「12 篇」而写它，
 // 与普通条目右侧的「#4」是同一套编码，一眼就能对上展开后是哪些条目（用户要求）。
 function articleFoldData(group, members, expanded) {
-  const orders = members
-    .map(m => m.article.groupOrder)
-    .filter(n => typeof n === 'number' && isFinite(n))
-    .sort((a, b) => a - b);
-  let label = group;
-  if (orders.length > 1 && orders[0] !== orders[orders.length - 1]) {
-    label = group + '（' + orders[0] + '–' + orders[orders.length - 1] + '）';
-  }
   const first = members[0] && members[0].article;
-  const path = (first && first.groupPath) ? first.groupPath.join(' > ') : '';
+  // 折叠行第二行 = 组内各篇 fullPath 的**最长公共前缀**：
+  // 同系列折叠时正好落到系列名上（硬币 > 纪念币 > 普通纪念币 > 2023～2026年 中国京剧艺术普通纪念币），
+  // 不会像 groupPath 那样只到分类层级、也自然不会带出某个具体品种。
+  const fps = members.map(m => (m.article && Array.isArray(m.article.fullPath)) ? m.article.fullPath : null).filter(Boolean);
+  let pathParts = (first && Array.isArray(first.groupPath)) ? first.groupPath.slice() : [];
+  if (fps.length) {
+    let n = fps[0].length;
+    for (const p of fps) {
+      let i = 0;
+      while (i < n && i < p.length && p[i] === fps[0][i]) i++;
+      n = i;
+    }
+    pathParts = fps[0].slice(0, n);
+  }
+  const path = pathParts.join(' > ');
   const idxs = articleSortGroupMembers(members)
     .map(m => collectedArticles.indexOf(m.article) + 1)
     .filter(n => n > 0);
   const from = idxs.length ? Math.min.apply(null, idxs) : 0;
   const to = idxs.length ? Math.max.apply(null, idxs) : 0;
   const range = (from && to) ? (from === to ? '#' + from : '#' + from + '～' + to) : '';
-  return { group, label, path, range, count: members.length, expanded };
+  return { group, label: group, path, range, count: members.length, expanded };
 }
 
 // 组内顺序：有 groupOrder（年份）就按它排，没有的保持数据里的原顺序。
@@ -1589,6 +1656,25 @@ function renderArticleFoldElement(data) {
   </div>`;
 }
 
+// 把"只差末尾品种名"的多个归属压成 { base, subs }：
+//   ["2022年 …纪念钞（冰上运动）","2022年 …纪念钞（雪上运动）"]
+//     → { base: "2022年 …纪念钞", subs: ["冰上运动","雪上运动"] }
+// 压不出来（公共前缀太短、或剥完是空串）时返回 null，调用方退回完整枚举。
+function compactOwnerNames(names) {
+  if (!Array.isArray(names) || names.length < 2) return null;
+  let lcp = String(names[0] || '');
+  for (const n of names) {
+    const s = String(n || '');
+    let i = 0;
+    while (i < lcp.length && i < s.length && lcp[i] === s[i]) i++;
+    lcp = lcp.slice(0, i);
+  }
+  const base = lcp.replace(/[（(\s]+$/, '').trim();
+  const subs = names.map(n => String(n || '').slice(lcp.length).replace(/^[）)\s]+|[）)\s]+$/g, '').trim());
+  if (base.length < 2 || subs.some(s => !s)) return null;
+  return { base, subs };
+}
+
 function renderArticleItemElement(data) {
   const article = data.article;
   const keyword = data.keyword || '';
@@ -1606,16 +1692,39 @@ function renderArticleItemElement(data) {
     ? highlightAny(escapeHtml(article.title), hlTerms, keyword)
     : highlightText(escapeHtml(article.title), keyword);
 
-  const pathHtml = article.fullPath ? escapeHtml(article.fullPath.join(' > ')) : '';
-
-  // ★ 「所属」：同一份正文被多个系列/品种引用时（冬奥钞冰上 / 雪上共用一篇公告），
-  //   列表合并成一条，靠这一行说清它到底涉及哪些品种。只有一处归属时不显示 ——
-  //   那时它和上面的分类路径是重复信息。
-  //   ★ 不另起一行：另起一行会把这条撑高，和别的文章不一样高（用户报的问题）。
-  //     并到路径行末尾，用中文顿号枚举；分隔符不用「·」（用户不喜欢这个符号）。
-  const ownerNames = Array.isArray(article.owners) ? article.owners.map(o => o && o.name).filter(Boolean) : [];
-  const metaLineHtml = pathHtml
-    + (ownerNames.length > 1 ? '；所属：' + ownerNames.map(escapeHtml).join('、') : '');
+  // ★ 「所属」：同一份正文被多个系列/品种引用时（冬奥钞冰上 / 雪上共用一篇公告，
+  //   生肖公告同时挂在纸币和硬币两个板块），列表合并成一条，靠第二行说清它到底在哪几处。
+  //   规则按"差别出在哪一层"来定（用户逐条定的）：
+  //     ① 只有最后一级不同（同系列不同品种）→ 共享前缀 + ` > ` + 「品种A、品种B」
+  //        硬币 > 纪念币 > 普通纪念币 > 2023～2026年 中国国家公园普通纪念币 > 三江源国家公园、大熊猫国家公园
+  //     ② 最后一级只是"系列名（品种）"的写法不同 → 收进括号，保持紧凑
+  //        纸币 > 纪念钞 > 2022年 …纪念钞（冰上运动、雪上运动）
+  //     ③ 从顶层就分叉（跨纸币/硬币）→ 两条完整路径用「、」连接
+  //        纸币 > 纪念钞 > 2026年 马年贺岁纪念钞、硬币 > 纪念币 > 普通纪念币 > 2015～2026年 第二轮贺岁普通纪念币 > 丙午马年
+  const ownerPaths = (Array.isArray(article.owners) ? article.owners : [])
+    .map(o => (o && Array.isArray(o.path) && o.path.length) ? o.path : (o && o.name ? [String(o.name)] : null))
+    .filter(Boolean);
+  let pathParts = article.fullPath ? article.fullPath.slice() : [];
+  if (ownerPaths.length > 1) {
+    let n = ownerPaths[0].length;
+    for (const p of ownerPaths) {
+      let i = 0;
+      while (i < n && i < p.length && p[i] === ownerPaths[0][i]) i++;
+      n = i;
+    }
+    const rest = ownerPaths.map(p => p.slice(n));
+    if (rest.every(r => r.length === 1)) {
+      const compact = compactOwnerNames(rest.map(r => r[0]));
+      pathParts = ownerPaths[0].slice(0, n);
+      pathParts.push(compact
+        ? compact.base + '（' + compact.subs.join('、') + '）'
+        : rest.map(r => r[0]).join('、'));
+    } else {
+      pathParts = [ownerPaths.map(p => p.join(' > ')).join('、')];
+    }
+  }
+  const pathHtml = pathParts.length ? pathParts.map(escapeHtml).join(' &gt; ') : '';
+  const metaLineHtml = pathHtml;
 
   let snippetHtml = '';
   // ★ 正文摘要**只在全文模式下**出现（用户报的问题）。
@@ -2372,6 +2481,7 @@ function openArticleReader(index, restoreScroll, searchTerm) {
 
   let filePath = article.contentPath;
   if (filePath.startsWith('file:')) filePath = filePath.substring(5);
+  filePath = filePath.replace(/^(notes?|coins?):/i, '');   // 跨板块前缀不参与拼 URL
   const basePath = getArticleBasePath(article.sourceType);
 
   fetch(basePath + filePath, { cache: 'no-store' })
