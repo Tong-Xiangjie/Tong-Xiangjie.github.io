@@ -509,6 +509,10 @@ function enterArticlesTab() {
 
     currentArticleView = articleState.currentView || VIEW.LIST;
     currentArticleCategory = articleState.currentCategory || 'all';
+    // ★ 视图模式也由分类反推：`col-…` = 按文集，其余 = 按板块。
+    //   深链接 / 刷新 / 切换板块回来都只恢复了分类字符串，不反推的话
+    //   会把「按文集 · 发行公告」画成板块侧栏，或者反过来。
+    articleViewMode = /^col-/.test(String(currentArticleCategory)) ? 'column' : 'board';
     currentArticleIndex = (articleState.currentIndex !== undefined && articleState.currentIndex >= 0)
         ? articleState.currentIndex : -1;
     articleSearchKeyword = articleState.searchKeyword || '';

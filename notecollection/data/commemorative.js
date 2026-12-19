@@ -179,7 +179,8 @@ const commemorativeData = {
             year: "2000",
             readme: {
                 title: "跟着纸币游中国 | 中华世纪坛",
-                content: "file:readmes/20260625_zhonghuashijitan.html"
+                content: "file:readmes/20260625_zhonghuashijitan.html",
+                column: "travel"
             },
             copies: [
                 { 
@@ -423,7 +424,7 @@ const commemorativeData = {
                 {
                     "varietyName": "2012年 龙年",
                     readmes: [
-                        { title: "中国银行龙年生肖贺岁钞", content: "file:readmes/amsx_2012.html" }
+                        { title: "中国银行龙年生肖贺岁钞", content: "file:readmes/amsx_2012.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2012 }
                     ],
                     "copies": [
                         
@@ -431,7 +432,7 @@ const commemorativeData = {
                 },{
                     "varietyName": "2013年 蛇年",
                     readmes: [
-                        { title: "中国银行蛇年生肖贺岁钞", content: "file:readmes/amsx_2013.html" }
+                        { title: "中国银行蛇年生肖贺岁钞", content: "file:readmes/amsx_2013.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2013 }
                     ],
                     "copies": [
                         
@@ -439,7 +440,7 @@ const commemorativeData = {
                 },{
                     "varietyName": "2014年 马年",
                     readmes: [
-                        { title: "中国银行马年生肖贺岁钞", content: "file:readmes/amsx_2014.html" }
+                        { title: "中国银行马年生肖贺岁钞", content: "file:readmes/amsx_2014.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2014 }
                     ],
                     "copies": [
                         {
@@ -483,7 +484,7 @@ const commemorativeData = {
                 {
                     "varietyName": "2015年 羊年",
                     readmes: [
-                        { title: "中国银行羊年生肖贺岁钞", content: "file:readmes/amsx_2015.html" }
+                        { title: "中国银行羊年生肖贺岁钞", content: "file:readmes/amsx_2015.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2015 }
                     ],
                     "copies": [
                         {
@@ -527,7 +528,7 @@ const commemorativeData = {
                 {
                     "varietyName": "2016年 猴年",
                     readmes: [
-                        { title: "中国银行猴年生肖贺岁钞", content: "file:readmes/amsx_2016.html" }
+                        { title: "中国银行猴年生肖贺岁钞", content: "file:readmes/amsx_2016.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2016 }
                     ],
                     "copies": [
                         {
@@ -571,7 +572,7 @@ const commemorativeData = {
                 {
                     "varietyName": "2017年 鸡年",
                     readmes: [
-                        { title: "中国银行鸡年生肖贺岁钞", content: "file:readmes/amsx_2017.html" }
+                        { title: "中国银行鸡年生肖贺岁钞", content: "file:readmes/amsx_2017.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2017 }
                     ],
                     "copies": [
                         {
@@ -614,7 +615,7 @@ const commemorativeData = {
                 {
                     "varietyName": "2018年 狗年",
                     readmes: [
-                        { title: "中国银行狗年生肖贺岁钞", content: "file:readmes/amsx_2018.html" }
+                        { title: "中国银行狗年生肖贺岁钞", content: "file:readmes/amsx_2018.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2018 }
                     ],
                     "copies": [
                         {
@@ -658,7 +659,7 @@ const commemorativeData = {
                 {
                     "varietyName": "2019年 猪年",
                     readmes: [
-                        { title: "中国银行猪年生肖贺岁钞", content: "file:readmes/amsx_2019.html" }
+                        { title: "中国银行猪年生肖贺岁钞", content: "file:readmes/amsx_2019.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2019 }
                     ],
                     "copies": [
                         
@@ -666,7 +667,7 @@ const commemorativeData = {
                 },{
                     "varietyName": "2020年 鼠年",
                     readmes: [
-                        { title: "中国银行鼠年生肖贺岁钞", content: "file:readmes/amsx_2020.html" }
+                        { title: "中国银行鼠年生肖贺岁钞", content: "file:readmes/amsx_2020.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2020 }
                     ],
                     "copies": [
                         
@@ -674,7 +675,7 @@ const commemorativeData = {
                 },{
                     "varietyName": "2021年 牛年",
                     readmes: [
-                        { title: "中国银行牛年生肖贺岁钞", content: "file:readmes/amsx_2021.html" }
+                        { title: "中国银行牛年生肖贺岁钞", content: "file:readmes/amsx_2021.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2021 }
                     ],
                     "copies": [
                         
@@ -682,7 +683,7 @@ const commemorativeData = {
                 },{
                     "varietyName": "2022年 虎年",
                     readmes: [
-                        { title: "中国银行虎年生肖贺岁钞", content: "file:readmes/amsx_2022.html" }
+                        { title: "中国银行虎年生肖贺岁钞", content: "file:readmes/amsx_2022.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2022 }
                     ],
                     "copies": [
                         
@@ -690,7 +691,7 @@ const commemorativeData = {
                 },{
                     "varietyName": "2023年 兔年",
                     readmes: [
-                        { title: "中国银行兔年生肖贺岁钞", content: "file:readmes/amsx_2023.html" }
+                        { title: "中国银行兔年生肖贺岁钞", content: "file:readmes/amsx_2023.html", column: "reprint", group: "中国银行生肖贺岁钞", groupOrder: 2023 }
                     ],
                     "copies": [
                         
@@ -811,7 +812,8 @@ const commemorativeData = {
             year: "2018",
             readme: {
                 title: "跟着纸币游中国 | 中国人民银行总行大楼",
-                content: "file:readmes/20260718_yanghangdalou.html"
+                content: "file:readmes/20260718_yanghangdalou.html",
+                column: "travel"
             },
             copies: [
                 { 
@@ -912,7 +914,8 @@ const commemorativeData = {
             year: "2022",
             readme: {
                 title: "第24届冬季奥林匹克运动会纪念钞发行公告",
-                content: "file:readmes/2021_beijing2022_notes_release.html"
+                content: "file:readmes/2021_beijing2022_notes_release.html",
+                column: "release"
             },
             copies: [
                 { 
@@ -940,7 +943,8 @@ const commemorativeData = {
             year: "2022",
             readme: {
                 title: "第24届冬季奥林匹克运动会纪念钞发行公告",
-                content: "file:readmes/2021_beijing2022_notes_release.html"
+                content: "file:readmes/2021_beijing2022_notes_release.html",
+                column: "release"
             },
             copies: [
                 { 
@@ -1073,7 +1077,8 @@ const commemorativeData = {
             year: "2024",
             readme: {
                 title: "龙年贺岁纪念钞发行公告",
-                content: "file:readmes/dragon_release.html"
+                content: "file:readmes/dragon_release.html",
+                column: "release"
             },
             copies: [
                 { 
@@ -1118,7 +1123,8 @@ const commemorativeData = {
             year: "2025",
             readme: {
                 title: "蛇年贺岁纪念钞发行公告",
-                content: "file:readmes/snake_release.html"
+                content: "file:readmes/snake_release.html",
+                column: "release"
             },
             copies: [
                 { 
@@ -1146,7 +1152,8 @@ const commemorativeData = {
             year: "2026",
             readme: {
                 title: "马年贺岁纪念钞发行公告",
-                content: "file:readmes/horse_release.html"
+                content: "file:readmes/horse_release.html",
+                column: "release"
             },
             copies: [
                 { 
@@ -1192,7 +1199,8 @@ const commemorativeData = {
             year: "2027",
             readme: {
                 title: "羊年贺岁纪念钞发行公告",
-                content: "file:readmes/2027_dingwei_goat_release.html"
+                content: "file:readmes/2027_dingwei_goat_release.html",
+                column: "release"
             },
             copies: [] 
         }

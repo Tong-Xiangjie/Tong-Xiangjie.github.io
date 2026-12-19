@@ -237,7 +237,8 @@ const gkqData = {
             year: "1993",
             readme: {
                 title: "跟着纸币游中国 | 深圳火车站",
-                content: "file:readmes/20260807_shenzhenzhan.html"
+                content: "file:readmes/20260807_shenzhenzhan.html",
+                column: "travel"
             },
             varieties: [
                 {

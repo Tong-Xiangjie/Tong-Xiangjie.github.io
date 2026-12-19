@@ -1310,6 +1310,59 @@ html[data-color-scheme="dark"] .article-reader table td[style*="background-color
     line-height: 1.5;
 }
 
+/* ========== 文章列表的层次 ==========
+   列表是"平铺的节点流"（FLIP 按 data-key 复用），所以层次只靠三件事：
+     1 级  板块·分类     —— .search-group-header：整条底色 + 加粗
+     2 级  分组折叠行     —— .article-fold-row：**就是一条普通条目**，只多右侧「▸ 4 篇」标记
+     3 级  折叠组内的条目 —— .article-row-child：整行缩进 20px，左侧留一条竖线
+   口径（用户）：每篇文章（无论是否折叠）一样高、折叠行的缩进和普通条目一样、
+   展开后用一条**连着的**竖线表示从属，而不是给每行挂边框。 */
+.article-fold-row { cursor: pointer; }
+
+/* 折叠行的"合集"标记：当字符用 —— 行内元素、占 1em 见方，和标题同一行基线上。
+   用 mask 而不是 <img>：① 颜色跟着文字走（currentColor，深浅色都对）；
+   ② 换图标只要覆盖 collection/icon-collection.svg，不用改代码。 */
+.article-fold-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 0.28em;
+    vertical-align: -0.12em;
+    flex-shrink: 0;
+    background-color: currentColor;
+    -webkit-mask: url(icon-collection.svg) no-repeat center / contain;
+    mask: url(icon-collection.svg) no-repeat center / contain;
+}
+
+/* 折叠组里展开出来的条目：
+   行本身缩进 20px（写在内联样式里，见 renderArticleItemElement —— 那里有 !important），
+   竖线用 ::before 画在**行外的空白**里（left:-12px），不占行内、不跟着行高走，
+   相邻行的竖线首尾相接，看上去就是一条从第一条贯到最后一条的线。 */
+.article-row-child { position: relative; }
+.article-row-child::before {
+    content: '';
+    position: absolute;
+    left: -12px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--border);
+}
+
+/* 视图切换：跟标题同一行、靠右；.segmented 原本是"整行填满"的设置项，这里只放宽高 */
+.article-view-switch.segmented {
+    display: inline-flex;
+    width: auto;
+    margin: 0 0 0 auto;
+    padding: 2px;
+}
+.article-view-switch .seg-btn {
+    flex: 0 0 auto;
+    padding: 3px 12px;
+    font-size: 0.72rem;
+}
+
 /* ========== 寮圭獥 ========== */
 .modal {
     display: none;

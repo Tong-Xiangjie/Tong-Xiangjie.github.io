@@ -756,6 +756,9 @@
 <!-- 给 data/synonyms.json 提供 ?v= 版本号，避免 CDN/浏览器缓存住旧表。
      此文件缺失时前端自动退化成不带版本号请求，不影响功能。 -->
 <script src="data/synonyms-version.js"></script>
+<!-- 文章合集（文集）配置：手动维护文章归哪个合集、以及合集/文章的顺序。
+     必须排在 article.js 之前，采集文章时要用它覆盖 readme 上的 column。 -->
+<script src="data/article-collections.js?v=20261219a"></script>
 <script src="article.js?v=20261210f"></script>
 
 <!-- ========== 离线预缓存 ========== -->

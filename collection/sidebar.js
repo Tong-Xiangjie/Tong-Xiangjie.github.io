@@ -179,7 +179,14 @@ function renderSidebar() {
 //   而且这样 replaySidebarEnter 里可以直接和 dataset 比，不必先写后比。
 const SIDEBAR_SCOPE_ATTR = 'data-enter-scope';
 function sidebarScope() {
-    return (typeof currentMode === 'string' && currentMode) ? currentMode : 'default';
+    const mode = (typeof currentMode === 'string' && currentMode) ? currentMode : 'default';
+    // ★ 文章板块内部还有「按板块 / 按文集」两个视图，侧栏是完全不同的两棵树。
+    //   把视图模式并进 scope：切视图时 scope 变了，replaySidebarEnter 就会播一次
+    //   入场淡入 —— 和切换底部 tab 的观感一致（用户要求）。
+    if (typeof MODE !== 'undefined' && MODE && mode === MODE.ARTICLES) {
+        return 'articles:' + ((typeof articleViewMode === 'string') ? articleViewMode : 'board');
+    }
+    return mode;
 }
 function markSidebarEnterScope(sidebar) {
     const el = sidebar || document.getElementById('sidebar');

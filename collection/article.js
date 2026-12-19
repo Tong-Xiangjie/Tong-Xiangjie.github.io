@@ -295,9 +295,143 @@ function articleRouteSegment(index) {
   return slug ? ('a-' + slug) : String(index);
 }
 
+// ---------- 文章元数据：文集 / 分组 / 标签 ----------
+// 用户口径（已拍板）：
+//   · 文集 column **严格单值**，不允许一稿多投；跨体裁的关联用 tags 表达。
+//   · column / group / groupOrder 全部**手工标注**，不从标题里解析 —— 标题里的
+//     年份和体裁并不可靠，用户明确表示不信这套自动推断。
+//   · group 只影响**列表折叠**，不影响正文：生肖 12 篇仍是 12 份独立文档，
+//     列表里先收成一行，点开就地展开。
+// ★ 文集（合集）的**唯一维护入口**是 collection/data/article-collections.js：
+//   那里用文章文件名当 key，数组顺序就是侧栏顺序与列表顺序，增删合集/文章都只是挪一行。
+//   这里的常量只是"没有配置文件时"的兜底（以及 id → 名字 的默认表）。
+const ARTICLE_COLUMNS = [
+  { id: 'release', name: '发行公告' },
+  { id: 'reprint', name: '转载文章' },
+  { id: 'catalog', name: '图鉴' },
+  { id: 'research', name: '研究文章' },
+  { id: 'travel', name: '跟着纸币游中国' },
+  { id: 'other', name: '未归类文章' }
+];
+
+function articleColumnDefs() {
+  const conf = (typeof window !== 'undefined') ? window.ARTICLE_COLLECTIONS : null;
+  if (Array.isArray(conf) && conf.length) {
+    const out = [];
+    for (const c of conf) {
+      if (!c || !c.id) continue;
+      out.push({ id: String(c.id), name: c.name ? String(c.name) : String(c.id) });
+    }
+    // ★ 「未归类文章」不用写进配置文件（用户要求）：没出现在任何合集里的文章
+    //   自动落到它，所以这里无条件补一项垫底。配置里若自己写了 other，就不重复加。
+    if (out.length && !out.some(c => c.id === 'other')) {
+      out.push({ id: 'other', name: '未归类文章' });
+    }
+    if (out.length) return out;
+  }
+  return ARTICLE_COLUMNS;
+}
+
+function articleColumnName(id) {
+  for (const c of articleColumnDefs()) if (c.id === id) return c.name;
+  return '未归类文章';
+}
+
+// 配置文件 → 文件名 → { column, order }。文件里写的是 `readmes/x.html`，
+// 匹配时去掉 contentPath 的 `file:` 前缀；只写文件名也认（按 basename 兜底）。
+let articleCollectionIndexCache = null;
+function articleCollectionIndex() {
+  if (articleCollectionIndexCache) return articleCollectionIndexCache;
+  const out = {};
+  const conf = (typeof window !== 'undefined') ? window.ARTICLE_COLLECTIONS : null;
+  if (Array.isArray(conf)) {
+    for (const c of conf) {
+      if (!c || !c.id || !Array.isArray(c.articles)) continue;
+      c.articles.forEach((name, i) => {
+        if (typeof name !== 'string' || !name.trim()) return;
+        out[name.trim().replace(/^file:/, '')] = { column: String(c.id), order: i };
+      });
+    }
+  }
+  articleCollectionIndexCache = out;
+  return out;
+}
+
+function articleCollectionOf(contentPath) {
+  const idx = articleCollectionIndex();
+  const p = String(contentPath || '').replace(/^file:/, '');
+  if (!p) return null;
+  if (idx[p]) return idx[p];
+  return idx[p.split('/').pop()] || null;
+}
+
+// readme 上的可选项 → 文章条目的元数据。全部手写，这里只做**格式兜底**，
+// 不做任何"从标题猜"的事情：
+//   column      单值，必须是 ARTICLE_COLUMNS 里的 id；没写 / 写错 / 写成数组都归入「未归类文章」
+//   tags        多值，跨体裁的关联放这里
+//   group       分组名（同时就是折叠行的显示名），同名的条目在列表里折叠成一行
+//   groupOrder  组内排序（生肖用年份），没有就保持原顺序
+function readArticleMeta(rm) {
+  const meta = { column: 'other', columnOrder: NaN, tags: [], group: '', groupOrder: NaN };
+  if (!rm || typeof rm !== 'object') return meta;
+
+  let col = rm.column;
+  if (Array.isArray(col)) {
+    // 一稿多投是明确不允许的：这里不猜"该取哪一个"，只取第一个并留一条警告。
+    console.warn('[article] column 只允许单值，已忽略多余的值：', rm.title || rm.content, col);
+    col = col[0];
+  }
+  if (typeof col === 'string' && col.trim()) {
+    const t = col.trim();
+    if (articleColumnDefs().some(c => c.id === t)) meta.column = t;
+    else console.warn('[article] 未知的 column，已归入「未归类文章」：', t, rm.title || rm.content);
+  }
+
+  if (Array.isArray(rm.tags)) {
+    const seen = new Set();
+    for (const t of rm.tags) {
+      if (typeof t !== 'string') continue;
+      const s = t.trim();
+      if (!s || seen.has(s)) continue;
+      seen.add(s);
+      meta.tags.push(s);
+    }
+  }
+
+  // 文集视图里的组内排序（手工维护）：不标就落到"默认顺序"（采集顺序）。
+  const cOrd = (typeof rm.columnOrder === 'number') ? rm.columnOrder
+    : (typeof rm.columnOrder === 'string' && rm.columnOrder.trim() ? Number(rm.columnOrder) : NaN);
+  if (Number.isFinite(cOrd)) meta.columnOrder = cOrd;
+
+  if (typeof rm.group === 'string' && rm.group.trim()) meta.group = rm.group.trim();
+
+  const ord = (typeof rm.groupOrder === 'number') ? rm.groupOrder
+    : (typeof rm.groupOrder === 'string' && rm.groupOrder.trim() ? Number(rm.groupOrder) : NaN);
+  if (Number.isFinite(ord)) meta.groupOrder = ord;
+
+  return meta;
+}
+
+// ---------- 归属反查（零数据改动） ----------
+// 同一份正文被多个系列/品种引用很常见（冬奥钞冰上 / 雪上共用同一篇发行公告）。
+// 采集时顺手记下"这篇正文被谁引用"，列表合并成一条后把这里的内容显示成「所属」。
+//   key = contentPath；value = [{ kind:'data'|'series'|'variety', name }]
+let articleOwnerIndex = {};
+
+function articleAddOwner(contentPath, owner) {
+  if (!contentPath || !owner || !owner.name) return;
+  const list = articleOwnerIndex[contentPath] || (articleOwnerIndex[contentPath] = []);
+  for (const o of list) {
+    if (o.kind === owner.kind && o.name === owner.name) return;   // 同一系列里重复引用只留一条
+  }
+  list.push(owner);
+}
+
 // ---------- 收集文章 ----------
 function collectAllArticles() {
   collectedArticles = [];
+  articleOwnerIndex = {};
+  articleCollectionIndexCache = null;   // 配置可能被手改过，每次重新采集都重读一遍
 
   for (const dataKey of allDataKeys) {
     const data = window.DATA_MAP && window.DATA_MAP[dataKey];
@@ -311,12 +445,18 @@ function collectAllArticles() {
     collectFromSource(data, dataKey, MODE.COINS);
   }
 
+  // 每条条目都挂上完整的「所属」列表：列表合并重复正文时，另一条的数量/名字仍然完整。
+  for (const a of collectedArticles) {
+    a.owners = articleOwnerIndex[a.contentPath] || [];
+  }
+
   // ★ 顺手把深链要用的稳定键表建出来（见上面 articleSlugOf 的说明）。
   //   放在这里而不是惰性地第一次用到时建：这张表必须与 collectedArticles 同一份数据快照，
   //   分开建迟早会出现"表里有、数组里没有"的错位。
   buildArticleSlugIndex();
 
   buildArticleCategoryTree();
+  buildArticleColumnTree();
 }
 
 // ★ 分享模式用：这篇文章"可能属于哪几个分类 id"。
@@ -351,128 +491,70 @@ function shareArticleCatIds(a) {
   return ids;
 }
 
-function collectFromSource(data, dataKey, sourceType) {  const catInfo = findArticleCategoryInfo(dataKey, sourceType);
+function collectFromSource(data, dataKey, sourceType) {
+  const catInfo = findArticleCategoryInfo(dataKey, sourceType);
   const groupPath = buildGroupPath(sourceType, catInfo);
 
-  if (data.readme && data.readme.title && data.readme.content) {
-    const fullPath = buildFullPath(sourceType, catInfo, null, null);
+  // 一条引用 → 一条文章条目，同时把"这篇正文属于谁"登记进反查表。
+  // 原来这里是 5 段几乎一样的 push（data.readme / data.readmes / series.readme /
+  // series.readmes / variety.readme(s)），加字段时容易漏掉某一段，收成一个入口。
+  const addArticle = (rm, ownerKind, ownerName, si, vi, seriesName, varietyName) => {
+    if (!rm || !rm.title || !rm.content) return;
+    const meta = readArticleMeta(rm);
+    // ★ 合集配置文件优先：文件名在配置里出现过，就用配置里的文集与顺序。
+    //   配置文件没提这篇 → 退回 readme 上的 column（旧写法仍然有效），
+    //   两边都没有 → 「未归类文章」。
+    const cfg = articleCollectionOf(rm.content);
+    if (cfg) {
+      meta.column = cfg.column;
+      meta.columnOrder = cfg.order;
+    }
+    const fullPath = buildFullPath(sourceType, catInfo, seriesName || null, varietyName || null);
     collectedArticles.push({
-      title: data.readme.title,
-      contentPath: data.readme.content,
+      title: rm.title,
+      contentPath: rm.content,
       category: catInfo.category,
       parentCategory: catInfo.parentCategory,
       dataKey,
       sourceType,
       fullPath,
       groupPath,
-      seriesIndex: -1,
-      varietyIndex: -1,
-      seriesName: data.name || ''
+      seriesIndex: si,
+      varietyIndex: vi,
+      seriesName: seriesName || data.name || '',
+      // ★ 文集 / 分组 / 标签：全部来自手工标注（见 readArticleMeta）。
+      column: meta.column,
+      columnOrder: meta.columnOrder,
+      tags: meta.tags,
+      group: meta.group,
+      groupOrder: meta.groupOrder
     });
-  }
+    articleAddOwner(rm.content, { kind: ownerKind, name: ownerName });
+  };
 
+  if (data.readme) addArticle(data.readme, 'data', data.name || '', -1, -1, null, null);
   if (data.readmes && Array.isArray(data.readmes)) {
-    for (const rm of data.readmes) {
-      if (rm.title && rm.content) {
-        const fullPath = buildFullPath(sourceType, catInfo, null, null);
-        collectedArticles.push({
-          title: rm.title,
-          contentPath: rm.content,
-          category: catInfo.category,
-          parentCategory: catInfo.parentCategory,
-          dataKey,
-          sourceType,
-          fullPath,
-          groupPath,
-          seriesIndex: -1,
-          varietyIndex: -1,
-          seriesName: data.name || ''
-        });
-      }
-    }
+    for (const rm of data.readmes) addArticle(rm, 'data', data.name || '', -1, -1, null, null);
   }
 
   for (let si = 0; si < data.series.length; si++) {
     const series = data.series[si];
+    // 归属名：系列挂在系列名上；品种挂在品种名上（系列名作二级，例如"冰上运动"）。
+    const seriesOwner = series.seriesName || data.name || '';
 
-    if (series.readme && series.readme.title && series.readme.content) {
-      const fullPath = buildFullPath(sourceType, catInfo, series.seriesName, null);
-      collectedArticles.push({
-        title: series.readme.title,
-        contentPath: series.readme.content,
-        category: catInfo.category,
-        parentCategory: catInfo.parentCategory,
-        dataKey,
-        sourceType,
-        fullPath,
-        groupPath,
-        seriesIndex: si,
-        varietyIndex: -1,
-        seriesName: series.seriesName
-      });
-    }
-
+    if (series.readme) addArticle(series.readme, 'series', seriesOwner, si, -1, series.seriesName, null);
     if (series.readmes && Array.isArray(series.readmes)) {
-      for (const rm of series.readmes) {
-        if (rm.title && rm.content) {
-          const fullPath = buildFullPath(sourceType, catInfo, series.seriesName, null);
-          collectedArticles.push({
-            title: rm.title,
-            contentPath: rm.content,
-            category: catInfo.category,
-            parentCategory: catInfo.parentCategory,
-            dataKey,
-            sourceType,
-            fullPath,
-            groupPath,
-            seriesIndex: si,
-            varietyIndex: -1,
-            seriesName: series.seriesName
-          });
-        }
-      }
+      for (const rm of series.readmes) addArticle(rm, 'series', seriesOwner, si, -1, series.seriesName, null);
     }
 
     if (series.varieties && series.varieties.length > 0) {
       for (let vi = 0; vi < series.varieties.length; vi++) {
         const variety = series.varieties[vi];
+        const varietyOwner = variety.varietyName || seriesOwner;
 
-        if (variety.readme && variety.readme.title && variety.readme.content) {
-          const fullPath = buildFullPath(sourceType, catInfo, series.seriesName, variety.varietyName);
-          collectedArticles.push({
-            title: variety.readme.title,
-            contentPath: variety.readme.content,
-            category: catInfo.category,
-            parentCategory: catInfo.parentCategory,
-            dataKey,
-            sourceType,
-            fullPath,
-            groupPath,
-            seriesIndex: si,
-            varietyIndex: vi,
-            seriesName: series.seriesName
-          });
-        }
-
+        if (variety.readme) addArticle(variety.readme, 'variety', varietyOwner, si, vi, series.seriesName, variety.varietyName);
         if (variety.readmes && Array.isArray(variety.readmes)) {
-          for (const rm of variety.readmes) {
-            if (rm.title && rm.content) {
-              const fullPath = buildFullPath(sourceType, catInfo, series.seriesName, variety.varietyName);
-              collectedArticles.push({
-                title: rm.title,
-                contentPath: rm.content,
-                category: catInfo.category,
-                parentCategory: catInfo.parentCategory,
-                dataKey,
-                sourceType,
-                fullPath,
-                groupPath,
-                seriesIndex: si,
-                varietyIndex: vi,
-                seriesName: series.seriesName
-              });
-            }
-          }
+          for (const rm of variety.readmes) addArticle(rm, 'variety', varietyOwner, si, vi, series.seriesName, variety.varietyName);
         }
       }
     }
@@ -592,6 +674,93 @@ function buildArticleCategoryTree() {
       if (count > 0) articleCategoryTree.push({ id: cat.id, name: cat.name + '（' + count + '篇）', dataKey: cat.dataKey, children: null });
     }
   }
+}
+
+// ---------- 文集视图 ----------
+// 文集是**第二视图**（默认仍是"按板块"）：板块分类树表达"藏品归属"，
+// 文集表达"内容体裁"，两个维度正交 —— 塞进同一棵树只会让层级变深、同一条重复出现。
+// 文集 id 直接写成 `col-<column>` / `col-<column>-<notes|coins>`，因为它要进 URL
+// 的 `c-` 段（router.js 的 buildRoute / gate.js 的分享范围都按这个字符串原样比对），
+// 所以只能用它、不能另设一份内存态，否则深链接和分享链接会各自认不出对方。
+let articleViewMode = 'board';        // 'board' | 'column'
+let articleColumnTree = [];
+
+// 分组折叠的展开态（值 = group 名）。搜索时一律不折叠（见 buildArticleFlatList），
+// 所以它只在"浏览态"被读到。
+let articleGroupExpanded = new Set();
+
+function buildArticleColumnTree() {
+  articleColumnTree = [];
+  const seen = new Set();
+  const stat = {};                    // columnId → { total, notes, coins }
+  for (const a of collectedArticles) {
+    if (!a || !a.contentPath) continue;
+    if (seen.has(a.contentPath)) continue;   // 同一份正文只算一篇（冬奥钞被冰上/雪上两个系列共用）
+    seen.add(a.contentPath);
+    const cid = a.column || 'other';
+    const st = stat[cid] || (stat[cid] = { total: 0, notes: 0, coins: 0 });
+    st.total++;
+    if (a.sourceType === MODE.COINS) st.coins++;
+    else st.notes++;
+  }
+
+  // ★ 文集视图**不给「全部文集」这一项**（用户要求）：不选中任何文集就是"全部"，
+  //   列表按文集分组即可，侧栏不需要再多一行。所以这里只列具体文集，
+  //   未归类的「未归类文章」照旧排在最后。
+  //   不选中的状态用 `col-all` 表示（只存在于 currentArticleCategory 与 URL 里，
+  //   不进侧栏），这样 `#articles/c-col-all` 仍能与按板块的 `#articles` 区分开。
+
+  // ★ 文集视图里不再按纸币/硬币做二级筛选（用户要求）：文集是"内容体裁"，
+  //   再按板块切一刀既啰嗦也和按板块视图重复。列表顺序改为**手工维护**的顺序
+  //   （columnOrder），未归类的落到最后的「未归类文章」并按默认顺序。
+  for (const col of articleColumnDefs()) {
+    const st = stat[col.id];
+    if (!st || !st.total) continue;
+    articleColumnTree.push({
+      id: 'col-' + col.id,
+      name: col.name + '（' + st.total + '篇）',
+      dataKey: null,
+      children: null
+    });
+  }
+}
+
+// 文集视图里列表的分组键 = 文集名；按板块视图仍然是分类路径。
+// 两边共用 buildArticleFlatList，靠这里换口径。
+function articleListGroupKey(a) {
+  if (articleViewMode === 'column') return articleColumnName((a && a.column) || 'other');
+  return (a && a.groupPath) ? a.groupPath.join(' - ') : '未分类';
+}
+
+function articleTreeForView() {
+  return (articleViewMode === 'column') ? articleColumnTree : articleCategoryTree;
+}
+
+// 深链接 / 会话恢复只带 currentArticleCategory 这个字符串，视图模式得从它反推
+// （`col-…` = 文集视图，其余 = 板块视图），否则恢复成 `col-release` 时侧栏还在画板块树。
+function syncArticleViewModeFromCategory() {
+  articleViewMode = /^col-/.test(String(currentArticleCategory || '')) ? 'column' : 'board';
+}
+
+// 两个视图各自记住"上次停在哪个分类/文集"，切走再切回来就还原（用户要求：视图要有记忆）。
+// 值都是分类 id：板块视图是 `all` / 某个分类，文集视图是 `col-all`（没选中）/ `col-xxx`。
+let articleViewMemory = { board: 'all', column: 'col-all' };
+
+function setArticleViewMode(mode) {
+  const next = (mode === 'column') ? 'column' : 'board';
+  if (next === articleViewMode) return;
+  // 先把"当前视图停在哪儿"记下来，再换成目标视图**上次停的地方**。
+  // 不这样做的话，从"文集 · 发行公告"切到板块再切回来，会掉回"全部文集"。
+  articleViewMemory[articleViewMode] = currentArticleCategory || articleViewMemory[articleViewMode];
+  articleViewMode = next;
+  const remembered = articleViewMemory[next];
+  currentArticleCategory = remembered || (next === 'column' ? 'col-all' : 'all');
+  articleGroupExpanded.clear();
+  if (typeof renderArticleSidebar === 'function') renderArticleSidebar();
+  // 列表内容确实变了（两个视图不再是同一份"全部文章"），FLIP 会播删除飞出 + 新增滑入，
+  // 视图切换的动画就来自这里 —— 不再靠"两个视图共用一份全部文章"来省掉它。
+  renderArticleList(true);
+  if (typeof syncRoute === 'function') syncRoute();
 }
 
 function getArticleBasePath(sourceType) {
@@ -738,8 +907,11 @@ function toggleArticleSearchModeInner() {
 function renderArticleSidebar() {
   const sidebar = document.getElementById('sidebar');
   if (!sidebar) return;
+  // 视图模式先按当前分类反推一次：深链接 / 会话恢复只带分类字符串，
+  // 不反推的话恢复成 `col-release` 时侧栏还在画板块树，那一条永远高亮不上。
+  syncArticleViewModeFromCategory();
   let html = '';
-  for (const cat of articleCategoryTree) {
+  for (const cat of articleTreeForView()) {
     const hasChildren = cat.children && cat.children.length > 0;
     const isActive = cat.id === currentArticleCategory || (hasChildren && cat.children.some(sub => sub.id === currentArticleCategory));
     const isExpanded = (isActive && hasChildren) || (hasChildren && cat.children.some(sub => sub.id === currentArticleCategory));
@@ -793,7 +965,7 @@ function onArticleSidebarClickInner(categoryId) {
   let parentId = null;
   let targetCat = null;
 
-  for (const cat of articleCategoryTree) {
+  for (const cat of articleTreeForView()) {
     if (cat.id === categoryId) {
       isParent = true;
       targetCat = cat;
@@ -832,6 +1004,17 @@ function onArticleSidebarClickInner(categoryId) {
 
   // 点击的是父分类
   const parentCat = targetCat;
+
+  // ★ 文集视图：点某个文集 = 只看它；再点一次 = 取消选中，回到"全部文集"
+  //   （按文集分组的那一屏）。和板块视图的父项切换是同一套手感。
+  if (articleViewMode === 'column') {
+    if (parentCat.id === 'col-all') currentArticleCategory = 'col-all';
+    else if (currentArticleCategory === parentCat.id) currentArticleCategory = 'col-all';
+    else currentArticleCategory = parentCat.id;
+    renderArticleList(false);
+    renderArticleSidebar();
+    return;
+  }
 
   // 如果当前选中了这个父分类下的某个子分类 → 关闭父分类，显示全部文章
   if (parentCat.children && parentCat.children.some(sub => sub.id === currentArticleCategory)) {
@@ -874,13 +1057,47 @@ function ensureArticleStaticHeader(container) {
     `;
     header.innerHTML = `
       <div class="overview-header" style="margin:0; padding:0;">
-        <h2 style="margin:0; font-size:1.1rem;">文章</h2>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h2 style="margin:0; font-size:1.1rem;">文章</h2>
+          ${articleViewSwitchHtml()}
+        </div>
         <p id="articleResultMeta" style="margin:2px 0 0 0; font-size:0.8rem;">共0篇</p>
       </div>
     `;
     container.prepend(header);
   }
+  syncArticleViewSwitch(header);
   return header;
+}
+
+// 视图切换：按板块（默认）/ 按文集。
+// 两个视图是**正交**的两套分类，所以放在标题右边做成一个分段控件（跟「我的」里
+// 那套 .segmented 同一个外观/滑块），而不是在侧栏里换一棵树 —— 侧栏只画当前视图的树。
+function articleViewSwitchHtml() {
+  const btn = (mode, label) =>
+    `<button type="button" class="seg-btn" data-value="${mode}" role="radio"
+       onclick="setArticleViewMode('${mode}')">${label}</button>`;
+  return `<div class="segmented seg-no-anim article-view-switch" id="articleViewSeg" role="radiogroup" aria-label="文章视图">
+    <span class="seg-pill" aria-hidden="true"></span>
+    ${btn('board', '按板块')}${btn('column', '按文集')}
+  </div>`;
+}
+
+// 切换后同步按钮的选中态并让滑块滑到新位置（复用 settings.js 的 layoutSegmented：
+// 几何从按钮上量，不写死宽度）。列表每次重渲染都会调到这里，所以"没换视图"时不播动画。
+function syncArticleViewSwitch(header) {
+  const box = (header || document).querySelector('.article-view-switch');
+  if (!box) return;
+  let changed = false;
+  box.querySelectorAll('.seg-btn').forEach(function (b) {
+    const on = b.getAttribute('data-value') === articleViewMode;
+    if (b.classList.contains('active') !== on) changed = true;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  if (typeof layoutSegmented === 'function') {
+    layoutSegmented(box, changed && !box.classList.contains('seg-no-anim'));
+  }
 }
 
 function updateArticleMeta(count) {
@@ -1203,35 +1420,137 @@ function buildArticleFlatList(entries, keyword) {
 
   const groupMap = new Map();
   for (const e of entries) {
-    const key = e.article.groupPath ? e.article.groupPath.join(' - ') : '未分类';
+    const key = articleListGroupKey(e.article);
     if (!groupMap.has(key)) groupMap.set(key, []);
     groupMap.get(key).push(e);
   }
-  for (const groupName of groupMap.keys()) {
+
+  // ★ 组的顺序：文集视图按 ARTICLE_COLUMNS 的定义顺序（发行公告 → 转载 → … →
+  //   未归类文章垫底），也就是"手工维护"的那套；板块视图保持数据里出现的顺序。
+  //   ★ 组内顺序：文集视图按 columnOrder（手工排序字段，没标的保持默认顺序），
+  //   板块视图不动 —— 用户明确要求"未分类除外就按照默认的来"。
+  let groupNames = Array.from(groupMap.keys());
+  if (articleViewMode === 'column') {
+    const order = articleColumnDefs().map(c => c.name);
+    const rank = (n) => { const i = order.indexOf(n); return i < 0 ? order.length : i; };
+    groupNames = groupNames.sort((x, y) => rank(x) - rank(y));
+    for (const n of groupNames) {
+      groupMap.get(n).sort((a, b) => {
+        const x = a.article.columnOrder, y = b.article.columnOrder;
+        const nx = (typeof x === 'number' && isFinite(x)) ? x : Infinity;
+        const ny = (typeof y === 'number' && isFinite(y)) ? y : Infinity;
+        return nx === ny ? 0 : nx - ny;
+      });
+    }
+  }
+
+  const itemNode = (e, nested) => ({
+    key: `article|${collectedArticles.indexOf(e.article)}`,
+    type: 'item',
+    data: {
+      article: e.article,
+      keyword,
+      matchType: e.matchType,
+      matchedTerms: e.matchedTerms,
+      matchedField: e.matchedField,
+      // ★ 折叠组展开出来的条目多缩进一级、并挂一条左侧竖线（renderArticleItemElement 里画），
+      //   这样"哪几条属于上面那一组"是看得出来的。
+      nested: !!nested,
+      // ★ 每个真正命中的词 + "精准还是同义"，供标题/摘要高亮按词上色。
+      //   多关键词（分词兜底）时它和 keyword 不是一个东西，所以必须单独传。
+      highlightTerms: e.highlightTerms
+    }
+  });
+
+  for (const groupName of groupNames) {
     const items = groupMap.get(groupName);
     flatList.push({
       key: `group|${groupName}`,
       type: 'group',
       data: { label: groupName, count: items.length }
     });
+
+    // ★ 组内再折一层：同一 `group` 的条目（生肖 12 篇这类）平时只占一行，
+    //   点开就地展开（articleGroupExpanded）—— 不跳分组页、也不合并正文。
+    //   只有 1 条的分组不折叠（折了反而多一次点击）。
+    //   ★ 有关键词时不折叠（关掉模糊搜索时仍走这条分组分支）：搜出来的每一条都要看得见，
+    //     否则会出现"明明命中 12 篇，列表里只有一行"的困惑。
+    const allowFold = !keyword;
+    const folds = new Map();
+    if (allowFold) {
+      for (const e of items) {
+        const g = e.article.group || '';
+        if (!g) continue;
+        if (!folds.has(g)) folds.set(g, []);
+        folds.get(g).push(e);
+      }
+    }
+
+    const emitted = new Set();
     for (const e of items) {
-      flatList.push({
-        key: `article|${collectedArticles.indexOf(e.article)}`,
-        type: 'item',
-        data: {
-          article: e.article,
-          keyword,
-          matchType: e.matchType,
-          matchedTerms: e.matchedTerms,
-          matchedField: e.matchedField,
-          // ★ 每个真正命中的词 + "精准还是同义"，供标题/摘要高亮按词上色。
-          //   多关键词（分词兜底）时它和 keyword 不是一个东西，所以必须单独传。
-          highlightTerms: e.highlightTerms
+      const g = e.article.group || '';
+      const members = g ? folds.get(g) : null;
+      if (members && members.length > 1) {
+        if (emitted.has(g)) continue;
+        emitted.add(g);
+        const expanded = articleGroupExpanded.has(g);
+        flatList.push({ key: `fold|${groupName}|${g}`, type: 'fold', data: articleFoldData(g, members, expanded) });
+        if (expanded) {
+          for (const m of articleSortGroupMembers(members)) flatList.push(itemNode(m, true));
         }
-      });
+        continue;
+      }
+      flatList.push(itemNode(e));
     }
   }
   return flatList;
+}
+
+// 折叠行的显示数据：组名 + 年份区间（取 groupOrder 的最小/最大值，纯数字运算，
+// 不从标题里解析）。区间和组名相同（只有一年）时不加括号。
+// path 取组内第一条的分类路径 —— 折叠行要长得和普通条目一模一样，第二条就得是路径。
+// range 是组内条目的**序号区间**（"#4～15"）：折叠行右侧不写「12 篇」而写它，
+// 与普通条目右侧的「#4」是同一套编码，一眼就能对上展开后是哪些条目（用户要求）。
+function articleFoldData(group, members, expanded) {
+  const orders = members
+    .map(m => m.article.groupOrder)
+    .filter(n => typeof n === 'number' && isFinite(n))
+    .sort((a, b) => a - b);
+  let label = group;
+  if (orders.length > 1 && orders[0] !== orders[orders.length - 1]) {
+    label = group + '（' + orders[0] + '–' + orders[orders.length - 1] + '）';
+  }
+  const first = members[0] && members[0].article;
+  const path = (first && first.groupPath) ? first.groupPath.join(' > ') : '';
+  const idxs = articleSortGroupMembers(members)
+    .map(m => collectedArticles.indexOf(m.article) + 1)
+    .filter(n => n > 0);
+  const from = idxs.length ? Math.min.apply(null, idxs) : 0;
+  const to = idxs.length ? Math.max.apply(null, idxs) : 0;
+  const range = (from && to) ? (from === to ? '#' + from : '#' + from + '～' + to) : '';
+  return { group, label, path, range, count: members.length, expanded };
+}
+
+// 组内顺序：有 groupOrder（年份）就按它排，没有的保持数据里的原顺序。
+// Array.prototype.sort 在 V8 里是稳定的，所以"没有 groupOrder"的条目不会被打乱。
+function articleSortGroupMembers(members) {
+  return members.slice().sort((a, b) => {
+    const x = a.article.groupOrder, y = b.article.groupOrder;
+    const nx = (typeof x === 'number' && isFinite(x)) ? x : Infinity;
+    const ny = (typeof y === 'number' && isFinite(y)) ? y : Infinity;
+    if (nx === ny) return 0;
+    return nx - ny;
+  });
+}
+
+function toggleArticleGroupFold(group) {
+  const g = String(group || '');
+  if (!g) return;
+  if (articleGroupExpanded.has(g)) articleGroupExpanded.delete(g);
+  else articleGroupExpanded.add(g);
+  // 就地展开 / 收起：把当前滚动位置传进去，展开后不会被拉回顶部。
+  const c = getRenderContainer();
+  renderArticleList(false, c ? c.scrollTop : null);
 }
 
 function renderArticleGroupElement(data) {
@@ -1244,6 +1563,29 @@ function renderArticleGroupElement(data) {
       <span>${escapeHtml(data.label)}</span>
       ${countHtml}
     </div>
+  </div>`;
+}
+
+// ★ 折叠行：同 group 的条目（生肖 12 篇这类）平时只占这一行，点开就地展开。
+//   不跳分组页、也不合并正文 —— 法规上是独立公告的，仍然是独立文档。
+//
+// ★ 样式口径（用户："不要特殊标注了，折叠后的卡片就和折叠前一模一样"）：
+//   它就是**一条普通文章行** —— 相同的 .search-result-item / .info / .name /
+//   .article-category 结构、相同的内联内边距、右侧同样是 .index-num 那一格
+//   （普通条目是 #18，这里是一个序号区间 #4～15），不加箭头、不加徽章。
+//   展开后才有区别：子条目整行缩进，左侧一条连着的竖线（见 renderArticleItemElement）。
+function renderArticleFoldElement(data) {
+  const pathHtml = data.path ? escapeHtml(data.path) : '';
+  return `<div class="search-result-item article-fold-row"
+      aria-expanded="${data.expanded ? 'true' : 'false'}"
+      data-group="${encodeURIComponent(data.group)}"
+      onclick="toggleArticleGroupFold(decodeURIComponent(this.getAttribute('data-group')))"
+      style="display: flex; align-items: center; gap: 4px !important; width: 100% !important; box-sizing: border-box; cursor: pointer; padding: 8px 10px !important; margin: 0 !important; background: transparent; border-radius: 3px; transition: background 0.15s; border: none; outline: none; flex-wrap: wrap;">
+    <div class="info" style="flex: 1 1 0; min-width: 0; overflow: hidden; line-height:1.3;">
+      <div class="name" style="font-weight: bold; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin:0;"><span class="article-fold-icon" aria-hidden="true"></span>${escapeHtml(data.label)}</div>
+      <div class="article-category" style="font-size:0.7rem; color:var(--text-secondary); margin:0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${pathHtml}</div>
+    </div>
+    <div class="index-num" style="flex-shrink: 0; margin-left: auto; padding-left: 6px; font-size: 0.65rem; color: var(--text-secondary); text-align: right; line-height:1;">${data.range || (data.count + ' 篇')}</div>
   </div>`;
 }
 
@@ -1265,6 +1607,15 @@ function renderArticleItemElement(data) {
     : highlightText(escapeHtml(article.title), keyword);
 
   const pathHtml = article.fullPath ? escapeHtml(article.fullPath.join(' > ')) : '';
+
+  // ★ 「所属」：同一份正文被多个系列/品种引用时（冬奥钞冰上 / 雪上共用一篇公告），
+  //   列表合并成一条，靠这一行说清它到底涉及哪些品种。只有一处归属时不显示 ——
+  //   那时它和上面的分类路径是重复信息。
+  //   ★ 不另起一行：另起一行会把这条撑高，和别的文章不一样高（用户报的问题）。
+  //     并到路径行末尾，用中文顿号枚举；分隔符不用「·」（用户不喜欢这个符号）。
+  const ownerNames = Array.isArray(article.owners) ? article.owners.map(o => o && o.name).filter(Boolean) : [];
+  const metaLineHtml = pathHtml
+    + (ownerNames.length > 1 ? '；所属：' + ownerNames.map(escapeHtml).join('、') : '');
 
   let snippetHtml = '';
   // ★ 正文摘要**只在全文模式下**出现（用户报的问题）。
@@ -1297,13 +1648,22 @@ function renderArticleItemElement(data) {
 
   const idx = collectedArticles.indexOf(article);
 
-  return `<div class="search-result-item" data-key="article|${idx}"
+  // 折叠组里展开出来的条目：整行缩进 20px，左侧一条连着的竖线
+  // （.article-row-child::before，见 layout.css）。
+  // ★ 缩进必须写在这里而不是只写在 CSS 里：本行的内联样式带了 margin/width 的
+  //   !important，样式表里再写 !important 也压不过内联 —— 之前"展开后和普通条目一样"
+  //   就是这个原因。
+  const nested = !!data.nested;
+  const rowWidth = nested ? 'calc(100% - 20px)' : '100%';
+  const rowMargin = nested ? '0 0 0 20px' : '0';
+
+  return `<div class="search-result-item${nested ? ' article-row-child' : ''}" data-key="article|${idx}"
             data-hl="${encodeURIComponent(JSON.stringify(hlTerms || []))}"
             onclick="openArticleReaderFromSearch(${idx}, this)"
-            style="display: flex; align-items: center; gap: 4px !important; width: 100% !important; box-sizing: border-box; cursor: pointer; padding: 2px 6px !important; margin: 0 !important; background: transparent; border-radius: 3px; transition: background 0.15s; border: none; outline: none; flex-wrap: wrap;">
+            style="display: flex; align-items: center; gap: 4px !important; width: ${rowWidth} !important; box-sizing: border-box; cursor: pointer; padding: 8px 10px !important; margin: ${rowMargin} !important; background: transparent; border-radius: 3px; transition: background 0.15s; border: none; outline: none; flex-wrap: wrap;">
     <div class="info" style="flex: 1 1 0; min-width: 0; overflow: hidden; line-height:1.3;">
       <div class="name" style="font-weight: bold; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin:0;">${titleHtml}</div>
-      <div class="article-category" style="font-size:0.7rem; color:var(--text-secondary); margin:0;">${pathHtml}</div>
+      <div class="article-category" style="font-size:0.7rem; color:var(--text-secondary); margin:0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${metaLineHtml}</div>
       ${snippetHtml}
     </div>
     <div class="index-num" style="flex-shrink: 0; margin-left: auto; padding-left: 6px; font-size: 0.65rem; color: var(--text-secondary); text-align: right; line-height:1;">#${idx + 1}</div>
@@ -1412,7 +1772,8 @@ function reconcileArticleWithFLIP(wrapper, oldKeyMap, newFlatList, container, sa
     let el;
     if (oldKeyMap.has(item.key)) {
       el = oldKeyMap.get(item.key);
-      el.innerHTML = item.type === 'group' ? renderArticleGroupElement(item.data) : renderArticleItemElement(item.data);
+      el.innerHTML = item.type === 'group' ? renderArticleGroupElement(item.data)
+        : (item.type === 'fold' ? renderArticleFoldElement(item.data) : renderArticleItemElement(item.data));
       // 增量更新会重建节点；缓存命中的图立即标为已加载，避免每次输入都重新淡入
       if (typeof sweepLoadedImages === 'function') sweepLoadedImages(el);
       el.style.position = '';
@@ -1429,13 +1790,25 @@ function reconcileArticleWithFLIP(wrapper, oldKeyMap, newFlatList, container, sa
     } else {
       el = document.createElement('div');
       el.dataset.key = item.key;
+      // ★ 外层只是"给 FLIP 用的节点壳"（按 data-key 复用/测量），真正的行是 innerHTML 里那一层。
+      //   以前外层也挂 .search-result-item，样式表那套 padding（6px 10px）就叠在了
+      //   内层行（内联 2px 6px）外面 —— 普通条目比折叠行多缩进 10px 正是这么来的。
+      //   现在外层一律用中性类名，行样式只由内层那一份决定，两种行天然对齐。
       if (item.type === 'group') {
-        el.className = 'search-result-group';
+        el.className = 'article-list-node';
         el.innerHTML = renderArticleGroupElement(item.data);
         el.style.opacity = '1';
         el.style.transform = '';
+      } else if (item.type === 'fold') {
+        el.className = 'article-list-node';
+        el.innerHTML = renderArticleFoldElement(item.data);
+        // ★ 和普通条目同一套入场：先整体右移 40px + 透明，下面那个 rAF 里再滑到位。
+        //   之前这里直接 opacity:1，于是折叠行是"凭空出现"，而普通条目从右侧滑入。
+        el.style.transition = 'none';
+        el.style.transform = 'translateX(40px)';
+        el.style.opacity = '0';
       } else {
-        el.className = 'search-result-item';
+        el.className = 'article-list-node';
         el.innerHTML = renderArticleItemElement(item.data);
         el.style.transition = 'none';
         el.style.transform = 'translateX(40px)';
@@ -1516,7 +1889,7 @@ function reconcileArticleWithFLIP(wrapper, oldKeyMap, newFlatList, container, sa
     }
 
     for (const item of newFlatList) {
-      if (!oldKeyMap.has(item.key) && item.type === 'item') {
+      if (!oldKeyMap.has(item.key) && (item.type === 'item' || item.type === 'fold')) {
         const el = wrapper.querySelector(`[data-key="${item.key}"]`);
         if (el) {
           void el.offsetHeight;
@@ -1535,9 +1908,32 @@ function reconcileArticleWithFLIP(wrapper, oldKeyMap, newFlatList, container, sa
   }, 400);
 }
 
+// 同一份正文被多个系列/品种引用时（冬奥钞冰上 / 雪上共用同一篇发行公告），
+// 列表只留第一条；"涉及哪些品种"由条目上的 owners 表达（见 articleAddOwner）。
+function dedupeArticlesByPath(list) {
+  const seen = new Set();
+  const out = [];
+  for (const a of list) {
+    const key = a.contentPath || ('#' + a.title);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(a);
+  }
+  return out;
+}
+
 function getFilteredArticles() {
   let articles = [];
-  if (currentArticleCategory === 'all') {
+  // ★ 文集视图：分类 id 形如 `col-all`（全部文集）/ `col-release`（某一个文集）。
+  //   必须最先判 —— 它和板块分类是两套 id 空间，下面那套按分类树找 dataKey 的逻辑对它无效。
+  //   `col-all` 是"没选中任何文集"的那一屏，列表由 buildArticleFlatList 按文集分组。
+  const colMatch = String(currentArticleCategory || '').match(/^col-([a-z]+)$/);
+  if (colMatch) {
+    const colId = colMatch[1];
+    articles = (colId === 'all')
+      ? [...collectedArticles]
+      : collectedArticles.filter(a => (a.column || 'other') === colId);
+  } else if (currentArticleCategory === 'all') {
     articles = [...collectedArticles];
   } else {
     const isParent = articleCategoryTree.some(cat => cat.id === currentArticleCategory && cat.children && cat.children.length > 0);
@@ -1585,6 +1981,11 @@ function getFilteredArticles() {
       }
     }
   }
+
+  // ★ 同一份正文被多个系列/品种引用 → 这一屏只留一条（归属由 owners 显示）。
+  //   放在分类筛选之后：各分类的篇数仍按 dataKey 数（分类树不受影响），
+  //   只有列表去重；分享过滤照旧用 collectedArticles.indexOf，不受顺序影响。
+  articles = dedupeArticlesByPath(articles);
 
   // ★ 分享模式：只保留**分享范围内**的文章（用户口径："父类/子类的概览只显示可以展示的文章"）。
   //   判据用站点自己的字段：category = 子类 id，parentCategory = 父类 id；路由里带上文章在
@@ -1674,6 +2075,10 @@ function getFilteredArticles() {
 function renderArticleList(resetScroll = false, keepScroll = null) {
   currentArticleView = VIEW.LIST;
   switchToCurrentContainer();
+
+  // 每次真正渲染时把"当前视图停在哪"记下来（任何入口改分类都会走到这里），
+  // 切走再切回来就靠它还原（见 setArticleViewMode）。
+  articleViewMemory[articleViewMode] = currentArticleCategory || articleViewMemory[articleViewMode];
 
   // ★ 同义词表在进文章板块时就后台拉一次（文件很小，失败静默降级）。
   //   拉到之后如果用户已经在搜了，补一次渲染，让扩展词立刻参与召回与排序 ——
@@ -1992,6 +2397,12 @@ function openArticleReader(index, restoreScroll, searchTerm) {
     });
 }
 
+// 文章顶部那条元信息（文集 / 所属 / 标签）—— 已整条去掉（用户："牛皮癣"）。
+// 合集分组在侧栏与列表里表达就够了，正文里再挂一条灰底横条只是噪声。
+function articleMetaBarHtml() {
+  return '';
+}
+
 function renderArticleReader(article, content) {
   const app = getRenderContainer();
   let htmlContent = content;
@@ -2006,7 +2417,7 @@ function renderArticleReader(article, content) {
   html += `<button class="back-btn" onclick="closeArticleReader()">← 返回文章列表</button>`;
   html += `<button class="back-btn" onclick="reloadArticle()" style="margin-left:8px;">⟳ 重新加载</button>`;
   html += `</div>`;
-  html += `</div><div class="article-reader">${htmlContent}</div></div>`;
+  html += `</div><div class="article-reader">${articleMetaBarHtml(article)}${htmlContent}</div></div>`;
   app.innerHTML = html;
   requestAnimationFrame(() => { app.classList.remove('content-enter'); void app.offsetWidth; app.classList.add('content-enter'); });
 
