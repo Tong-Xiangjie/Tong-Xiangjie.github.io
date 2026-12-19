@@ -36,7 +36,7 @@ ok(/return\s+false/.test(fci), '① 相同则提前返回（不重渲染）');
 ok(fci.indexOf('return false') < fci.indexOf('rerenderTimeline()'), '① 提前返回发生在 rerenderTimeline() 之前');
 ok(/function setTimelineOrderInner[\s\S]{0,160}timelineSortOrder === order[\s\S]{0,40}return/.test(sp), '① 换排序本来就有同款守卫（新加的必须与它一致）');
 
-const play = sp.slice(sp.indexOf('function playTimelineFlip'), sp.indexOf('function playTimelineFlip') + 4200);
+const play = sp.slice(sp.indexOf('function playTimelineFlip'), sp.indexOf('function playTimelineFlip') + 8000);
 ok(/translateX\(/.test(play), '① 新条目从右侧滑入（translateX，与搜索结果一致）');
 ok(/dx/.test(play) && /dy/.test(play), '① 保留的条目同时算左右(dx)与上下(dy)位移');
 ok(/timeline-flip-ghost/.test(play), '① 被筛掉的条目会做退场替身（class 名 timeline-flip-ghost）');

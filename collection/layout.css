@@ -2967,21 +2967,21 @@ html[data-color-scheme="dark"] .shanhe-map-inset {
     .timeline-top-right { min-height: 78px; }
 }
 
-.timeline-sort-btn {
-    background: transparent;
-    border: 1px solid var(--border);
-    padding: 4px 12px;
-    font-size: 0.78rem;
-    cursor: pointer;
-    color: var(--text-secondary);
-    transition: all 0.15s ease;
-    border-radius: 4px;
+/* 排序分段控件：外观与文章板块「按板块 / 按文集」完全一致（.segmented + .seg-pill 滑块），
+   ★ 高度必须与同一行那两个下拉严格相等（同一个 --tl-ctl-h），否则整行高度会变、
+     下方的热力图被推走（见上面"两条路盒高严格相等"那段注释）。 */
+.timeline-sort-seg.segmented {
+    display: inline-flex;
+    width: auto;
+    margin: 0;
+    height: var(--tl-ctl-h, 28px);
+    flex: none;
 }
-.timeline-sort-btn:hover { background: var(--sidebar-bg); }
-.timeline-sort-btn.active {
-    background: var(--theme);
-    color: #fff;
-    border-color: var(--theme);
+.timeline-sort-seg .seg-btn {
+    flex: 0 0 auto;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
 }
 
 .timeline-header { margin-bottom: 16px; }

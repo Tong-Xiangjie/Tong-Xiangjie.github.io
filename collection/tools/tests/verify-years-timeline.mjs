@@ -386,7 +386,7 @@ else {
     const scrolledS = await state();
     ok(scrolledS.scrollTop > 60, `换排序前先把列表滚到 ${scrolledS.scrollTop}px`);
     const clicked = await evaluate(`(()=>{
-      const btn = [...document.querySelectorAll('.timeline-sort-btn')].find(b => !b.classList.contains('active'));
+      const btn = [...document.querySelectorAll('#timelineSortSeg .seg-btn')].find(b => !b.classList.contains('active'));
       if (!btn) return '';
       btn.click();
       return btn.textContent.trim();

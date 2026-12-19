@@ -2455,6 +2455,11 @@ function watchHeatmapTipGeometry(hm) {
 //   · 保留条目的 FLIP 只靠 key→旧位置 的映射（新节点套用同一位移即可，FLIP 不要求同一个节点）；
 //   · 退场替身必须在改 DOM **之前**用 cloneNode 留一份（只克隆可视区附近的，避免几百个条目全克隆）。
 const TL_FLIP_EASE = 'transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.32s ease';
+// ★ 日期栏：先淡出、再淡入，两段各占条目动画的一半 —— 于是"新日期淡入完成"的那一刻，
+//   正好是条目滑到目标位置的那一刻（用户口径：「淡出结束后再淡入；期望是纸币条目的动画
+//   到达目标位置后，日期的动画也结束」）。总时长仍与 TL_FLIP_EASE 的 0.32s 对齐。
+const TL_FLIP_FADE_OUT = 'opacity 0.16s ease';
+const TL_FLIP_FADE_IN = 'opacity 0.16s ease 0.16s';
 const TL_FLIP_DX = 40;          // 新条目从右侧 40px 处滑入（与搜索结果同一个量）
 
 function timelineFlipEnabled() {
@@ -2462,7 +2467,7 @@ function timelineFlipEnabled() {
 }
 
 function snapshotTimelineFlip(app) {
-    const snap = { items: new Map(), host: null };
+    const snap = { items: new Map(), dates: new Map(), host: null };
     if (!app || !timelineFlipEnabled()) return snap;
     const host = app.getBoundingClientRect();
     snap.host = host;
@@ -2476,6 +2481,22 @@ function snapshotTimelineFlip(app) {
         const r = el.getBoundingClientRect();
         const visible = r.bottom > viewTop && r.top < viewBottom;
         snap.items.set(key, {
+            left: r.left - host.left,
+            top: r.top - host.top,
+            w: r.width,
+            h: r.height,
+            visible,
+            clone: visible ? el.cloneNode(true) : null
+        });
+    });
+    // ★ 日期栏也同样要记一份（walkthrough 见 playTimelineFlip 里"日期栏"那段）：
+    //   它**不**做位移动画，只要位置变了就交叉淡入淡出，所以这里必须知道它原来在哪。
+    app.querySelectorAll('.timeline-date-header').forEach(el => {
+        const key = el.dataset.flipDate;
+        if (!key || snap.dates.has(key)) return;
+        const r = el.getBoundingClientRect();
+        const visible = r.bottom > viewTop && r.top < viewBottom;
+        snap.dates.set(key, {
             left: r.left - host.left,
             top: r.top - host.top,
             w: r.width,
@@ -2525,6 +2546,34 @@ function playTimelineFlip(app, snap) {
         moving.push(el);
     });
 
+    // ①-b 日期栏：**不做位移动画，只做淡出→淡入**（用户口径：「日期栏没有动画，条目在动的
+    //   时候就会出现很怪的中途状态 —— 日期不在原来的位置时加淡入淡出」；随后又明确：
+    //   「淡出结束后再淡入」「期望是纸币条目的动画到达目标位置后日期的动画也结束」）。
+    //   为什么不让它跟着滑：滑动的是两三行文字，滑起来比硬切更乱；而且日期一旦跟着滑，
+    //   它和下面的条目就会互相穿插。所以是**串行**的两段：
+    //     前 0.16s 旧位置的替身淡出 → 后 0.16s 新位置的节点淡入，合计 0.32s，
+    //     正好与条目 FLIP 到位（TL_FLIP_EASE）同一时刻结束。
+    //     · 位置没变的日期：一点都不动（换月份时大部分日期是这种情况，不制造噪声）；
+    //     · 位置变了的日期：旧位置留替身淡出，新位置的新节点淡入；
+    //     · 凭空出现/消失的日期：同上（新节点淡入 / 旧替身淡出）。
+    const dateFades = [];
+    const dateStays = new Set();
+    app.querySelectorAll('.timeline-date-header').forEach(el => {
+        const key = el.dataset.flipDate;
+        if (!key) return;
+        const old = snap.dates.get(key);
+        const r = el.getBoundingClientRect();
+        const moved = old
+            ? (Math.abs((snap.host.top + old.top) - r.top) > 0.5
+                || Math.abs((snap.host.left + old.left) - r.left) > 0.5)
+            : true;
+        if (!moved) { dateStays.add(key); return; }
+        if (!(r.bottom > viewTop && r.top < viewBottom)) return;   // 屏幕外的不用管
+        el.style.transition = 'none';
+        el.style.opacity = '0';
+        dateFades.push(el);
+    });
+
     // ② 这一版里消失的条目：把改 DOM 前留的克隆贴到原位置，做退场替身滑出去
     const ghosts = [];
     for (const [key, old] of snap.items) {
@@ -2547,7 +2596,30 @@ function playTimelineFlip(app, snap) {
         ghosts.push(g);
     }
 
-    if (moving.length === 0 && ghosts.length === 0) return;
+    // ②-b 日期栏的退场替身：位置变了 / 消失了的日期，在**原位置**留一份只淡出的拷贝。
+    //   没有它的话，旧位置那一行日期会瞬间消失，而下面的条目还在飞 —— 正是用户截图里那种
+    //   "标题突然跳好、底下留一大片空白"的观感。
+    const dateGhosts = [];
+    for (const [key, old] of snap.dates) {
+        if (dateStays.has(key) || !old.clone || !old.visible) continue;
+        const g = old.clone;
+        g.classList.add('timeline-flip-ghost');
+        g.querySelectorAll('.timeline-flip-ghost').forEach(x => x.classList.remove('timeline-flip-ghost'));
+        g.style.position = 'fixed';
+        g.style.left = (snap.host.left + old.left) + 'px';
+        g.style.top = (snap.host.top + old.top) + 'px';
+        g.style.width = old.w + 'px';
+        g.style.height = old.h + 'px';
+        g.style.margin = '0';
+        g.style.pointerEvents = 'none';
+        g.style.zIndex = '90';
+        g.style.transition = 'none';
+        g.style.opacity = '1';
+        document.body.appendChild(g);
+        dateGhosts.push(g);
+    }
+
+    if (moving.length === 0 && ghosts.length === 0 && dateFades.length === 0 && dateGhosts.length === 0) return;
 
     // 先把起始态渲染出去（一次回流），下一帧再统一过渡到落位状态
     void app.offsetHeight;
@@ -2556,6 +2628,10 @@ function playTimelineFlip(app, snap) {
             el.style.transition = TL_FLIP_EASE;
             el.style.transform = '';
             el.style.opacity = '';
+        }
+        for (const el of dateFades) {
+            el.style.transition = TL_FLIP_FADE_IN;
+            el.style.opacity = '1';
         }
         for (const g of ghosts) {
             g.style.transition = TL_FLIP_EASE;
@@ -2567,6 +2643,13 @@ function playTimelineFlip(app, snap) {
             //   留一个定时器保证替身一定被清掉 —— 否则它会一直盖在页面上、还会挡住点击。
             setTimeout(() => { if (g.parentNode) g.remove(); }, 700);
         }
+        for (const g of dateGhosts) {
+            g.style.transition = TL_FLIP_FADE_OUT;
+            g.style.opacity = '0';
+            const done = () => { g.removeEventListener('transitionend', done); if (g.parentNode) g.remove(); };
+            g.addEventListener('transitionend', done);
+            setTimeout(() => { if (g.parentNode) g.remove(); }, 700);
+        }
     });
 
     // 动画结束后清掉内联 style：残留的 transform/opacity 会让下一次测量（FLIP 本身、
@@ -2575,6 +2658,10 @@ function playTimelineFlip(app, snap) {
         for (const el of moving) {
             el.style.transition = '';
             el.style.transform = '';
+            el.style.opacity = '';
+        }
+        for (const el of dateFades) {
+            el.style.transition = '';
             el.style.opacity = '';
         }
     }, 420);
@@ -2628,6 +2715,65 @@ function renderIntoContainerWithDropdowns(app, html) {
     return adopted;
 }
 
+// ---------- 排序分段控件的滑块 ----------
+// ★ 换排序会**整块重建** innerHTML，新滑块出生就在"正确位置"，没有"从旧位置滑过去"这回事
+//   （用户反馈"好像没有滑动"就是这个）。CSS 过渡在这里指望不上：新节点没有"上一帧的
+//   计算值"，把 --seg-x 写成旧值再下一帧改回去也不会插值（实测逐帧采样只有 2 → 77.92
+//   两个取值）。所以用 WAAPI 直接补一段：旧位置 → 新位置，播完自然落回 CSS 值。
+function timelineSortPillSnapshot(app) {
+    const box = app && app.querySelector ? app.querySelector('#timelineSortSeg') : null;
+    const pill = box ? box.querySelector('.seg-pill') : null;
+    if (!box || !pill) return null;
+    const bb = box.getBoundingClientRect();
+    const pb = pill.getBoundingClientRect();
+    if (!pb.width) return null;   // 还没真正布局过（量到的都是 0），不参与动画
+    return { x: pb.left - bb.left - box.clientLeft, w: pb.width };
+}
+
+function settleTimelineSortPill(app, prev) {
+    const box = app && app.querySelector ? app.querySelector('#timelineSortSeg') : null;
+    if (!box) return;
+    // ① 先让 layoutSegmented 把几何算好（它会把 --seg-x / --seg-w 写成新位置）
+    if (typeof layoutSegmented === 'function') layoutSegmented(box, false);
+    // seg-no-anim 只约束 CSS 过渡，WAAPI 不受它影响；这里摘掉只是为了让下面读到的
+    // transition-duration 是真实值（reduced-motion 下就是 0s ⇒ 不播动画）。
+    box.classList.remove('seg-no-anim');
+    if (!prev) return;
+    const tx = parseFloat(box.style.getPropertyValue('--seg-x'));
+    const tw = parseFloat(box.style.getPropertyValue('--seg-w'));
+    if (!isFinite(tx) || !isFinite(tw)) return;
+    if (Math.abs(tx - prev.x) < 0.5) return;   // 位置没变（换年月）：什么都不做
+    const pill = box.querySelector('.seg-pill');
+    if (!pill || typeof pill.animate !== 'function') return;
+    // 时长/缓动跟站点既有动效变量保持一致；reduced-motion（过渡被关掉，时长 0）时整段跳过
+    const cs = getComputedStyle(pill);
+    const durSec = Math.max(...String(cs.transitionDuration || '0s').split(',').map(function (s) { return parseFloat(s) || 0; }));
+    if (!durSec) return;
+    // ★ 缓动要按"顶层逗号"切：cubic-bezier(0.4, 0, 0.2, 1) 里的逗号不是分隔符，
+    //   直接 split(',')[0] 会切出 "cubic-bezier(0.4" ⇒ easing 非法 ⇒ animate() 抛错，
+    //   上一版就是因为这个被 try/catch 静默吞掉，滑块依旧是一帧跳过去（实测）。
+    const ease = firstTransitionTiming(cs.transitionTimingFunction) || 'cubic-bezier(0.4, 0, 0.2, 1)';
+    try {
+        pill.animate([
+            { transform: 'translateX(' + prev.x + 'px)', width: prev.w + 'px' },
+            { transform: 'translateX(' + tx + 'px)', width: tw + 'px' }
+        ], { duration: durSec * 1000, easing: ease });
+    } catch (e) { }
+}
+
+// 取"第一个"过渡缓动函数（顶层逗号分隔；括号内的逗号原样保留）。
+function firstTransitionTiming(s) {
+    s = String(s || '');
+    let depth = 0;
+    for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        else if (ch === ',' && depth === 0) return s.slice(0, i).trim();
+    }
+    return s.trim();
+}
+
 // ---------- 核心渲染 ----------
 function renderTimelineContent(config, opts) {
     // ★ opts.keepChrome：换年月/换排序触发的重渲染。此时标题、热力图、顶部工具条
@@ -2638,6 +2784,8 @@ function renderTimelineContent(config, opts) {
     //   改完之后旧节点就不在了（退场替身也因此要在这里先 clone 好）。
     //   只有换筛选/换排序（keepChrome）需要 —— 进入专题那一次走的是整页进入动画。
     const flipSnap = keepChrome ? snapshotTimelineFlip(app) : null;
+    // 排序滑块的"旧位置"同理，也必须在重建之前量（见 settleTimelineSortPill）
+    const pillPrev = keepChrome ? timelineSortPillSnapshot(app) : null;
 
     const items = [];
 
@@ -2839,10 +2987,22 @@ function renderTimelineContent(config, opts) {
     }
     html += `</select>`;
 
-    const descActive = timelineSortOrder === 'desc' ? 'active' : '';
-    const ascActive = timelineSortOrder === 'asc' ? 'active' : '';
-    html += `<button class="timeline-sort-btn ${descActive}" onclick="setTimelineOrder('desc')">最新优先</button>`;
-    html += `<button class="timeline-sort-btn ${ascActive}" onclick="setTimelineOrder('asc')">最早优先</button>`;
+    // ★ 排序做成和文章板块「按板块 / 按文集」同一种分段控件（用户要求）：同一套
+    //   .segmented + .seg-pill 滑块，几何由 layoutSegmented 从按钮上量，所以文案变长、
+    //   窗口缩放、换字体都能自动跟正（不要写死宽度）。
+    //   ★ 不能在这里调 updateSegmented：换排序会整块重渲染（rerenderTimeline），
+    //     新 DOM 里的滑块是"一开始就在正确位置"的，见下方渲染完后的 layoutSegmented。
+    const sortBtnHtml = (value, text) => {
+        const on = timelineSortOrder === value;
+        return `<button type="button" class="seg-btn${on ? ' active' : ''}" data-value="${value}"`
+            + ` role="radio" aria-checked="${on ? 'true' : 'false'}"`
+            + ` onclick="setTimelineOrder('${value}')">${text}</button>`;
+    };
+    html += `<div class="segmented seg-no-anim timeline-sort-seg" id="timelineSortSeg" role="radiogroup" aria-label="时间排序">`;
+    html += `<span class="seg-pill" aria-hidden="true"></span>`;
+    html += sortBtnHtml('desc', '最新优先');
+    html += sortBtnHtml('asc', '最早优先');
+    html += `</div>`;
     html += `</div>`;
     html += `</div>`;
 
@@ -2896,6 +3056,7 @@ function renderTimelineContent(config, opts) {
     if (filteredItems.length === 0) {
         html += '<div class="empty-state timeline-empty-enter">' + emptyArt('timeline') + '显然，在选择的这个时间段你并没有乱花钱(·ω·)</div>';
         renderIntoContainerWithDropdowns(app, html);
+        settleTimelineSortPill(app, pillPrev);
         if (keepChrome) playTimelineFlip(app, flipSnap); else triggerViewAnimation();
         return;
     }
@@ -2924,7 +3085,7 @@ function renderTimelineContent(config, opts) {
         }
         const totalSpentText = hasPrice ? dayTotal.toFixed(0) + '元' : '0元';
 
-        html += `<div class="timeline-date-header">`;
+        html += `<div class="timeline-date-header" data-flip-date="${escapeAttr(dateKey)}">`;
         html += `<span class="timeline-date-label">${escapeHtml(dateKey)}</span>`;
         html += `<span class="timeline-date-spent">  这天，你一共花了${totalSpentText}</span>`;
         html += `</div>`;
@@ -3063,6 +3224,7 @@ function renderTimelineContent(config, opts) {
     //     · "第一次悬浮"正好落在这之后，热力图在它自己内部一动不动（⑦-c 五态全绿），
     //       但整块被祖先推走且再也不回来 ⇒ 用户看到的就是"一悬浮数字就沉下去"。
     renderIntoContainerWithDropdowns(app, html);
+    settleTimelineSortPill(app, pillPrev);
     // 热力图悬浮泡的"能居中就居中"逻辑（只挂一次，事件委托在 document 上）
     bindHeatmapTipClamp();
     // ★ 布局落位后把已量过的泡泡几何重算一遍（见 watchHeatmapTipGeometry 的注释：
