@@ -13,6 +13,12 @@ on:
     paths:
       - 'coincollection/data/**'
       - 'notecollection/data/**'
+      # 索引里存的是"图 → 向量"，图片本身变了（换图、补回误删的图）也要重算
+      - 'coincollection/image/**'
+      - 'notecollection/image/**'
+      # 缩略图是 make-thumbs 生成的派生物，跟向量无关，别跟着一起跑
+      - '!notecollection/image/thumb/**'
+      - '!coincollection/image/thumb/**'
       - 'collection/config.js'
       - 'collection/coin-config.js'
       - 'collection/tools/build-dino-index.mjs'
