@@ -1178,6 +1178,15 @@ const commemorativeData = {
                     size: "145mm*70mm"
                 }
             ] 
+        },
+        { 
+            seriesName: "2027年 羊年贺岁纪念钞",
+            year: "2027",
+            readme: {
+                title: "羊年贺岁纪念钞发行公告",
+                content: "file:readmes/2027_dingwei_goat_release.html"
+            },
+            copies: [] 
         }
     ]
 };
