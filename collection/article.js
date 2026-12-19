@@ -1827,7 +1827,9 @@ function openArticleReaderFromSearch(index, el) {
   }
   const typed = (typeof articleSearchKeyword === 'string') ? articleSearchKeyword.trim() : '';
   if (typed && terms.indexOf(typed) < 0) terms.push(typed);
-  if (!terms.length) return;
+  // ★ 没有高亮词就是"普通点开"：文章板块的列表也用这套行模板（data-hl="[]"），
+  //   这里直接 return 会让整个文章列表点不动 —— 2026-12-19 就是这样把入口点死的。
+  if (!terms.length) { openArticleReader(index); return; }
   openArticleReader(index, undefined, terms.join(' '));
 }
 
