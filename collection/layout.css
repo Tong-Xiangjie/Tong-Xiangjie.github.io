@@ -1955,10 +1955,65 @@ body.modal-open {
 }
 
 /* ========== 缁熻鏍峰紡 ========== */
-.stats-summary-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; }
-.stat-card { background: var(--bg-light); border: 1px solid var(--border); border-radius: 8px; padding: 12px 8px; text-align: center; }
-.stat-num { font-size: 1.5rem; font-weight: bold; color: var(--theme); line-height: 1.3; }
-.stat-label { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
+/* ===== 藏品构成：两张环形图（纸币/硬币、价格区间） =====
+   颜色全部取自**主题色的不同色阶**（用户口径），不新增品牌色：圆环与图例小方块
+   共用同一个 .donut-c* 类，靠 color 传递（圆环 stroke、方块 background 都是 currentColor），
+   于是换主题色/换明暗时整张图自动跟着变。
+   ★ 用户口径：明细默认收起、鼠标悬浮才展示 —— 所以外面那层圆角矩形去掉了，
+     两张环自己撑版面（比原来大一圈），明细是一块浮在上面的小面板，纯 CSS 显示。 */
+.stats-donuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
+.stat-donut-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background: none;
+    border: 0;
+    padding: 0;
+}
+.donut-chart { position: relative; width: 186px; height: 186px; flex: none; outline: none; }
+.donut-chart svg { width: 100%; height: 100%; display: block; }
+.donut-chart circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 13;
+    transition: r var(--dur-2) var(--ease-inout), stroke-width var(--dur-2) var(--ease-inout);
+}
+/* ★ 悬浮的那一段"鼓"一下，但要躲开三个副作用：
+   ① 只往外长：线宽 13→14.6（+1.6）同时半径 42→42.8（+0.8），内沿始终是 35.5 ——
+      弧两端在缝隙处的内半边不动，缝隙看起来不会变大（增量也只有原来的一半，台阶更轻）；
+   ② 外沿 42.8+7.3=50.1，svg 的 viewBox 已留到 -3~103，不会被切；
+   ③ 底环已去掉，加粗的那圈和细的部分叠的是同一个背景色，没有色差。 */
+.donut-slice.donut-hot { r: 42.8; stroke-width: 14.6; }
+.donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.donut-center-num { font-size: 1.75rem; font-weight: bold; color: var(--theme); line-height: 1.1; }
+.donut-center-label { font-size: 0.7rem; color: var(--text-secondary); margin-top: 2px; }
+/* 明细气泡不在这里画：每段弧只挂一个 data-donut-tip，交给站内全局的 tooltip.js
+   （.dsh-tip，跟着鼠标走，和别处的气泡同一套外观与动效）。
+   下面这条是圆环专用的例外：宽度动画期间框比新文案窄，若允许换行会折成两行、
+   把气泡顶到自己翻面（"先跳一下再恢复"），所以圆环的气泡锁死不换行。 */
+.dsh-tip.dsh-tip-donut { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+    .donut-chart circle { transition: none; }
+}
+/* 主题色阶：同一个主题色，按不透明度分档（c1 最浓 → c6 最淡；c0 是「未记录价格」的灰）。
+   ★ 用 opacity 而不是 color-mix：色阶方向在亮/暗两套主题里才能一致 —— 暗色下"变淡"
+     是往背景里退、亮色下是往白里退，视觉上都是同一支色阶，且不会在暗色下越切越黑。 */
+.donut-c1 { color: var(--theme); opacity: 1; }
+.donut-c2 { color: var(--theme); opacity: 0.8; }
+.donut-c3 { color: var(--theme); opacity: 0.62; }
+.donut-c4 { color: var(--theme); opacity: 0.46; }
+.donut-c5 { color: var(--theme); opacity: 0.34; }
+.donut-c6 { color: var(--theme); opacity: 0.24; }
+.donut-c0 { color: var(--text-secondary); opacity: 0.6; }
 
 .stats-money { background: var(--bg-light); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
 .money-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 0.85rem; }
@@ -4296,7 +4351,7 @@ html[data-ui-style="glass"][data-color-scheme="light"] .sidebar,
 html[data-ui-style="glass"][data-color-scheme="light"] .search-result-group,
 html[data-ui-style="glass"][data-color-scheme="light"] .series-year-row,
 html[data-ui-style="glass"][data-color-scheme="light"] .price-list-wrapper,
-html[data-ui-style="glass"][data-color-scheme="light"] .stat-card,
+html[data-ui-style="glass"][data-color-scheme="light"] .stat-donut-card,
 html[data-ui-style="glass"][data-color-scheme="light"] .stats-money,
 html[data-ui-style="glass"][data-color-scheme="light"] .stats-bars,
 html[data-ui-style="glass"][data-color-scheme="light"] .stats-chart-card,

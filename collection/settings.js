@@ -65,6 +65,229 @@ function priceListSummaryHtml(filteredPrices, filterInfo) {
         + `</div>`;
 }
 
+// ========== 藏品构成：两张环形图 ==========
+// 用户口径（2026-12）：「两张图，左边的展示纸币硬币，右边展示多个价格区间 & 未记录价格」，
+// 并把原来的四张数字卡整体换掉（总数 / 已记价 这两个读数挪到环心与图例里，不丢数值）。
+//
+// ★ 价格区间是"上界"式（每档取 `< max`）：[0,50) [50,200) [200,500) [500,1000)
+//   [1000,2000) [2000,∞)。高价值那段按用户要求切细一点 —— 目前最高价 2360 左右，
+//   再往下切（1000～1499 / 1500～1999）会出现 1 件、0 件的扇区，饼面上等于看不见，
+//   所以细到 500/1000/2000 这三档为止。
+const PRICE_BUCKETS = [
+    { max: 50, label: '50元以下' },
+    { max: 200, label: '50～199元' },
+    { max: 500, label: '200～499元' },
+    { max: 1000, label: '500～999元' },
+    { max: 2000, label: '1000～1999元' },
+    { max: Infinity, label: '2000元以上' }
+];
+
+// 统计价格区间的件数；「未记录价格」单独一片（灰色），它和价格无关，所以不进区间判断。
+// 件数为 0 的区间不产出扇区（0% 的扇区画不出来，只会让图例变长）。
+function priceBucketSlices(prices) {
+    const counts = PRICE_BUCKETS.map(() => 0);
+    let unpriced = 0;
+    for (const p of prices) {
+        if (p.noPrice) { unpriced++; continue; }
+        const v = Number(p.value) || 0;
+        let i = PRICE_BUCKETS.findIndex(b => v < b.max);
+        if (i < 0) i = PRICE_BUCKETS.length - 1;
+        counts[i]++;
+    }
+    const slices = PRICE_BUCKETS
+        .map((b, i) => ({ label: b.label, n: counts[i], cls: 'donut-c' + (i + 1) }))
+        .filter(s => s.n > 0);
+    if (unpriced > 0) slices.push({ label: '未记录价格', n: unpriced, cls: 'donut-c0' });
+    return slices;
+}
+
+// 画一个环形图。slices 里的 cls 决定颜色（见 layout.css 的 .donut-c*），
+// 百分比用 pathLength="100" 换算 —— 圆周长归一化成 100 后，dasharray 直接写百分比，
+// 不用在 JS 里算周长（半径改了也不用跟着改）。
+//
+// ★ 用户口径（三次收口后的最终版）：
+//   ① 明细默认藏起来，悬浮才出现；
+//   ② 悬浮在**某一段弧**上只显示**那一段**的数据（不是整张表的全部数据）；
+//   ③ 弧与弧之间留一点缝 —— 因为悬浮时那一片会"鼓"起来，没有缝的话会和邻居粘在一起；
+//   ④ 气泡用站内已有的那套（tooltip.js，跟着鼠标走），不另造浮层；
+//   ⑤ 只要指针还在**圆环那圈带子**里就保持显示，并在各段之间随鼠标切换文案
+//      （不是"一离开这段弧就消失"）。
+const DONUT_GAP = 0.7;      // 相邻两段之间的缝（pathLength 单位 ≈ 0.7%）；太小的扇区不留缝
+// 圆环的几何：r=42、线宽 13 ⇒ 环带内沿 35.5、外沿 48.5（viewBox 单位）。
+// 悬浮时 r 42.8 + 线宽 14.6 ⇒ 内沿仍是 35.5、外沿 50.1（所以判定带外沿给了 52）。
+const DONUT_VIEW = 106;     // svg 的 viewBox 是 -3 ~ 103：四周各留 3 的余量给"鼓"出来的外沿
+const DONUT_INNER = 34.5;
+const DONUT_OUTER = 52;
+
+function renderDonut(slices, centerNum, centerLabel) {
+    const total = slices.reduce((sum, s) => sum + s.n, 0);
+    let acc = 0;
+    let rings = '';
+    for (const s of slices) {
+        const pct = total ? (s.n / total) * 100 : 0;
+        // 缝只从"够宽"的扇区里让：像 1 件这种 0.2% 的细线再切一刀就没了
+        const gap = pct > DONUT_GAP * 2 ? DONUT_GAP : 0;
+        const dash = Math.max(pct - gap, 0.02);
+        const pctText = pct > 0 && pct < 1 ? '<1%' : Math.round(pct) + '%';
+        const tipText = `${s.label}，${s.n} 件（${pctText}）`;
+        // data-from / data-to：这段弧占整圈的角度区间（0~100，12 点方向为 0、顺时针），
+        // 由 donutHover() 用极坐标反查"鼠标在哪一段"，命中后把 data-donut-tip 交给站内气泡。
+        rings += `<circle class="donut-slice ${s.cls}" cx="50" cy="50" r="42" pathLength="100"`
+            + ` stroke-dasharray="${dash.toFixed(2)} ${(100 - dash).toFixed(2)}"`
+            + ` stroke-dashoffset="${(-(acc + gap / 2)).toFixed(2)}"`
+            + ` data-from="${acc.toFixed(2)}" data-to="${(acc + pct).toFixed(2)}"`
+            + ` data-donut-tip="${escapeHtml(tipText)}"></circle>`;
+        acc += pct;
+    }
+    return `<div class="stat-donut-card">`
+        + `<div class="donut-chart">`
+        // ★ viewBox 四周留 3 的余量（-3 ~ 103）：悬浮时这段弧会加粗并往外长，
+        //   外沿 43.4 + 15.8/2 = 51.3 > 50 —— 不留余量就会被 svg 视口切出一条直边。
+        + `<svg viewBox="-3 -3 106 106" aria-hidden="true"`
+        + ` onmousemove="donutHover(event, this)" onmouseleave="donutLeave()">`
+        // ★ 不画底环：各段加起来就是整圈，底环只会在缝隙里露出那点颜色 ——
+        //   暗色主题下 --thumb-bg 是浅灰，看着就像缝隙被填成了白色（用户："也别填成白色的"）。
+        //   缝隙留空，露出页面背景色即可；顺带让加粗的那圈和细的部分叠同一个底色（没有色差）。
+        + `<g transform="rotate(-90 50 50)">${rings}`
+        + `</g></svg>`
+        + `<div class="donut-center"><span class="donut-center-num">${centerNum}</span>`
+        + `<span class="donut-center-label">${centerLabel}</span></div>`
+        + `</div>`
+        + `</div>`;
+}
+
+// ===== 圆环的悬浮命中（只在"环带"里算，圆心和环外都不弹） =====
+// ★ 为什么不用每段弧自己的 mouseover：弧只有 13px 厚，鼠标稍微往外/往里偏一点就离开元素、
+//   气泡立刻消失（用户："只要在圆环区域内就保持显示、并随鼠标切换文案"）。这里改成在
+//   **整个 <svg>** 上收事件，自己把鼠标位置换算成极坐标，再判断落在哪一段。
+let donutTipAnchorEl = null;   // 交给 tooltip.js 的"假元素"：它只用来存放当前文案
+let donutTipShown = false;     // 气泡此刻是否由圆环控制着（离开环带时要知道要不要收）
+
+function donutTipAnchor() {
+    if (!donutTipAnchorEl) donutTipAnchorEl = document.createElement('span');
+    return donutTipAnchorEl;
+}
+
+function donutHover(e, svg) {
+    const box = svg.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const size = box.width / DONUT_VIEW;                // viewBox 单位 → px
+    const dx = e.clientX - (box.left + box.width / 2);
+    const dy = e.clientY - (box.top + box.height / 2);
+    const dist = Math.sqrt(dx * dx + dy * dy) / size;
+    if (dist < DONUT_INNER || dist > DONUT_OUTER) { donutLeave(); return; }
+    // 12 点方向是 0%、顺时针涨；atan2 给的是"3 点方向为 0、逆时针"，所以要 +90 再归一
+    let deg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+    if (deg < 0) deg += 360;
+    const pct = deg / 3.6;
+    const slices = svg.querySelectorAll('.donut-slice');
+    // ★ 两遍命中：先按**精确区间**找（0.21% 那种细弧只有精确匹配才不会误判），
+    //   没找到再放宽 0.4 —— 那是给"正好落在两段之间的缝里"用的容差。
+    const pick = (tol) => {
+        for (const c of slices) {
+            const from = parseFloat(c.dataset.from) || 0;
+            const to = parseFloat(c.dataset.to) || 0;
+            if (pct >= from - tol && pct <= to + tol) return c;
+        }
+        return null;
+    };
+    const hit = pick(0) || pick(0.4);
+    if (!hit) { donutLeave(); return; }
+    // 悬浮的那段"鼓"一下：粗细分给 CSS（.donut-hot 同时改 r 与 stroke-width，内沿不动只往外长），
+    // 这里只负责标记是哪一段（鼠标落在缝里时，命中的是贴着的那一段）。
+    slices.forEach(c => c.classList.toggle('donut-hot', c === hit));
+    const text = hit.dataset.donutTip || '';
+    const anchor = donutTipAnchor();
+    if (!text) { donutLeave(); return; }
+    if (donutTipShown && anchor.dataset.tip === text) return;   // 还在同一段：交给 tooltip.js 自己跟手
+    // ★ tooltip.js 收起时会把 data-tip 挪回 title（unstash），下次 show 又 stash 回来 ——
+    //   如果不先把 title 清掉，它会把**上一次**的文案又塞回 data-tip，气泡就卡在旧内容上。
+    anchor.dataset.tip = text;
+    anchor.removeAttribute('title');
+    // 换文案前记下气泡**当前**宽度：换完要让宽度从旧值长/缩到新值（否则文字一变框就硬跳）
+    const tipEl = window.dshTooltip && window.dshTooltip.el;
+    const prevW = (tipEl && donutTipShown && tipEl.classList.contains('tip-in')) ? Math.round(tipEl.offsetWidth) : 0;
+    donutTipShown = true;
+    if (window.dshTooltip && typeof window.dshTooltip.show === 'function') {
+        window.dshTooltip.show(anchor);
+    }
+    donutTipWrapText();
+    donutTipSmoothResize(prevW, anchor);
+}
+
+// ★ 气泡换文案时的补丁（用户：「框的宽度和文字都是突变的，加点动画」，随后「整个框会闪一下？」）。
+//   第一次实现是把**整个气泡**的透明度从 0.2 淡上来 —— 看起来就是"框闪了一下"。
+//   现在改成：气泡本身（底色/描边）永远不透明，**只让文字淡入**（文字包一层 span 单独动），
+//   宽度仍用 WAAPI 从旧值补到新值（宽度是 auto，CSS 过渡管不了）。
+//   ★ 只动圆环这一处：气泡还是 tooltip.js 那一个，其它地方的气泡行为一个字没改。
+let donutTipAnimAt = 0;    // 上一次"换文案"动画的时间：快速划过很多段时不叠加，免得一直闪
+
+function donutTipSmoothResize(prevW, anchor) {
+    const tip = window.dshTooltip && window.dshTooltip.el;
+    if (!tip || !prevW) return;
+    const w = tip.offsetWidth;
+    if (!w) return;
+    // 鼠标在几段之间快速扫过时会连续换文案：这时候再叠加动画会一直闪，直接硬换更稳
+    const now = Date.now();
+    const animate = now - donutTipAnimAt >= 200;
+    if (animate) donutTipAnimAt = now;
+    // ① 文字单独淡入（不动气泡本身）
+    let textEl = tip.firstElementChild;
+    if (textEl && textEl.classList && textEl.classList.contains('donut-tip-text')) {
+        if (animate && typeof textEl.animate === 'function') {
+            try { textEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, easing: 'ease-out' }); } catch (e) { }
+        }
+    }
+    // ② 宽度从旧值过渡到新值
+    if (!animate || typeof tip.animate !== 'function') return;
+    if (Math.abs(w - prevW) < 0.5) return;
+    try {
+        const anim = tip.animate([{ width: prevW + 'px' }, { width: w + 'px' }],
+            { duration: 200, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' });
+        // ★ 收尾补一次定位：宽度动画期间只要鼠标动过，tooltip.js 的 place() 就会拿"动画中的
+        //   宽度"去算 left（它每次都量 offsetWidth）—— 动画结束后宽度变了、left 却还是按中间值
+        //   算的，气泡就停在离鼠标偏一半差值的位置（用户：「为什么会突然离鼠标比较远」）。
+        //   等动画结束再 show 一次（文案没变，只是重新量宽并居中），偏移就归零。
+        if (anim && anim.finished) {
+            anim.finished.then(function () {
+                if (!donutTipShown) return;      // 期间已经离开环带：别把气泡又唤回来
+                if (window.dshTooltip && typeof window.dshTooltip.show === 'function') {
+                    window.dshTooltip.show(anchor);
+                    donutTipWrapText();
+                }
+            }).catch(function () { });
+        }
+    } catch (e) { /* 不支持 WAAPI 就退回硬切，不影响功能 */ }
+}
+
+// tooltip.js 写完文字后，把内容包成一层 span —— 这样"淡入"只作用在文字上，
+// 气泡的底色与描边全程保持不透明（不会再有"整个框闪一下"）。
+function donutTipWrapText() {
+    const tip = window.dshTooltip && window.dshTooltip.el;
+    if (!tip) return;
+    // ★ .dsh-tip-donut = white-space: nowrap。宽度动画是从旧宽度长起来的，
+    //   开头那几帧框比新文案窄，文字会折成两行 ⇒ 气泡高度突变 ⇒ tooltip.js 的 place()
+    //   判成"放不下"而上下翻面 —— 表现就是「先跳一下再恢复」。圆环的文案都很短，
+    //   这里锁死不换行，宽度动画全程只有一行高。
+    tip.classList.add('dsh-tip-donut');
+    const text = tip.textContent || '';
+    tip.textContent = '';
+    const span = document.createElement('span');
+    span.className = 'donut-tip-text';
+    span.textContent = text;
+    tip.appendChild(span);
+}
+
+function donutLeave() {
+    document.querySelectorAll('.donut-slice.donut-hot').forEach(c => c.classList.remove('donut-hot'));
+    // 摘掉圆环专用样式，气泡原样还给全站其它提示（它们可能真的需要换行）
+    const tip = window.dshTooltip && window.dshTooltip.el;
+    if (tip) tip.classList.remove('dsh-tip-donut');
+    if (!donutTipShown) return;
+    donutTipShown = false;
+    if (window.dshTooltip && typeof window.dshTooltip.hide === 'function') window.dshTooltip.hide();
+}
+
 function renderSettingsPage() {
     const app = getRenderContainer();
     const currentTheme = localStorage.getItem('app-theme') || '#1677ff';
@@ -77,11 +300,15 @@ function renderSettingsPage() {
 
     html += `<div class="settings-section">`;
     html += `<h3>藏品数量</h3>`;
-    html += `<div class="stats-summary-cards">`;
-    html += `<div class="stat-card"><div class="stat-num">${allStats.total}</div><div class="stat-label">藏品总数量</div></div>`;
-    html += `<div class="stat-card"><div class="stat-num">${allStats.notesCount}</div><div class="stat-label">纸币数量</div></div>`;
-    html += `<div class="stat-card"><div class="stat-num">${allStats.coinsCount}</div><div class="stat-label">硬币数量</div></div>`;
-    html += `<div class="stat-card"><div class="stat-num">${allStats.prices.filter(p => !p.noPrice).length}</div><div class="stat-label">已记录价格</div></div>`;
+    html += `<div class="stats-donuts">`;
+    // 左：纸币 / 硬币（环心是藏品总数）
+    html += renderDonut([
+        { label: '纸币', n: allStats.notesCount, cls: 'donut-c1' },
+        { label: '硬币', n: allStats.coinsCount, cls: 'donut-c2' }
+    ].filter(s => s.n > 0), allStats.total, '藏品总数');
+    // 右：价格区间 + 未记录价格（环心是已记录价格的件数）
+    html += renderDonut(priceBucketSlices(allStats.prices),
+        allStats.prices.filter(p => !p.noPrice).length, '已记价');
     html += `</div>`;
     html += `</div>`;
 
