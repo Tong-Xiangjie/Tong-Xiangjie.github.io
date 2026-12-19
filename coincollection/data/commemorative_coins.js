@@ -1661,6 +1661,10 @@ const coincommData = {
                     ]
                 },{
                     varietyName: "丑角",
+                    readme: {
+                        title: "中国京剧艺术——丑角纪念币发行公告",
+                        content: "file:readmes/2026_jingju_chou_release.html"
+                    },
                     copies: [
                         // 26
                     ]
@@ -1683,6 +1687,10 @@ const coincommData = {
         {
             seriesName: "2026年 江泽民诞辰100周年普通纪念币",
             year: 2026,
+            readme: {
+                title: "江泽民诞辰100周年纪念币发行公告",
+                content: "file:readmes/2026_jiangzemin100_release.html"
+            },
             copies: [
                 // 26 1000w 钢芯镀镍
             ]
