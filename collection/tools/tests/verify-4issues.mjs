@@ -110,46 +110,43 @@ try {
   await sleep(600);
   ok(await evaluate(priceOpen) === true, '切评级页签（同页重渲染）后仍然展开');
 
-  // ══════════════ ② 模糊搜索说明 ══════════════
-  console.log('\n══════ ② 模糊搜索下面的说明 ══════');
+  // ══════════════ ② 模糊搜索说明（已改为标题后的 ⓘ） ══════════════
+  console.log('\n══════ ② 模糊搜索标题后的 ⓘ ══════');
   const desc = await evaluate(`(()=>{
     const sw=document.getElementById('articleFuzzySwitch');
     if(!sw) return JSON.stringify({err:'没有开关'});
-    const card=sw.closest('.toggle-card');
-    if(!card) return JSON.stringify({err:'没有卡片'});
-    const inside=card.querySelector('.toggle-desc');
-    const sib=card.nextElementSibling;
-    const isSibDesc = !!(sib && sib.classList && sib.classList.contains('toggle-desc'));
-    const d = inside || (isSibDesc ? sib : null);
-    const cs=d?getComputedStyle(d):null;
-    const cr=card.getBoundingClientRect(), dr=d?d.getBoundingClientRect():null;
-    return JSON.stringify({ text:d?d.textContent.trim():null, fs:cs?cs.fontSize:null, color:cs?cs.color:null,
-      insideCard: !!inside, isNextSibling: isSibDesc,
-      belowCard: !!(dr && dr.top >= cr.bottom - 1),
-      gap: dr ? Math.round(dr.top - cr.bottom) : null,
-      leftAligned: dr ? Math.round(dr.left - cr.left) : null,
-      cardText:card.textContent.trim().slice(0,20) });
+    const section=sw.closest('.settings-section');
+    const dot=section && section.querySelector('h3 .info-dot');
+    const inCard=!!(sw.closest('.toggle-card') || {}).querySelector?.('.info-dot');
+    return JSON.stringify({ text: dot?dot.getAttribute('data-tip'):null,
+      inH3: !!dot, inCard, legacy: document.querySelectorAll('.toggle-desc').length });
   })()`);
   const d = JSON.parse(desc);
-  console.log(`  说明文案：${d.text}`);
-  console.log(`  位置：在卡片内=${d.insideCard}  是卡片的下一个兄弟=${d.isNextSibling}  在卡片下方=${d.belowCard}（间距 ${d.gap}px，左缩进 ${d.leftAligned}px）`);
-  ok(!!d.text && d.text.length > 20, '模糊搜索卡片下有说明文字');
-  ok(d.insideCard === false, '★ 说明不在卡片（按钮）内部');
-  ok(d.isNextSibling === true, '★ 说明是卡片的下一个兄弟节点（即"按钮下面"）');
-  ok(d.belowCard === true, '★ 说明在卡片的几何下方');
-  ok(d.leftAligned >= 10 && d.leftAligned <= 16, `说明左缩进对齐卡片内容（实测 ${d.leftAligned}px，卡片 padding 12 + 边框 1）`);
-  ok(d.fs === '11.52px' || (d.fs && parseFloat(d.fs) < 13), `说明用的是 .toggle-desc 小字（font-size=${d.fs}）`);
-  ok(!/央行|荷花钞/.test(d.text || ''), '说明里没有举例（按你的要求）');
+  console.log(`  ⓘ 文案：${(d.text || '').slice(0, 40)}…`);
+  ok(!!d.text && d.text.length > 20, '小节标题「文章搜索模式偏好」后面有 ⓘ（说明挂在 data-tip 上）');
+  ok(d.inH3 === true, 'ⓘ 在小节标题后面');
+  ok(d.inCard === false, '开关那一行不再单独挂 ⓘ');
+  ok(d.legacy === 0, '不再有常驻的 .toggle-desc 说明块');
   ok(/同义词/.test(d.text || ''), '说明讲清了"按同义词表扩展"');
   ok(/文章板块/.test(d.text || ''), '说明讲清了作用范围只限文章板块');
-  // ★ 关键行为：点说明文字**不应该**切换开关（放卡片外面就是为了这个）
+  // 悬浮 ⓘ → 气泡出现，内容就是这段说明
+  const dotBox = JSON.parse(await evaluate(`(()=>{
+    const d=document.querySelector('#articleFuzzySwitch').closest('.settings-section').querySelector('h3 .info-dot');
+    d.scrollIntoView({ block: 'center' });
+    const r=d.getBoundingClientRect();
+    return JSON.stringify({x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)}); })()`));
+  await sleep(500);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: dotBox.x, y: dotBox.y, buttons: 0 });
+  await sleep(900);
+  const tipText = await evaluate(`(()=>{ const t=document.querySelector('.dsh-tip'); return (t && t.classList.contains('tip-in')) ? t.textContent.trim() : null; })()`);
+  console.log(`  气泡：${tipText ? tipText.slice(0, 30) + '…' : '(未弹出)'}`);
+  ok(!!tipText && tipText.indexOf('同义词') >= 0, '★ 悬浮 ⓘ 弹出气泡，内容就是那段补充说明');
+  // 点 ⓘ 不应该切换开关（ⓘ 在标题上，本来就离开关很远）
   const before = await evaluate(`(()=>document.getElementById('articleFuzzySwitch').classList.contains('on'))()`);
-  await evaluate(`(()=>{ const sw=document.getElementById('articleFuzzySwitch'); const c=sw.closest('.toggle-card');
-    const dd=c.nextElementSibling; dd.click(); return true; })()`);
+  await evaluate(`(()=>{ document.querySelector('#articleFuzzySwitch').closest('.settings-section').querySelector('h3 .info-dot').click(); return true; })()`);
   await sleep(400);
   const after = await evaluate(`(()=>document.getElementById('articleFuzzySwitch').classList.contains('on'))()`);
-  ok(after === before, `★ 点说明文字不会切换开关（${before} → ${after}）`);
-  // 反向验证：点卡片本身仍然要能切换
+  ok(after === before, `★ 点标题上的 ⓘ 不会切换开关（${before} → ${after}）`);
   await evaluate(`(()=>{ document.getElementById('articleFuzzySwitch').closest('.toggle-card').click(); return true; })()`);
   await sleep(400);
   const after2 = await evaluate(`(()=>document.getElementById('articleFuzzySwitch').classList.contains('on'))()`);
@@ -159,11 +156,10 @@ try {
   const others = await evaluate(`(()=>{
     const ids=['gridOriginalSwitch','precacheAutoSwitch'];
     return JSON.stringify(ids.map(id=>{ const s=document.getElementById(id); const c=s&&s.closest('.toggle-card');
-      return { id, hasDesc: !!(c&&(c.querySelector('.toggle-desc')||(c.nextElementSibling&&c.nextElementSibling.classList&&c.nextElementSibling.classList.contains('toggle-desc')))) }; }));
+      return { id, hasDot: !!(c && c.querySelector('.info-dot')) }; }));
   })()`);
-  for (const o of JSON.parse(others)) ok(o.hasDesc === false, `${o.id} 没有被顺带加上说明（只改了模糊搜索那一处）`);
-  // 反向验证：不传 desc 时不产生空节点
-  ok(await evaluate(`(()=>{ const h=renderToggleRow('tmpX','临时',false,'void 0'); return h.indexOf('toggle-desc')===-1; })()`) === true, '不传 desc 时不会渲染出空的 .toggle-desc');
+  for (const o of JSON.parse(others)) ok(o.hasDot === false, `${o.id} 没有多余的 ⓘ`);
+  ok(await evaluate(`(()=>{ const h=renderToggleRow('tmpX','临时',false,'void 0'); return h.indexOf('info-dot')===-1; })()`) === true, '不传 desc 时不会渲染出空的 ⓘ');
 
   // ══════════════ ④ 概览页滚动状态 ══════════════
   console.log('\n══════ ④ 概览页滚动状态 ══════');

@@ -1827,9 +1827,35 @@ body.modal-open {
 .empty-colors-hint { color: var(--text-secondary); font-size: 0.8rem; margin: 4px 0; text-align: center; }
 
 /* ========== 鏁版嵁瀵煎嚭 ========== */
-.export-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-.export-btn { padding: 8px 16px; background: var(--theme); color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; transition: background-color 0.2s ease, opacity 0.15s; }
+/* 按钮组：等分网格 —— 宽度不再随文字长短参差，按钮数量变了也自动分栏 */
+/* 按钮一律"一排四个"：宽度钉死成 (容器 - 3×8px 间隙)/4，不管这一行实际有几个按钮，
+   剩下的格子留白、左对齐 —— 这样所有按钮同宽，行内也不会再出现长短不齐。 */
+.export-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.export-btn { flex: 0 0 calc((100% - 24px) / 4); }
+@media (max-width: 560px) { .export-btn { flex: 0 0 calc((100% - 8px) / 2); } }
+.export-btn {
+    padding: 8px 16px;
+    background: var(--theme);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.15s;
+}
 .export-btn:hover { opacity: 0.85; }
+/* 次操作（预缓存、工具箱）：描边而不是实心，和"导出/备份"这类主操作分出主次 */
+.export-btn--ghost { background: none; color: var(--text); border: 1px solid var(--border); }
+.export-btn--ghost:hover { background: var(--bg-light); opacity: 1; }
+/* 清除缓存这类不可逆动作：和次操作同一套描边样式，只把文字压暗一档 ——
+   之前用暖红色，在暗色页面上太跳（用户："红色太突兀"），现在只在 hover 时给一点暖色。 */
+.export-btn--danger { background: none; color: var(--text); border: 1px solid var(--border); }
+.export-btn--danger:hover { color: #e5533d; border-color: #e5533d; background: rgba(229, 83, 61, 0.08); opacity: 1; }
 
 /* ========== 寮€鍏冲崱鐗囷紙鑷姩棰勭紦瀛?/ 缃戞牸鐢昏川锛?==========
    璁捐绾﹀畾锛氭祬鑹插崱鐗?= "鐘舵€?璁剧疆椤?锛屼富棰樿壊瀹炲績鎸夐挳 = "绔嬪嵆鎵ц鐨勫姩浣?銆?
@@ -1859,6 +1885,19 @@ body.modal-open {
     gap: 10px;
 }
 .toggle-label { font-size: 0.85rem; font-weight: 500; color: var(--text); }
+/* 标题后面的 ⓘ：补充说明改由悬浮气泡显示（tooltip.js 的 .dsh-tip，跟随鼠标），
+   这里只管这颗小图标本身；键盘 focus 也能弹（tooltip.js 走 :focus-visible）。 */
+.info-dot {
+    display: inline-block;
+    margin-left: 5px;
+    font-size: 0.78rem;
+    line-height: 1;
+    color: var(--text-secondary);
+    cursor: help;
+    vertical-align: 0.06em;
+    transition: color var(--dur-2) var(--ease-inout);
+}
+.info-dot:hover, .info-dot:focus-visible { color: var(--theme); outline: none; }
 /* 鈽?寮€鍏充笅鏂圭殑琛ュ厖璇存槑銆傛斁鍦ㄥ崱鐗?*澶栭潰**锛堢敤鎴疯姹傦細"鏀惧湪鎸夐挳涓嬮潰"锛夆€斺€?
    鍗＄墖鏁村潡鏄偣鍑诲尯锛岃鏄庢斁閲岄潰浼氬彉鎴?鐐规枃瀛椾篃璺熺潃鍒囧紑鍏?銆?
    宸﹁竟璺濆榻愬崱鐗囧唴瀹癸紙鍗＄墖 padding 12px + 1px 杈规 = 13px锛夈€?*/

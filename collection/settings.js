@@ -398,14 +398,13 @@ function renderSettingsPage() {
         && window.isLiquidGlassShelved());
     if (!glassShelved) {
         html += `<div class="settings-section">`;
-        html += `<h3>界面风格</h3>`;
-        html += renderToggleRow('uiStyleSwitch', '液态玻璃', isGlassStyle(), 'toggleUIStyle()',
-            '液态玻璃：面板用背景模糊（backdrop-filter）做出磨砂质感，背景是缓慢漂移、大小不一的彩球。低端设备上会比标准风格更耗电；系统开启「减少透明度」或「减弱动效」时会自动退回实色 / 静止。');
+        html += `<h3>界面风格${infoDot('液态玻璃：面板用背景模糊（backdrop-filter）做出磨砂质感，背景是缓慢漂移、大小不一的彩球。低端设备上会比标准风格更耗电；系统开启「减少透明度」或「减弱动效」时会自动退回实色 / 静止。')}</h3>`;
+        html += renderToggleRow('uiStyleSwitch', '液态玻璃', isGlassStyle(), 'toggleUIStyle()');
         html += `</div>`;
 
         // 背景风格：四张动态预览卡（点击即选）。★ 只在液态玻璃开启时出现 —— 折叠态靠 CSS 过渡丝滑展开。
         html += '<div class="settings-section glass-bg-section' + (isGlassStyle() ? ' open' : '') + '" id="glassBgSection"' + (isGlassStyle() ? '' : ' aria-hidden="true"') + '>';
-        html += `<h3>背景风格</h3>`;
+        html += `<h3>背景风格${infoDot('彩球：许多小正圆缓慢漂移；星云：更大更模糊、更慢；网格：细线网格平移转动；光带：几条斜向直线流动。四者的运动都是随机目标漂移，不会按固定路线来回。')}</h3>`;
         html += `<div class="glass-previews">`;
         [['orbs', '彩球'], ['nebula', '星云'], ['grid', '网格'], ['sheen', '光带']].forEach(function (opt) {
             var on = getGlassBg() === opt[0] ? ' active' : '';
@@ -415,7 +414,6 @@ function renderSettingsPage() {
             html += '</button>';
         });
         html += `</div>`;
-        html += `<div class="toggle-desc">彩球：许多小正圆缓慢漂移；星云：更大更模糊、更慢；网格：细线网格平移转动；光带：几条斜向直线流动。四者的运动都是随机目标漂移，不会按固定路线来回。</div>`;
         html += `</div>`;
     }
     html += `<div class="settings-section">`;
@@ -468,17 +466,15 @@ function renderSettingsPage() {
     // ★ 从搜索栏搬过来的。放在「我的」是因为它是一条**偏好**（默认开、存 localStorage、
     //   不进 URL），和「网格直接用原图」「自动预缓存」同类，而不是一次搜索的状态。
     html += `<div class="settings-section">`;
-    html += `<h3>文章搜索模式偏好</h3>`;
+    html += `<h3>文章搜索模式偏好${infoDot('开启后，您所输入的检索词将依据同义词表扩展为同义项与原词一并参与匹配。命中结果不再区分板块，而是根据相关性进行排序展示。该功能仅作用于文章板块。')}</h3>`;
     html += renderToggleRow('articleFuzzySwitch', '模糊搜索',
-        articleFuzzyOn(), 'toggleArticleFuzzy()',
-        '开启后，您所输入的检索词将依据同义词表扩展为同义项与原词一并参与匹配。命中结果不再区分板块，而是根据相关性进行排序展示。该功能仅作用于文章板块。');
+        articleFuzzyOn(), 'toggleArticleFuzzy()');
     html += `</div>`;
 
     // ★ 展开深度（三档）：只管“点开系列（父亲标题）后展开到哪一层”。
     html += `<div class="settings-section">`;
-    html += `<h3>藏品展开程度</h3>`;
+    html += `<h3>藏品展开程度${infoDot('选择查看藏品时的展开程度。「只展开系列」仅在点开系列后展开系列本身；「展开到单张」为默认档，点开系列后将一路展开至每一张藏品；「全部展开」则在进入分类时即展开全部系列与品种。展开程度只在某个系列第一次展开时生效；之后你在里面手动开过、收过的品种，本次浏览期间都按你的习惯保留（刷新后重新按档位算）。')}</h3>`;
     html += renderSegmented('expandDepthSeg', '点开系列后', [['series', '只展开系列'], ['copies', '展开到单张'], ['all', '全部展开']], expandDepth(), 'pickExpandDepth');
-    html += `<div class="toggle-desc">选择查看藏品时的展开程度。「只展开系列」仅在点开系列后展开系列本身；「展开到单张」为默认档，点开系列后将一路展开至每一张藏品；「全部展开」则在进入分类时即展开全部系列与品种。展开程度只在某个系列<b>第一次</b>展开时生效；之后你在里面手动开过、收过的品种，本次浏览期间都按你的习惯保留（刷新后重新按档位算）。</div>`;
     html += `</div>`;
 
     // 网格画质
@@ -499,20 +495,18 @@ function renderSettingsPage() {
 
     // 图片缓存
     html += `<div class="settings-section">`;
-    html += `<h3>图片缓存</h3>`;
+    html += `<h3>图片缓存${infoDot('图片将被 Service Worker 缓存到本地，支持离线查看。若图片更换后依旧显示旧图，请点击此按钮并刷新网页。')}</h3>`;
     html += `<div class="export-buttons">`;
-    html += `<button class="export-btn" id="clearCacheBtn" onclick="clearImageCache()"><span id="clearCacheText">清除图片缓存</span></button>`;
+    html += `<button class="export-btn export-btn--danger" id="clearCacheBtn" onclick="clearImageCache()"><span id="clearCacheText">清除图片缓存</span></button>`;
     html += `</div>`;
-    html += `<p class="export-hint" style="font-size:0.75rem;color:var(--text-secondary);margin-top:6px;">图片将被Service Worker缓存到本地，支持离线查看。若图片更换后依旧显示旧图，请点击此按钮并刷新网页。</p>`;
     html += `</div>`;
 
     // 文章缓存
     html += `<div class="settings-section">`;
-    html += `<h3>文章缓存</h3>`;
+    html += `<h3>文章缓存${infoDot('文章正文缓存在内存中。若文章修改后依旧显示旧内容，请点击此按钮并刷新网页。')}</h3>`;
     html += `<div class="export-buttons">`;
-    html += `<button class="export-btn" id="clearArticleCacheBtn" onclick="clearArticleCache()"><span id="clearArticleCacheText">清除文章缓存</span></button>`;
+    html += `<button class="export-btn export-btn--danger" id="clearArticleCacheBtn" onclick="clearArticleCache()"><span id="clearArticleCacheText">清除文章缓存</span></button>`;
     html += `</div>`;
-    html += `<p class="export-hint" style="font-size:0.75rem;color:var(--text-secondary);margin-top:6px;">文章正文缓存在内存中。若文章修改后依旧显示旧内容，请点击此按钮并刷新网页。</p>`;
     html += `</div>`;
 
     // 离线预缓存
@@ -523,8 +517,8 @@ function renderSettingsPage() {
         precacheAutoOn, 'togglePrecacheAuto()');
     html += `<div class="actions-caption">手动缓存</div>`;
     html += `<div class="export-buttons">`;
-    html += `<button class="export-btn" onclick="runPrecacheThumbs()">预缓存缩略图</button>`;
-    html += `<button class="export-btn" onclick="runPrecacheAll()"><span id="precacheAllText">预缓存全部图片</span></button>`;
+    html += `<button class="export-btn export-btn--ghost" onclick="runPrecacheThumbs()">预缓存缩略图</button>`;
+    html += `<button class="export-btn export-btn--ghost" onclick="runPrecacheAll()"><span id="precacheAllText">预缓存全部图片</span></button>`;
     html += `</div>`;
     html += `<p class="export-hint" id="precacheStatus" style="font-size:0.75rem;color:var(--text-secondary);margin-top:6px;">本地已缓存0张图片</p>`;
     html += `</div>`;
@@ -537,7 +531,6 @@ function renderSettingsPage() {
     html += `<button class="export-btn" onclick="exportMarkdown()">概览报告.md</button>`;
     html += `<button class="export-btn" onclick="exportPriceList()">价格清单.txt</button>`;
     html += `</div>`;
-    html += `<p class="export-hint" style="font-size:0.75rem;color:var(--text-secondary);margin-top:6px;">点击即可下载相应文件</p>`;
     html += `</div>`;
 
     // 工具箱（文章 HTML 生成器）
@@ -552,11 +545,11 @@ function renderSettingsPage() {
     html += `<div class="settings-section">`;
     html += `<h3>工具箱</h3>`;
     html += `<div class="export-buttons">`;
-    html += `<button class="export-btn" id="toolboxOpenBtn" onclick="toolboxOpen()">文章 HTML 生成器</button>`;
+    html += `<button class="export-btn export-btn--ghost" id="toolboxOpenBtn" onclick="toolboxOpen()">文章 HTML 生成器</button>`;
     // ★ 同上：内联 onclick 指向 ocr-tool.js 挂在 window 上的 ocrToolOpen()
     //   （那边自己建弹窗 DOM、自己起隐藏的推理 iframe）。
     //   按钮文字是用户指定的「OCR识别」，不要写成"文字识别"——它只认冠号。
-    html += `<button class="export-btn" id="ocrToolOpenBtn" onclick="ocrToolOpen()">OCR识别</button>`;
+    html += `<button class="export-btn export-btn--ghost" id="ocrToolOpenBtn" onclick="ocrToolOpen()">OCR识别</button>`;
     html += `</div>`;
     html += `</div>`;
 
@@ -622,12 +615,21 @@ function renderToggleRow(id, label, on, onclickExpr, desc) {
     const checked = !!on;
     return `<div class="toggle-card" onclick="${onclickExpr}">`
         + `<div class="toggle-card-top">`
-        + `<span class="toggle-label">${label}</span>`
+        + `<span class="toggle-label">${label}${infoDot(desc)}</span>`
         + `<span class="switch${checked ? ' on' : ''}" id="${id}" role="switch" aria-checked="${checked ? 'true' : 'false'}">`
         + `<span class="switch-knob"></span></span>`
         + `</div>`
-        + `</div>`
-        + (desc ? `<div class="toggle-desc">${desc}</div>` : '');
+        + `</div>`;
+}
+
+// ★ 补充说明统一挂到标题后面那颗 ⓘ 上：悬浮/键盘聚焦时由站内 tooltip.js 弹跟随气泡
+//   （和热力图、环形图同一套 .dsh-tip），不再用常驻正文占版面。
+//   点开系列的说明、背景风格、液态玻璃、模糊搜索都走这里。
+function infoDot(text) {
+    if (!text) return '';
+    return `<span class="info-dot" role="img" tabindex="0" aria-label="说明"`
+        + ` onclick="event.stopPropagation()"`
+        + ` data-tip="${escapeHtml(text)}">&#9432;</span>`;
 }
 
 // 展开深度三档（配合 renderSegmented 的 'pickExpandDepth'）。
