@@ -252,7 +252,26 @@ const japanData = {
             varieties: [
                 {
                     varietyName: "平成16年（2004年） 1000円（Yen） 野口英世",
-                    copies: []
+                    copies: [
+                        {
+                            copyId: 25389480,
+                            year: 2004,
+                            version: "AA301154Z",
+                            bank: "日本银行/Bank of Japan",
+                            condition: "ACG 66E",
+                            price: "62元",
+                            purchaseDate: "2026年12月19日",
+                            krause: "104b",
+                            print: "国立印刷局/NPB",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "150mm*76mm",
+                            wmk: "",
+                            remark: "黑色冠号，双字轨。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/japan/25389480-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/japan/25389480-2.jpg"
+                        }
+                    ]
                 },
                 {
                     varietyName: "平成16年（2004年） 5000円（Yen） 樋口一叶",
