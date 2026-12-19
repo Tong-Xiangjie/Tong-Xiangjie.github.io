@@ -910,6 +910,10 @@ const commemorativeData = {
         { 
             seriesName: "2022年 第24届冬季奥林匹克运动会纪念钞（冰上运动）",
             year: "2022",
+            readme: {
+                title: "第24届冬季奥林匹克运动会纪念钞发行公告",
+                content: "file:readmes/2021_beijing2022_notes_release.html"
+            },
             copies: [
                 { 
                     copyId: 56515288, 
@@ -934,6 +938,10 @@ const commemorativeData = {
         { 
             seriesName: "2022年 第24届冬季奥林匹克运动会纪念钞（雪上运动）",
             year: "2022",
+            readme: {
+                title: "第24届冬季奥林匹克运动会纪念钞发行公告",
+                content: "file:readmes/2021_beijing2022_notes_release.html"
+            },
             copies: [
                 { 
                     copyId: 90099069, 

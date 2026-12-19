@@ -1325,6 +1325,10 @@ const coincommData = {
             varieties: [
                 {
                     varietyName: "泰山",
+                    readme: {
+                        title: "世界文化和自然遗产——泰山普通纪念币发行公告",
+                        content: "file:readmes/2019_taishan_release.html"
+                    },
                     copies: [
                         {
                             copyId: 88330002,
@@ -1455,6 +1459,10 @@ const coincommData = {
         {
             seriesName: "2021年 中国共产党成立100周年普通纪念币",
             year: 2021,
+            readme: {
+                title: "中国共产党成立100周年纪念币发行公告",
+                content: "file:readmes/2021_cpc100years_release.html"
+            },
             copies: [
                 {
                     copyId: 17390297,
@@ -1485,6 +1493,10 @@ const coincommData = {
         {
             seriesName: "2021年 第24届冬季奥林匹克运动会普通纪念币",
             year: 2021,
+            readme: {
+                title: "第24届冬季奥林匹克运动会纪念币发行公告",
+                content: "file:readmes/2021_beijing2022_coins_release.html"
+            },
             varieties: [
                 {
                     varietyName: "冰上运动",
@@ -1600,6 +1612,10 @@ const coincommData = {
             varieties: [
                 {
                     varietyName: "生角",
+                    readme: {
+                        title: "中国京剧艺术——生角纪念币发行公告",
+                        content: "file:readmes/2023_jingju_sheng_release.html"
+                    },
                     copies: [
                         // 231128 6000w
                     ]
@@ -1636,6 +1652,10 @@ const coincommData = {
                     ]
                 },{
                     varietyName: "净角",
+                    readme: {
+                        title: "中国京剧艺术——净角纪念币发行公告",
+                        content: "file:readmes/2025_jingju_jing_release.html"
+                    },
                     copies: [
                         // 251125 6000w
                     ]
@@ -1651,6 +1671,10 @@ const coincommData = {
         {
             seriesName: "2025年 中国人民抗日战争暨世界反法西斯战争胜利80周年普通纪念币",
             year: 2025,
+            readme: {
+                title: "中国人民抗日战争暨世界反法西斯战争胜利80周年纪念币发行公告",
+                content: "file:readmes/2025_kangri80_release.html"
+            },
             copies: [
                 // 250916 8000w 双色铜合金
             ]
