@@ -33,6 +33,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          # rebase 需要完整历史：默认的 depth=1 在 pull --rebase 时容易出问题
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -63,12 +66,28 @@ jobs:
 
       - name: 提交变化
         run: |
+          echo "HEAD: $(git log --oneline -1)"
+          git status --short | head -20
           if git diff --quiet -- collection/ocr/dino-index.json; then
             echo "索引没有变化"
             exit 0
           fi
+          git diff --stat -- collection/ocr/dino-index.json
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add collection/ocr/dino-index.json
           git commit -m "chore(ocr): 自动重建以图找藏品索引"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          # 这一步前面要跑六分钟的向量，期间 main 完全可能被别的提交推进；
+          # 直接 push 会以 non-fast-forward 失败（2026-12-19 那次就是这么红的）。
+          # 所以先 rebase 到最新再推，并且推失败时再重试两轮。
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || { echo "拉取失败"; exit 1; }
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              echo "推送成功（第 ${attempt} 次）"
+              exit 0
+            fi
+            echo "第 ${attempt} 次推送失败，重试…"
+            sleep 5
+          done
+          echo "推送连续失败，放弃"
+          exit 1
