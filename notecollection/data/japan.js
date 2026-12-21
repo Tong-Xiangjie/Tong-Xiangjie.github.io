@@ -75,7 +75,7 @@ const japanData = {
                             withdrawnDate: "",
                             size: "",
                             wmk: "",
-                            remark: "",
+                            remark: "1：券种标识，日本银行券；81：组番号第81组；13：印刷厂为凸版印刷株式会社板桥工厂。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/japan/18113-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/japan/18113-2.jpg"
                         }
@@ -102,7 +102,7 @@ const japanData = {
                             withdrawnDate: "",
                             size: "",
                             wmk: "",
-                            remark: "",
+                            remark: "1：券种标识，日本银行券；1111：组番号第1111组；12：印刷厂为大藏省印刷局滝野川工厂。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/japan/23372813-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/japan/23372813-2.jpg",
                             imgExtra: {
@@ -124,7 +124,7 @@ const japanData = {
                             withdrawnDate: "",
                             size: "",
                             wmk: "",
-                            remark: "",
+                            remark: "1：券种标识，日本银行券；1149：组番号第1149组；22：印刷厂为大藏省印刷局酒匂工厂。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/japan/1114922-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/japan/1114922-2.jpg"
                         }
