@@ -78,20 +78,23 @@ const categoryTree = [
         name: '外币',
         children: [
             { id: 'japan', name: '日本', dataKey: 'japanData', dataFile: '../notecollection/data/japan.js' },
-            { id: 'france', name: '法国', dataKey: 'franceData', dataFile: '../notecollection/data/france.js' },
+            { id: 'south_korea', name: '韩国', dataKey: 'south_koreaData', dataFile: '../notecollection/data/south_korea.js' },
             { id: 'indonesia', name: '印度尼西亚', dataKey: 'indonesiaData', dataFile: '../notecollection/data/indonesia.js' },
-            { id: 'venezuela', name: '委内瑞拉', dataKey: 'venezuelaData', dataFile: '../notecollection/data/venezuela.js' },
+            { id: 'russia', name: '俄罗斯', dataKey: 'russiaData', dataFile: '../notecollection/data/russia.js' },
             { id: 'ukarine', name: '乌克兰', dataKey: 'ukarineData', dataFile: '../notecollection/data/ukarine.js' },
-            { id: 'russia', name: '俄罗斯', dataKey: 'russiaData', dataFile: '../notecollection/data/russia.js' }
+            { id: 'france', name: '法国', dataKey: 'franceData', dataFile: '../notecollection/data/france.js' },
+            { id: 'albania', name: '阿尔巴尼亚', dataKey: 'albaniaData', dataFile: '../notecollection/data/albania.js' },
+            { id: 'brazil', name: '巴西', dataKey: 'brazilData', dataFile: '../notecollection/data/brazil.js' },
+            { id: 'venezuela', name: '委内瑞拉', dataKey: 'venezuelaData', dataFile: '../notecollection/data/venezuela.js' },
         ]
     },
-    {
+    /*{
         id: 'prcAidPrinted',
         name: '中国代印系列',
         children: [
-            { id: 'albania', name: '阿尔巴尼亚', dataKey: 'albaniaData', dataFile: '../notecollection/data/albania.js' },
+            
         ]
-    },
+    },*/
     {
         id: 'republic',
         name: '民国纸币',

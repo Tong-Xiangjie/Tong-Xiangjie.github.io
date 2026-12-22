@@ -25,7 +25,7 @@ const albaniaData = {
     },
     series: [
         {
-            seriesName: "第二批（1976年版）",
+            seriesName: "中国代印 第二批（1976年版）",
             year: "1976",
             varieties: [
                 {

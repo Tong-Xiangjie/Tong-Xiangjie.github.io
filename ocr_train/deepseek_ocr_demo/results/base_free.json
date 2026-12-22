@@ -1,0 +1,51 @@
+{
+  "model": "deepseek-ai/DeepSeek-OCR",
+  "load_seconds": 58.91,
+  "results": [
+    {
+      "image": "01_box_label.jpg",
+      "mode": "base",
+      "prompt": "free",
+      "seconds": 13.67,
+      "chars": 169,
+      "text": "# 中国人民银行  \n2026年贰拾圆 马年贺岁纪念钞（封箱单）  \n\n---\n\n# 中国人民银行  \n2026年贺岁纪念钞  \n\n| 贰万张 | 计肆拾万圆整 | 内有贰拾捌 | 每捌壹仟张 |\n\n---\n\n## 注意事项  \n\n1. 开封时请按中国人民银行有关规定执行。  \n2. 如发现张数不符时，必须按中国人民银行的有关规定报告。",
+      "error": ""
+    },
+    {
+      "image": "02_note_front.jpg",
+      "mode": "base",
+      "prompt": "free",
+      "seconds": 38.02,
+      "chars": 769,
+      "text": "# 大西洋银行  \n2018年拾圆 澳门狗年生肖纪念钞  \n**冠号：戊戌00651321（永恒号）**  \n\n---\n\n# 顺子號  \n66  \n**Gem Uncirculated**  \n\n---\n\n# 大西洋银行  \n**AICANG GUARANTY**  \n\n---\n\n# 大西洋银行  \n**BANCO NACIONAL ULTRAMARINO**  \n\n---\n\n# 大西洋银行  \n**DEZ PATACAS**  \n\n---\n\n# 大西洋银行  \n**DEZ PATACAS**  \n\n---\n\n# 大西洋银行  \n**DEZ PATACAS**  \n\n---\n\n# **狗**  \n**戌**  \n**亥**  \n**子**  \n**丑**  \n**寅**  \n**卯**  \n**辰**  \n**巳**  \n**午**  \n**未**  \n**申**  \n**酉**  \n**戌**  \n**亥**  \n**子**  \n**丑**  \n**寅**  \n**卯**  \n**辰**  \n**巳**  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n***  \n\n---\n\n# 澳門貯拾圓  \n**MACAU, DE JANEIRO 2018**  \n\n---\n\n# 澳門貯拾圓  \n**MACAU, DE JANEIRO 2018**  \n\n---\n\n# 澳門貯拾圓  \n**澳門貯拾圓**  \n**澳門貯拾圓**  \n\n---\n\n# 澳門貯拾圓  \n**澳門貯拾圓**  \n\n---\n\n# 澳門貯拾圓  \n**澳門貯拾圓**  \n\n---\n\n# 澳門貯拾圓",
+      "error": ""
+    },
+    {
+      "image": "03_coin.jpg",
+      "mode": "base",
+      "prompt": "free",
+      "seconds": 6.27,
+      "chars": 123,
+      "text": "孙中山诞辰150周年  \nMS68  \n10074839  \n30*2.5mm 13g  \nACG  \n黄铜合金  \n防伪码：5547120586558150  \n\n2016  \nACG  \n黄铜合金  \n防伪码：5547120586558150",
+      "error": ""
+    },
+    {
+      "image": "04_ui_dark.png",
+      "mode": "base",
+      "prompt": "free",
+      "seconds": 2.64,
+      "chars": 53,
+      "text": "478  \n藏品总数量  \n\n432  \n纸币数量  \n\n46  \n硬币数量  \n\n459  \n已记录价格",
+      "error": ""
+    },
+    {
+      "image": "05_ui_small.png",
+      "mode": "base",
+      "prompt": "free",
+      "seconds": 1.18,
+      "chars": 14,
+      "text": "文章搜索模式偏好\n\n模糊搜索",
+      "error": ""
+    }
+  ]
+}

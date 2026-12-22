@@ -550,6 +550,8 @@ function renderSettingsPage() {
     //   （那边自己建弹窗 DOM、自己起隐藏的推理 iframe）。
     //   按钮文字是用户指定的「OCR识别」，不要写成"文字识别"——它只认冠号。
     html += `<button class="export-btn export-btn--ghost" id="ocrToolOpenBtn" onclick="ocrToolOpen()">OCR识别</button>`;
+    // ★ 评级标签：只读离线预识别结果（ocr/label-index.json），不跑模型。
+    html += `<button class="export-btn export-btn--ghost" id="labelToolOpenBtn" onclick="labelToolOpen()">评级标签</button>`;
     html += `</div>`;
     html += `</div>`;
 

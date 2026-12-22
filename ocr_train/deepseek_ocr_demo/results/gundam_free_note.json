@@ -1,0 +1,15 @@
+{
+  "model": "deepseek-ai/DeepSeek-OCR",
+  "load_seconds": 68.97,
+  "results": [
+    {
+      "image": "02_note_front.jpg",
+      "mode": "gundam",
+      "prompt": "free",
+      "seconds": 42.63,
+      "chars": 833,
+      "text": "# 大西洋银行  \n2018年拾圆 澳门狗年生肖纪念钞  \n**AI CANG GUARANTY**  \n**冠号：戊戌00651321（永恒号）**  \n\n# 顺子號  \n**66**  \n**Gem Uncirculated**  \n\n---\n\n# 大西洋银行  \n**BANCO NACIONAL ULTRAMARINO**  \n**REGULAMENTO ADMINISTRATIVO Nº 30/2011**  \n**DES. DE SETEMBRO**  \n\n---\n\n# 狗  \n**MACAO**  \n**狗**  \n**戌**  \n**申**  \n**未**  \n**午**  \n**已**  \n**辰**  \n**蛇**  \n**龙**  \n**虎**  \n**兔**  \n**羊**  \n**猴**  \n**鸡**  \n**猪**  \n**鼠**  \n**牛**  \n**虎**  \n**兔**  \n**龙**  \n**蛇**  \n**马**  \n**羊**  \n**猴**  \n**鸡**  \n**猪**  \n**狗**  \n**鼠**  \n**牛**  \n**虎**  \n**兔**  \n**龙**  \n**蛇**  \n**马**  \n**羊**  \n **猴**  \n **鸡**  \n **猪**  \n **狗**  \n **鼠**  \n **牛**  \n **虎**  \n **兔**  \n **龙**  \n **蛇**  \n **马**  \n **羊**  \n **猴**  \n **鸡**  \n **猪**  \n **狗**  \n **鼠**  \n **牛**  \n **虎**  \n **兔**  \n\n---\n\n# 澳門拾圆  \n**MACAU 1 DE JANEIRO DE 2018**  \n**CONSELHO ADMINISTRATIVO**  \n**WITHDRAWN**  \n\n---\n\n**戊戌00651321**",
+      "error": ""
+    }
+  ]
+}

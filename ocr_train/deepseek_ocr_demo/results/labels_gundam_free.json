@@ -1,0 +1,60 @@
+{
+  "model": "deepseek-ai/DeepSeek-OCR",
+  "load_seconds": 83.13,
+  "results": [
+    {
+      "image": "15148884-1.jpg",
+      "mode": "gundam",
+      "prompt": "free",
+      "seconds": 12.35,
+      "chars": 96,
+      "text": "2020  \n世界遗产武夷山纪念币  \nMS68  \n30mm 11.5g 5yuan  \n南京造币厂  \n首日发行  \n\n15148884  \n\nACG  \n\n世界文化遗产 自然遗产 武夷山",
+      "error": ""
+    },
+    {
+      "image": "16740387-1.jpg",
+      "mode": "gundam",
+      "prompt": "free",
+      "seconds": 8.15,
+      "chars": 68,
+      "text": "和字币 第三组  \nMS67  \n30mm 13g 5yuan  \n黄铜合金  \n2013  \n16740387  \nACG  \nACG",
+      "error": ""
+    },
+    {
+      "image": "18870871-1.jpg",
+      "mode": "gundam",
+      "prompt": "free",
+      "seconds": 9.62,
+      "chars": 97,
+      "text": "希望工程  \nMS67  \n25mm 6.05g 1yuan  \n钢芯镀镍  \nAI CANG GUARANTY  \n\n1994  \n18870871  \n\nPROJECT HOPE  \n\n1元",
+      "error": ""
+    },
+    {
+      "image": "1984-jg1-1.png",
+      "mode": "gundam",
+      "prompt": "free",
+      "seconds": 7.42,
+      "chars": 106,
+      "text": "1984  \nYuan  \nPCGS MS67  \nChina, People's Republic  \nSunJ2a1 Dancers-Shanghai  \n149637.67/89387685  \n\nPCGS",
+      "error": ""
+    },
+    {
+      "image": "1993panda-1.jpg",
+      "mode": "gundam",
+      "prompt": "free",
+      "seconds": 7.02,
+      "chars": 79,
+      "text": "珍稀动物 大熊猫  \nMS67  \nOS  \n1993 伍圆 单镜面版  \nAI CANG GUARANTY  \nACG  \n\n中国珍稀动物 大熊猫  \n5元",
+      "error": ""
+    },
+    {
+      "image": "2018-001-1.jpg",
+      "mode": "gundam",
+      "prompt": "free",
+      "seconds": 6.15,
+      "chars": 78,
+      "text": "壹分硬币  \nMS68  \n18*1.35mm 0.67g  \n铝镁合金  \nACG  \n2018  \n16021502  \nACG  \n壹分  \n2018",
+      "error": ""
+    }
+  ]
+}

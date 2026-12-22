@@ -1,0 +1,15 @@
+{
+  "model": "deepseek-ai/DeepSeek-OCR",
+  "load_seconds": 63.64,
+  "results": [
+    {
+      "image": "02_note_front.jpg",
+      "mode": "gundam",
+      "prompt": "md",
+      "seconds": 7.56,
+      "chars": 55,
+      "text": "image[[80, 110, 916, 260]]\n\nimage[[190, 333, 816, 830]]",
+      "error": ""
+    }
+  ]
+}
