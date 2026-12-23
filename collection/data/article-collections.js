@@ -90,6 +90,12 @@ window.ARTICLE_COLLECTIONS = [
       'readmes/macau_dongao.html',   // 庆祝第24届冬季奥林匹克运动会主题钞票
       'readmes/republic_signatures_on_notes.html',   // 民国纸币签名人物图鉴 | 中央银行篇
       'readmes/republic_signatures_on_notes_editions.html',   // 民国纸币签名版别图鉴 | 中央银行篇
+      'readmes/republic_signatures_on_notes_editions_boc.html',   // 民国纸币签名版别图鉴 | 中国银行篇
+      'readmes/republic_signatures_on_notes_editions_communications.html',   // 民国纸币签名版别图鉴 | 交通银行篇
+      'readmes/republic_signatures_on_notes_editions_crbc.html',   // 民国纸币签名版别图鉴 | 中央储备银行篇
+      'readmes/republic_signatures_on_notes_editions_fbc.html',   // 民国纸币签名版别图鉴 | 中国农民银行篇
+      'readmes/republic_signatures_on_notes_editions_kpb.html',   // 民国纸币签名版别图鉴 | 广东省银行篇
+      'readmes/republic_signatures_on_notes_editions_cibc.html',   // 民国纸币签名版别图鉴 | 震义银行篇
       'readmes/taiwan_index_of_taiwan_dollar.html',   // 台钞图录
     ]
   },

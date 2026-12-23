@@ -19,6 +19,9 @@ const republic_crbcData = {
         { key: "purchaseDate", label: "购入日期" },
         { key: "krause", label: "纸币目录编号" }
     ],
+    readmes: [
+        { title: "民国纸币签名版别图鉴 | 中央储备银行篇", content: "file:readmes/republic_signatures_on_notes_editions_crbc.html" }
+    ],
     series: 
     [
         {

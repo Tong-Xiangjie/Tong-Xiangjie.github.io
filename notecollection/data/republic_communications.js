@@ -20,6 +20,9 @@ const republic_communicationsData = {
         { key: "purchaseDate", label: "购入日期" },
         { key: "krause", label: "纸币目录编号" }
     ],
+    readmes: [
+        { title: "民国纸币签名版别图鉴 | 交通银行篇", content: "file:readmes/republic_signatures_on_notes_editions_communications.html" }
+    ],
 series: [
         {
             seriesName: "中华民国三年（1914年） 美钞版 国币券",

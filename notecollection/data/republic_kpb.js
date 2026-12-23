@@ -19,6 +19,9 @@ const republic_kpbData = {
         { key: "purchaseDate", label: "购入日期" },
         { key: "krause", label: "纸币目录编号" }
     ],
+    readmes: [
+        { title: "民国纸币签名版别图鉴 | 广东省银行篇", content: "file:readmes/republic_signatures_on_notes_editions_kpb.html" }
+    ],
 
     series: [
         /*本来想留，考虑再三还是挂网上卖掉算了，原来的数据留作纪念
