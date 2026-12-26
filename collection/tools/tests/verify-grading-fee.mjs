@@ -170,25 +170,32 @@ const sumList = (rows) => R1(rows.reduce((s, i) => s + NUM(i.listFee), 0));
 const sumSheetPaid = (rows) => R1(rows.reduce((s, r) => s + r.paidFee, 0));
 const sumSheetList = (rows) => R1(rows.reduce((s, r) => s + r.listFee, 0));
 
-const ALL_ITEMS = G.batches.flatMap(ITEMS_OF);
-const SOLD_ITEMS = ALL_ITEMS.filter(i => i.sold);                 // 已售出（sold: true）
-const LIVE_ITEMS = ALL_ITEMS.filter(i => !i.sold && !i.reholder); // 支出侧明细行
-const RH_ITEMS = ALL_ITEMS.filter(i => i.reholder);               // 换壳行
+const KEPT_ITEMS = G.batches.flatMap(ITEMS_OF);
+const NON_RH_ITEMS = KEPT_ITEMS.filter(i => !i.reholder);         // 支出侧明细行
+const RH_ITEMS = KEPT_ITEMS.filter(i => i.reholder);              // 换壳行
 
-const KEPT_ROWS = LIVE_ITEMS.length;                              // 支出侧行数
-const KEPT_PAID = sumPaid(LIVE_ITEMS);                            // 支出合计
+const KEPT_ROWS = NON_RH_ITEMS.length;                            // 支出侧行数
+const KEPT_PAID = sumPaid(NON_RH_ITEMS);                          // 支出合计
 const RH_ROWS = RH_ITEMS.length;
 const RH_PAID = sumPaid(RH_ITEMS);
-const ITEMS_PAID = sumPaid(ALL_ITEMS);                            // items 全行之和（含已售出、换壳 = 留档）
+const ITEMS_PAID = sumPaid(KEPT_ITEMS);                           // items 全行之和（含换壳，不含已售出）
 const SHEET_ROWS = G.batches.reduce((s, b) => s + (b.sheetItemCount || 0), 0);
 const SHEET_PAID = R1(G.batches.reduce((s, b) => s + NUM(b.sheetPaidFee), 0));
 
-// ★ 已售出行：台账里显式标了 sold: true 的行（xlsx 全量明细都保留在 items 里）
+// ★ 已售出行 = **清单里有、台账 items 里没有**的行（= 匹配不到藏品 copyId 的那些行）。
+//   按多重集做差（同一编码可能重复出现，所以不能只比 Set）。
 const SOLD_DETAIL = [];
 const SOLD_BY_PJ = new Map();
 for (const b of G.batches) {
-    const mine = ITEMS_OF(b).filter(i => i.sold).map(i => ({ pj: b.pj, cert: i.cert, listFee: NUM(i.listFee), paidFee: NUM(i.paidFee) }));
-    for (const r of mine) SOLD_DETAIL.push(r);
+    const stock = new Map();
+    for (const i of ITEMS_OF(b)) stock.set(i.cert, (stock.get(i.cert) || 0) + 1);
+    const mine = [];
+    for (const r of sheetOf(b.pj).rows) {
+        const n = stock.get(r.cert) || 0;
+        if (n > 0) { stock.set(r.cert, n - 1); continue; }        // 匹配得上 ⇒ 未售出
+        const row = { pj: b.pj, cert: r.cert, listFee: r.listFee, paidFee: r.paidFee };
+        mine.push(row); SOLD_DETAIL.push(row);
+    }
     SOLD_BY_PJ.set(b.pj, mine);
 }
 const soldOf = (b) => SOLD_BY_PJ.get(b.pj) || [];
@@ -202,9 +209,9 @@ const WANT_DATES = ORDERED_BATCHES.map(b => b.paidDate);
 const WANT_AMTS = ORDERED_BATCHES.map(b => NUM(b.paidFee));
 
 ok(G.batches.length > 0, `台账里有 ${G.batches.length} 个批次`);
-ok(ALL_ITEMS.length === KEPT_ROWS + RH_ROWS + SOLD_ROWS,
-    `items 里共 ${ALL_ITEMS.length} 行明细 = ${KEPT_ROWS} 未售出非换壳 + ${RH_ROWS} 换壳 + ${SOLD_ROWS} 已售出（sold: true）`);
-ok(LIVE_ITEMS.length === KEPT_ROWS, `未售出且非换壳的 ${KEPT_ROWS} 行参与支出（实际 ${LIVE_ITEMS.length}）`);
+ok(KEPT_ITEMS.length === KEPT_ROWS + RH_ROWS,
+    `items 里共 ${KEPT_ITEMS.length} 行明细 = ${KEPT_ROWS} 非换壳 + ${RH_ROWS} 换壳（已剔除现算出的 ${SOLD_ROWS} 行已售出）`);
+ok(NON_RH_ITEMS.length === KEPT_ROWS, `剔掉换壳后 ${KEPT_ROWS} 行参与支出（实际 ${NON_RH_ITEMS.length}）`);
 
 // ★★ 逐批恒等式（本用例的核心）：**左式 = 台账自己声明的合计，右式 = 从明细/清单现算**。
 //    一条都不写死数字，于是"改了数据忘了改合计""明细与清单对不上"会立刻照出来。
@@ -212,24 +219,27 @@ ok(LIVE_ITEMS.length === KEPT_ROWS, `未售出且非换壳的 ${KEPT_ROWS} 行�
 const IDENT = [];
 for (const b of G.batches) {
     const items = ITEMS_OF(b);
-    const live = items.filter(i => !i.sold && !i.reholder);
+    const nonRh = items.filter(i => !i.reholder);
     const rh = items.filter(i => i.reholder);
-    const sold = items.filter(i => i.sold);
+    const sold = soldOf(b);
     const s = sheetOf(b.pj);
     const pairs = [
-        ['itemCount = 未售出且非换壳行数', b.itemCount, live.length],
-        ['paidFee = Σ未售出且非换壳行 paidFee', NUM(b.paidFee), sumPaid(live)],
-        ['listFee = Σ未售出且非换壳行 listFee', NUM(b.listFee), sumList(live)],
-        ['sheetItemCount = 全部明细行数', b.sheetItemCount, items.length],
-        ['sheetPaidFee = Σ全部明细 paidFee', NUM(b.sheetPaidFee), sumPaid(items)],
-        ['sheetListFee = Σ全部明细 listFee', NUM(b.sheetListFee), sumList(items)],
+        ['itemCount = 非换壳行数', b.itemCount, nonRh.length],
+        ['paidFee = Σ非换壳行 paidFee', NUM(b.paidFee), sumPaid(nonRh)],
+        // ★ 注意 listFee 的口径与 paidFee 不同：它是 items **全部行**（含换壳）的折前原价之和
+        //   （数据里就是这么记的：批次 4 = 1795 含换壳那 15 元，而支出 1602 不含它的 13.5 元）。
+        ['listFee = Σitems listFee（含换壳）', NUM(b.listFee), sumList(items)],
         ['reholderCount = 换壳行数', b.reholderCount || 0, rh.length],
         ['reholderPaidFee = Σ换壳行 paidFee', NUM(b.reholderPaidFee || '0元'), sumPaid(rh)],
-        ['soldCount = sold 标记行数', b.soldCount, sold.length],
-        ['soldPaidFee = Σsold 行 paidFee', NUM(b.soldPaidFee), sumPaid(sold)],
+        ['soldCount = sheetItemCount − items 行数', b.soldCount, b.sheetItemCount - items.length],
+        ['soldPaidFee = sheetPaidFee − Σitems paidFee', NUM(b.soldPaidFee), R1(NUM(b.sheetPaidFee) - sumPaid(items))],
+        ['sheetPaidFee = Σitems paidFee + 已售出行之和', NUM(b.sheetPaidFee), R1(sumPaid(items) + sumSheetPaid(sold))],
+        ['sheetListFee = Σitems listFee + 已售出行原价之和', NUM(b.sheetListFee), R1(sumList(items) + sumSheetList(sold))],
         ['sheetItemCount = 清单明细行数', b.sheetItemCount, s.detailRows],
         ['sheetPaidFee = 清单「实际费用」合计', NUM(b.sheetPaidFee), s.feeTotal],
         ['sheetListFee = 清单「评级费原价」合计', NUM(b.sheetListFee), s.listTotal],
+        ['soldCount = 现算已售出行数', b.soldCount, sold.length],
+        ['soldPaidFee = 现算已售出行之和', NUM(b.soldPaidFee), sumSheetPaid(sold)],
         ['留档 − 支出 = 已售出 + 换壳', R1(NUM(b.sheetPaidFee) - NUM(b.paidFee)), R1(NUM(b.soldPaidFee) + NUM(b.reholderPaidFee || '0元'))]
     ];
     for (const [name, got, want] of pairs) {
@@ -237,60 +247,61 @@ for (const b of G.batches) {
     }
 }
 ok(IDENT.length === 0,
-    `逐批 ${G.batches.length}×14 条口径恒等式全部成立（异常：${IDENT.join(' | ') || '无'}）`);
+    `逐批 ${G.batches.length}×15 条口径恒等式全部成立（异常：${IDENT.join(' | ') || '无'}）`);
 
 // ★ 全局：totals 里的每一个数都必须等于**现算**的结果
-ok(G.totals.itemCount === KEPT_ROWS, `totals.itemCount = ${KEPT_ROWS}（= Σ未售出且非换壳行；实际 ${G.totals.itemCount}）`);
-ok(NUM(G.totals.paidFee) === KEPT_PAID, `totals.paidFee = "${G.totals.paidFee}"（= Σ未售出且非换壳行 paidFee = ${KEPT_PAID}）`);
+ok(G.totals.itemCount === KEPT_ROWS, `totals.itemCount = ${KEPT_ROWS}（= Σ非换壳行；实际 ${G.totals.itemCount}）`);
+ok(NUM(G.totals.paidFee) === KEPT_PAID, `totals.paidFee = "${G.totals.paidFee}"（= Σ非换壳行 paidFee = ${KEPT_PAID}）`);
 ok(NUM(G.totals.sheetPaidFee) === SHEET_PAID, `totals.sheetPaidFee = "${G.totals.sheetPaidFee}"（= Σ逐批留档实收 = ${SHEET_PAID}）`);
 ok(G.totals.sheetItemCount === SHEET_ROWS, `totals.sheetItemCount = ${SHEET_ROWS}（= Σ逐批留档行数，实际 ${G.totals.sheetItemCount}）`);
-ok(G.totals.soldCount === SOLD_ROWS, `totals.soldCount = ${SOLD_ROWS}（= items 里 sold: true 的行数，实际 ${G.totals.soldCount}）`);
-ok(NUM(G.totals.soldPaidFee) === SOLD_PAID, `totals.soldPaidFee = "${G.totals.soldPaidFee}"（= Σsold 行 paidFee ${SOLD_PAID}）`);
+ok(G.totals.soldCount === SOLD_ROWS, `totals.soldCount = ${SOLD_ROWS}（= 现算"清单里有、items 里没有"的行数，实际 ${G.totals.soldCount}）`);
+ok(NUM(G.totals.soldPaidFee) === SOLD_PAID, `totals.soldPaidFee = "${G.totals.soldPaidFee}"（= 现算已售出行之和 ${SOLD_PAID}）`);
 ok(G.totals.reholderCount === RH_ROWS, `totals.reholderCount = ${RH_ROWS}（= 带 reholder 标记的行数，实际 ${G.totals.reholderCount}）`);
 ok(NUM(G.totals.reholderPaidFee) === RH_PAID, `totals.reholderPaidFee = "${G.totals.reholderPaidFee}"（= Σ换壳行 paidFee = ${RH_PAID}）`);
 
 // ★★ 两条全局恒等式（口径关系的收口）
 ok(R1(NUM(G.totals.paidFee) + NUM(G.totals.soldPaidFee) + NUM(G.totals.reholderPaidFee)) === NUM(G.totals.sheetPaidFee),
     `支出 ${G.totals.paidFee} + 已售出 ${G.totals.soldPaidFee} + 换壳 ${G.totals.reholderPaidFee} = 留档实收 ${G.totals.sheetPaidFee}`);
-ok(ITEMS_PAID === SHEET_PAID,
-    `留档实收 ${SHEET_PAID} = Σitems 全部行 paidFee ${ITEMS_PAID}（已售出与换壳都在 items 里留档）`);
-ok(SHEET_ROWS === ALL_ITEMS.length,
-    `留档行数 ${SHEET_ROWS} = Σ items.length（${ALL_ITEMS.length}，含已售出与换壳）`);
+ok(R1(ITEMS_PAID + SOLD_PAID) === SHEET_PAID,
+    `留档实收 ${SHEET_PAID} = Σitems 全部行 ${ITEMS_PAID} + Σ已售出行 ${SOLD_PAID}`);
+ok(SHEET_ROWS === KEPT_ITEMS.length + SOLD_ROWS,
+    `留档行数 ${SHEET_ROWS} = Σ items.length（${KEPT_ITEMS.length}）+ 已售出行数（${SOLD_ROWS}）`);
 ok(KEPT_PAID !== SHEET_PAID, `支出合计 ${KEPT_PAID}元 与留档实收 ${SHEET_PAID}元 **不是**同一个数（差额 ${R1(SHEET_PAID - KEPT_PAID)}元）`);
 
 // ★ 精简后的字段清单：明细**只**留 cert + listFee + paidFee（+ 换壳行才有的 reholder），
 //   名称/冠号/分数/EPQ/版别/尺寸/数量一律不存 —— 展示时按 cert 去藏品记录取。
 //   ★ 判据写成"**子集**关系"：cert/listFee/paidFee 每行都有、reholder 可以有可以没有。
 //     原来写成"并集恰好 4 个"，数据里一旦没有换壳行就会假红（删掉换壳批次时实测踩到）。
-const ALLOWED_FIELDS = ['cert', 'listFee', 'paidFee', 'reholder', 'sold'];
-const itemFields = [...new Set(ALL_ITEMS.flatMap(i => Object.keys(i)))].sort();
+const ALLOWED_FIELDS = ['cert', 'listFee', 'paidFee', 'reholder'];
+const itemFields = [...new Set(KEPT_ITEMS.concat(RH_ITEMS).flatMap(i => Object.keys(i)))].sort();
 const extraFields = itemFields.filter(f => !ALLOWED_FIELDS.includes(f));
-const missingFields = ALL_ITEMS.filter(i => !('cert' in i) || !('listFee' in i) || !('paidFee' in i));
+const missingFields = KEPT_ITEMS.filter(i => !('cert' in i) || !('listFee' in i) || !('paidFee' in i));
 ok(extraFields.length === 0 && missingFields.length === 0,
     `明细字段只允许 ${ALLOWED_FIELDS.join(' / ')}（多余：${extraFields.join(', ') || '无'}；`
     + `缺 cert/listFee/paidFee 的行：${missingFields.length}；实际出现过的字段：${itemFields.join(', ')}）`);
 for (const gone of ['name', 'version', 'condition', 'epq', 'variety', 'qty', 'seq', 'size', 'dimension', 'krause', 'batch']) {
-    ok(!ALL_ITEMS.some(i => gone in i), `明细里没有冗余字段 ${gone}（不再抄表格的全字段）`);
+    ok(!KEPT_ITEMS.some(i => gone in i), `明细里没有冗余字段 ${gone}（不再抄表格的全字段）`);
 }
-ok(ALL_ITEMS.every(i => typeof i.cert === 'string' && /^\d+$/.test(i.cert)), '每行的 cert 都是纯数字字符串（= 藏品 copyId）');
-ok(ALL_ITEMS.every(i => typeof i.listFee === 'string' && /元$/.test(i.listFee) && typeof i.paidFee === 'string' && /元$/.test(i.paidFee)),
+ok(KEPT_ITEMS.every(i => typeof i.cert === 'string' && /^\d+$/.test(i.cert)), '每行的 cert 都是纯数字字符串（= 藏品 copyId）');
+ok(KEPT_ITEMS.every(i => typeof i.listFee === 'string' && /元$/.test(i.listFee) && typeof i.paidFee === 'string' && /元$/.test(i.paidFee)),
     'listFee / paidFee 都是带"元"的人类可读字符串（与藏品 price: "18元" 风格一致）');
 
-// ★ 清单里的每一行都必须能在 items 里找到（xlsx 全量明细都保留，已售出靠 sold: true 标记）
-ok(G.batches.every(b => ITEMS_OF(b).length === sheetOf(b.pj).detailRows),
-    `每批：items 行数 = 清单明细行数（${G.batches.map(b => ITEMS_OF(b).length + '/' + sheetOf(b.pj).detailRows).join(' ')}）`);
-// ★ 已售出的编码必须在 items 里带 sold: true 留档（不再靠"从 items 里删掉"来表达）
-ok(SOLD_CERTS.every(c => SOLD_ITEMS.some(i => i.cert === c && i.sold === true)),
-    `标了 sold: true 的 ${SOLD_ROWS} 行已售出明细都在 items 里留档（${SOLD_CERTS.join(', ')}）`);
+// ★ 判据保留：清单里的每一行**要么**匹配得上 items（未售出），**要么**被现算成已售出行 ——
+//   不许有"两边都没有"的行（那意味着清单与台账悄悄错位）。
+ok(G.batches.every(b => ITEMS_OF(b).length + soldOf(b).length === sheetOf(b.pj).detailRows),
+    `每批：items 行数 + 现算已售出行数 = 清单明细行数（${G.batches.map(b => ITEMS_OF(b).length + soldOf(b).length + '/' + sheetOf(b.pj).detailRows).join(' ')}）`);
+// ★ 已售出的编码（现算）不得再出现在 items 里
+ok(!SOLD_CERTS.some(c => KEPT_ITEMS.some(i => i.cert === c)),
+    `现算出的 ${SOLD_ROWS} 个已售出编码都不在任何批次的 items 里（${SOLD_CERTS.join(', ')}）`);
 // ★ "已售出编码要在数据文件注释里留档"属于**文档习惯**、不是渲染行为，按用户要求（§⑩）
 //   **降级成日志**：判据本身已经由上面那条"清单每行都有归属"钉住，而"给某批补一行已售出的明细"
 //   这种正常的数据编辑不该因为忘了同步注释就变红（那正是本用例要消灭的假红）。
 {
     const undocumented = SOLD_CERTS.filter(c => !dataSrc.includes(c));
-    console.log(`      （日志）标了 sold 的 ${SOLD_CERTS.length} 个已售出编码：${SOLD_CERTS.join(', ')}`
+    console.log(`      （日志）现算出的 ${SOLD_CERTS.length} 个已售出编码：${SOLD_CERTS.join(', ')}`
         + `；其中未写进数据文件注释的：${undocumented.join(', ') || '无'}`);
 }
-ok(/已售出/.test(dataSrc) && /sold/.test(dataSrc), '文件注释写明了"已售出用 sold 标记"这条判据');
+ok(/已售出/.test(dataSrc) && /匹配不到|找不到匹配/.test(dataSrc), '文件注释写明了"匹配不到 copyId = 已售出"这条判据');
 ok(/付款日期/.test(dataSrc), '文件注释写明了按付款日期计入支出');
 ok(/复用藏品数据|去藏品记录取/.test(dataSrc), '文件注释写明了展示文字复用藏品数据（不抄第二份）');
 
@@ -301,17 +312,13 @@ const badDisc = [];
 for (const b of G.batches) for (const i of ITEMS_OF(b)) {
     if (Math.abs(NUM(i.paidFee) - R1(NUM(i.listFee) * DISCOUNT)) > 1e-9) badDisc.push(`${b.pj}/${i.cert} ${i.listFee}→${i.paidFee}`);
 }
-ok(badDisc.length === 0, `items 全部 ${ALL_ITEMS.length} 行逐行满足 paidFee = listFee × ${DISCOUNT}（异常：${badDisc.join(', ') || '无'}）`);
-// ★ 已售出 / 换壳行也必须在同一条折扣关系里（自动推导的 listFee = paidFee ÷ 0.9 的恒等式）
+ok(badDisc.length === 0, `items 全部 ${KEPT_ITEMS.length} 行逐行满足 paidFee = listFee × ${DISCOUNT}（异常：${badDisc.join(', ') || '无'}）`);
+// ★ 现算出的已售出行（清单里有、items 里没有）也必须落在同一条折扣关系里
 const badSoldDisc = SOLD_DETAIL.filter(r => Math.abs(r.paidFee - R1(r.listFee * DISCOUNT)) > 1e-9);
 ok(badSoldDisc.length === 0,
-    `${SOLD_ROWS} 行已售出也满足 paidFee = listFee × ${DISCOUNT}（异常：${badSoldDisc.map(r => r.pj + '/' + r.cert).join(', ') || '无'}）`);
-// ★ 每行 listFee 必须等于 paidFee ÷ 0.9（派生关系本身）
-const badDerived = ALL_ITEMS.filter(i => Math.abs(NUM(i.listFee) - R1(NUM(i.paidFee) / DISCOUNT)) > 1e-9);
-ok(badDerived.length === 0,
-    `每行 listFee 都由 paidFee ÷ ${DISCOUNT} 派生（异常：${badDerived.map(i => i.cert).join(', ') || '无'}）`);
+    `现算出的 ${SOLD_ROWS} 行已售出也满足 paidFee = listFee × ${DISCOUNT}（异常：${badSoldDisc.map(r => r.pj + '/' + r.cert).join(', ') || '无'}）`);
 
-ok(R1(G.batches.reduce((s, b) => s + NUM(b.paidFee), 0)) === KEPT_PAID, `逐批支出之和 = ${KEPT_PAID}（= Σ未售出且非换壳行现算值）`);
+ok(R1(G.batches.reduce((s, b) => s + NUM(b.paidFee), 0)) === KEPT_PAID, `逐批支出之和 = ${KEPT_PAID}（= Σ非换壳行现算值）`);
 ok(R1(G.batches.reduce((s, b) => s + NUM(b.sheetPaidFee), 0)) === SHEET_PAID, `逐批留档实收之和 = ${SHEET_PAID}（= 5 份清单的实收，未受影响）`);
 // ★★ 留档侧的折扣关系：清单「评级费原价」合计 × 0.9 = 清单「实际费用」合计。
 //   这条顺带把"批次 4 汇总块字面写 1,615、实际 1795×0.9 = 1615.5"这件事机制性地钉住。
@@ -330,13 +337,13 @@ section('③ 按【付款日期】计入，不是送评日期');
 // ★ 不再逐批抄一行期望值：日期只断言**格式**与**每批唯一 / 付款日 ≠ 送评日**，
 //   金额/行数一律与现算的明细之和对照（见 §① 的恒等式表）。
 for (const b of G.batches) {
-    const live = ITEMS_OF(b).filter(i => !i.sold && !i.reholder);
+    const nonRh = ITEMS_OF(b).filter(i => !i.reholder);
     ok(!!b.sentDate && !!b.paidDate && /^\d{4}-\d{2}-\d{2}$/.test(b.sentDate) && /^\d{4}-\d{2}-\d{2}$/.test(b.paidDate),
         `批次 ${b.pj}：送评日期 ${b.sentDate} / 付款日期 ${b.paidDate} 都是 ISO 写法`);
     ok(b.paidDate && b.paidDate !== b.sentDate,
         `批次 ${b.pj}：付款日期（${b.paidDate}）≠ 送评日期（${b.sentDate}）—— 支出口径按付款日期落位`);
-    ok(NUM(b.paidFee) === sumPaid(live) && b.itemCount === live.length,
-        `批次 ${b.pj}：支出 ${b.paidFee} / ${b.itemCount} 件 = 现算 Σ未售出且非换壳行 ${sumPaid(live)} / ${live.length}（留档 ${b.sheetPaidFee}，已售出 ${b.soldCount} 行 ${b.soldPaidFee}，换壳 ${b.reholderCount || 0} 行 ${b.reholderPaidFee || '0元'}）`);
+    ok(NUM(b.paidFee) === sumPaid(nonRh) && b.itemCount === nonRh.length,
+        `批次 ${b.pj}：支出 ${b.paidFee} / ${b.itemCount} 件 = 现算 Σ非换壳行 ${sumPaid(nonRh)} / ${nonRh.length}（留档 ${b.sheetPaidFee}，已售出 ${b.soldCount} 行 ${b.soldPaidFee}，换壳 ${b.reholderCount || 0} 行 ${b.reholderPaidFee || '0元'}）`);
 }
 ok(new Set(G.batches.map(b => b.paidDate)).size === G.batches.length,
     `${G.batches.length} 个付款日期互不相同（按付款日期计入时不会被合并）`);
@@ -354,7 +361,7 @@ if (!rhBatch) {
     skip('台账里没有任何换壳行 ⇒ "换壳批次 留档−支出=换壳" 在本数据集中无断言值');
 } else {
     const rhItems = ITEMS_OF(rhBatch).filter(i => i.reholder);
-    const rhBatchNonRh = ITEMS_OF(rhBatch).filter(i => !i.reholder && !i.sold);
+    const rhBatchNonRh = ITEMS_OF(rhBatch).filter(i => !i.reholder);
     ok(rhItems.length === (rhBatch.reholderCount || 0) && NUM(rhBatch.reholderPaidFee) === sumPaid(rhItems),
         `换壳批次 ${rhBatch.pj}：${rhItems.length} 行换壳 / ${rhBatch.reholderPaidFee}（现算 Σ = ${sumPaid(rhItems)}）—— 不计入支出`);
     ok(NUM(rhBatch.paidFee) === sumPaid(rhBatchNonRh) && rhBatch.itemCount === rhBatchNonRh.length,
@@ -409,18 +416,18 @@ if (!shell) {
     ok(shell.reholder === true, `换壳行（cert=${shellCert}）带 reholder: true 标记，且仍在 items 里留档（可追溯）`);
     ok(NUM(shell.paidFee) === R1(NUM(shell.listFee) * DISCOUNT),
         `换壳行也走同一条折扣：${shell.listFee} × ${DISCOUNT} = ${shell.paidFee}（照录入计，不特殊处理金额）`);
-    ok(!LIVE_ITEMS.includes(shell), '换壳行**不在**支出侧明细里（不计入评级费）');
-    ok(!SOLD_CERTS.includes(shellCert), '换壳行不在已售出（sold）名单里');
-    ok(R1(LIVE_ITEMS.reduce((s, i) => s + NUM(i.paidFee), 0)) === KEPT_PAID,
-        `剔掉换壳与已售出后的明细之和 = ${KEPT_PAID}（换壳的 ${shell.paidFee} 不在里面）`);
+    ok(!NON_RH_ITEMS.includes(shell), '换壳行**不在**支出侧明细里（不计入评级费）');
+    ok(!SOLD_CERTS.includes(shellCert), '换壳行不在现算的已售出名单里（判据是"匹配不到 copyId"，它匹配得上）');
+    ok(R1(NON_RH_ITEMS.reduce((s, i) => s + NUM(i.paidFee), 0)) === KEPT_PAID,
+        `剔掉换壳后的明细之和 = ${KEPT_PAID}（换壳的 ${shell.paidFee} 不在里面）`);
     ok(R1(RH_ITEMS.reduce((s, i) => s + NUM(i.paidFee), 0)) === RH_PAID && RH_ITEMS.length === RH_ROWS,
         `换壳行合计 = ${RH_PAID} / ${RH_ROWS} 行（= 现算的 reholder 行之和）`);
-    ok(R1(ITEMS_PAID - KEPT_PAID) === R1(RH_PAID + SOLD_PAID),
-        `全部明细（含换壳与已售出）${ITEMS_PAID} − 支出 ${KEPT_PAID} = ${R1(RH_PAID + SOLD_PAID)}（换壳 ${RH_PAID} + 已售出 ${SOLD_PAID}）—— 剔除生效`);
+    ok(R1(ITEMS_PAID - KEPT_PAID) === RH_PAID,
+        `全部明细（含换壳）${ITEMS_PAID} − 支出 ${KEPT_PAID} = ${RH_PAID}，正好是换壳行之和 —— 剔除生效`);
     const rhBatch2 = G.batches.find(b => ITEMS_OF(b).includes(shell));
     ok(!!rhBatch2
-        && R1(sumPaid(ITEMS_OF(rhBatch2))) === NUM(rhBatch2.sheetPaidFee)
-        && R1(sumPaid(ITEMS_OF(rhBatch2).filter(i => !i.sold && !i.reholder))) === NUM(rhBatch2.paidFee),
+        && R1(sumPaid(ITEMS_OF(rhBatch2)) + sumSheetPaid(soldOf(rhBatch2))) === NUM(rhBatch2.sheetPaidFee)
+        && R1(sumPaid(ITEMS_OF(rhBatch2))) - RH_PAID === NUM(rhBatch2.paidFee),
         `换壳行 ${shell.paidFee} 仍含在批次 ${rhBatch2 && rhBatch2.pj} 的**留档** ${rhBatch2 && rhBatch2.sheetPaidFee} 里（留档不受影响）`);
 }
 
@@ -479,10 +486,10 @@ const colCopyIds = Object.keys(colIdx);
 ok(colLoaded > 50 && colCopyIds.length > 300,
     `真实藏品数据已装入（${colLoaded} 份文件 / ${colCopyIds.length} 个 copyId）——下面的对账才有意义`);
 
-// ⑦-1 未标 sold 的每一行都必须匹配得上 copyId（标了 sold 的行则不应再在藏品里）
-const unmatched = LIVE_ITEMS.filter(i => !colIdx[i.cert]);
+// ⑦-1 留下的每一行都必须匹配得上 copyId（否则就是"已售出"没剔干净）
+const unmatched = KEPT_ITEMS.filter(i => !colIdx[i.cert]);
 ok(unmatched.length === 0,
-    `未售出且非换壳的 ${KEPT_ROWS} 行**全部**匹配得上真实藏品的 copyId（不匹配的：${unmatched.map(i => i.cert).join(', ') || '无'}）`);
+    `items 里留下的 ${KEPT_ROWS} 行**全部**匹配得上真实藏品的 copyId（不匹配的：${unmatched.map(i => i.cert).join(', ') || '无'}）`);
 // ⑦-2 ★★ 判据的机制性证明：现算出的"已售出行"（清单里有、items 里没有）在真实藏品里
 //   **确实都找不到** copyId —— 所以"匹配不到 copyId = 已售出"这条判据站得住（不是拍脑袋）。
 if (SOLD_ROWS === 0) {
@@ -493,13 +500,13 @@ if (SOLD_ROWS === 0) {
         `现算出的 ${SOLD_CERTS.length} 个已售出编码在真实藏品里**一个都找不到**（${SOLD_CERTS.join(', ')}）——判据站得住`);
     ok(colCopyIds.filter(c => SOLD_CERTS.includes(c)).length === 0,
         `已售出名单里的编码一个都不在藏品的 ${colCopyIds.length} 个 copyId 里（判据不会乱杀）`);
-    // ★ 反面：未标 sold 的行则**必须**都能在藏品里找到（两个方向都钉住）
-    ok(LIVE_ITEMS.length > 0 && unmatched.length === 0,
-        `反向：未售出的 ${LIVE_ITEMS.length} 行全部匹配得上藏品的 copyId`);
+    // ★ 反面：items 里留下的行则**必须**都能在藏品里找到（两个方向都钉住）
+    ok(KEPT_ITEMS.length > 0 && unmatched.length === 0,
+        `反向：items 里留下的 ${KEPT_ITEMS.length} 行全部匹配得上藏品的 copyId`);
 }
 if (shellCert) ok(!!colIdx[shellCert], `换壳行 ${shellCert} 在藏品里存在（所以未售出、计入）—— 与"已售出"正好相反`);
 else skip('台账里没有换壳行 ⇒ "换壳行匹配得上 copyId" 在本数据集中无断言值');
-ok(ALL_ITEMS.every(i => !('name' in i)), '台账明细没有自带名称（展示名只能来自藏品记录）');
+ok(KEPT_ITEMS.every(i => !('name' in i)), '台账明细没有自带名称（展示名只能来自藏品记录）');
 
 // ══════════════════════════════════════════════════════════════
 section('⑧ 页面里那份台账解析（跑 special.js 的真实代码）');
@@ -540,7 +547,7 @@ const ledgerJson = JSON.stringify(G);
 //   包一份交进 vm —— 这样验的就是"展示文字确实来自藏品记录"这条路，而不是台账自带的字段。
 const realSeries = [{
     seriesName: '（真实藏品）',
-    varieties: [{ varietyName: '（真实）', copies: LIVE_ITEMS.map(i => ({ copyId: i.cert, version: (colIdx[i.cert] || {}).version || '', price: '1元' })) }]
+    varieties: [{ varietyName: '（真实）', copies: KEPT_ITEMS.map(i => ({ copyId: i.cert, version: (colIdx[i.cert] || {}).version || '', price: '1元' })) }]
 }];
 const fctx = makeFeeCtx([
     'window.COIN_DATA_MAP = {}; window.FUN_DATA_MAP = {};',
@@ -552,8 +559,8 @@ const fctx = makeFeeCtx([
 const entries = JSON.parse(fctx.__entries);
 ok(Math.abs(fctx.__total - KEPT_PAID) < 1e-9, `gradingFeeTotal() = ${KEPT_PAID}（支出，不是 ${SHEET_PAID}；实际 ${fctx.__total}）`);
 // ★ 现算"应该出几条"：有非换壳明细（支出 > 0）的批次才会进时间轴
-const ENTRY_BATCHES = ORDERED_BATCHES.filter(b => sumPaid(ITEMS_OF(b).filter(i => !i.reholder && !i.sold)) > 0);
-const ENTRY_AMTS = ENTRY_BATCHES.map(b => sumPaid(ITEMS_OF(b).filter(i => !i.reholder && !i.sold)));
+const ENTRY_BATCHES = ORDERED_BATCHES.filter(b => sumPaid(ITEMS_OF(b).filter(i => !i.reholder)) > 0);
+const ENTRY_AMTS = ENTRY_BATCHES.map(b => sumPaid(ITEMS_OF(b).filter(i => !i.reholder)));
 const ENTRY_DATES = ENTRY_BATCHES.map(b => b.paidDate);
 ok(entries.length === ENTRY_BATCHES.length,
     `gradingFeeEntries() 产出 ${ENTRY_BATCHES.length} 条时间轴条目（= 支出>0 的批次数；实际 ${entries.length}）`);
@@ -562,7 +569,7 @@ const entryByPj = new Map(entries.map(e => [e.copy.condition, e]));
 for (const b of ENTRY_BATCHES) {
     const en = entryByPj.get(b.pj);
     if (!en) { ok(false, `时间轴条目里有批次 ${b.pj}`); continue; }
-    const wantPaid = sumPaid(ITEMS_OF(b).filter(i => !i.reholder && !i.sold));
+    const wantPaid = sumPaid(ITEMS_OF(b).filter(i => !i.reholder));
     ok(en.dateStr === cnDate(b.paidDate) && en.itemCount === b.itemCount && NUM(en.copy.price) === wantPaid && en.copy.version === b.pj,
         `条目 ${b.pj}：落位 ${en.dateStr}（付款日 ${b.paidDate}，送评是 ${b.sentDate}）· ${b.itemCount} 件 · ${en.copy.price}（现算支出 ${wantPaid}，不是留档 ${b.sheetPaidFee}）`);
 }
@@ -600,8 +607,8 @@ ok(entries.every((e, i) => e.listUrl === ENTRY_BATCHES[i].listUrl),
         `数据改成 PMG 后，条目上的公司名就是 PMG（实际 ${e0 && e0.grader}）—— 公司名没有写死`);
     ok(!!e0 && e0.listUrl === '',
         `数据里删掉 listUrl 后，条目上没有清单地址（实际 ${JSON.stringify(e0 && e0.listUrl)}）—— 缺字段不会瞎猜`);
-    ok(!!e0 && NUM(e0.copy.price) === sumPaid(ITEMS_OF(swapped.batches[0]).filter(i => !i.reholder && !i.sold)),
-        `改公司名/删链接都不影响金额口径（实际 ${e0 && e0.copy.price}，现算 ${sumPaid(ITEMS_OF(swapped.batches[0]).filter(i => !i.reholder && !i.sold))}）`);
+    ok(!!e0 && NUM(e0.copy.price) === sumPaid(ITEMS_OF(swapped.batches[0]).filter(i => !i.reholder)),
+        `改公司名/删链接都不影响金额口径（实际 ${e0 && e0.copy.price}，现算 ${sumPaid(ITEMS_OF(swapped.batches[0]).filter(i => !i.reholder))}）`);
 }
 {
     // grader 缺失 ⇒ 空串（渲染端据此回退成中性的「评级费」，不会变成某家公司）
@@ -618,15 +625,15 @@ ok(entries.every((e, i) => e.listUrl === ENTRY_BATCHES[i].listUrl),
     const e0 = es[0];
     ok(es.length === 1, `grader 缺失时仍有 1 条条目（实际 ${es.length} 条）`);
     ok(!!e0 && e0.grader === '', `grader 缺失时条目上是空串（实际 ${JSON.stringify(e0 && e0.grader)}）—— 不默认成任何公司`);
-    ok(!!e0 && NUM(e0.copy.price) === sumPaid(ITEMS_OF(noGrader.batches[0]).filter(i => !i.reholder && !i.sold)),
-        `grader 缺失也不影响金额（实际 ${e0 && e0.copy.price}，现算 ${sumPaid(ITEMS_OF(noGrader.batches[0]).filter(i => !i.reholder && !i.sold))}）`);
+    ok(!!e0 && NUM(e0.copy.price) === sumPaid(ITEMS_OF(noGrader.batches[0]).filter(i => !i.reholder)),
+        `grader 缺失也不影响金额（实际 ${e0 && e0.copy.price}，现算 ${sumPaid(ITEMS_OF(noGrader.batches[0]).filter(i => !i.reholder))}）`);
 }
 
 // ⑧-2 「复用藏品数据」这条路：台账里**没存任何名称**，展示所需的一切都按 cert 去藏品记录取
 {
     // ★ fixture 用的批次与那一行**现算**（挑一行非换壳、费用 > 0 的）—— 不再写死 G.batches[0]
     const fixBatch = ORDERED_BATCHES[0];
-    const fixRow = ITEMS_OF(fixBatch).find(i => !i.reholder && !i.sold && NUM(i.paidFee) > 0);
+    const fixRow = ITEMS_OF(fixBatch).find(i => !i.reholder && NUM(i.paidFee) > 0);
     const fakeSeries = [{ seriesName: 'S1', varieties: [{ varietyName: 'V1', copies: [
         { copyId: fixRow.cert, version: 'AAAA', price: '7元' }
     ] }] }];
@@ -651,7 +658,7 @@ ok(entries.every((e, i) => e.listUrl === ENTRY_BATCHES[i].listUrl),
         `条目同时带着送评日期（${e1 && e1.sentDate}）与付款日期（${e1 && e1.paidDate} → ${e1 && e1.dateStr}），两者不同天`);
 }
 // ⑧-2b 台账明细里没有名称/冠号/分数可供渲染 —— 必须靠藏品记录
-ok(ALL_ITEMS.every(i => !('name' in i) && !('version' in i) && !('condition' in i)),
+ok(KEPT_ITEMS.every(i => !('name' in i) && !('version' in i) && !('condition' in i)),
     '台账明细里没有 name/version/condition（渲染所需信息全部按 cert 去藏品记录取）');
 
 // ⑧-3 ★ 注入式 fixture：验证"匹配不到 copyId 的行不计入支出 / 不进时间轴"这条**逻辑**。
@@ -662,10 +669,10 @@ ok(ALL_ITEMS.every(i => !('name' in i) && !('version' in i) && !('condition' in 
 //     拿它当"唯一匹配上的那行"会得到 0 元、整批消失，验不出"塌成一行"这件事。
 //   ★ fixture 用的批次**按性质现找**（优先带换壳行的那批），不再指名 G.batches[3]/[4]。
 {
-    const fixtureBatch = rhBatch || G.batches.find(b => ITEMS_OF(b).filter(i => !i.reholder && !i.sold && NUM(i.paidFee) > 0).length > 1) || G.batches[0];
-    // ★ 挑一行**非换壳、非已售出、且费用 > 0**的（重复编码那一行可能是 0/0 元，
+    const fixtureBatch = rhBatch || G.batches.find(b => ITEMS_OF(b).filter(i => !i.reholder && NUM(i.paidFee) > 0).length > 1) || G.batches[0];
+    // ★ 挑一行**非换壳、且费用 > 0**的（重复编码那一行可能是 0/0 元，
     //   拿它验"塌成一行"会得到 0 元、整批消失，验不出东西）
-    const oneRow = ITEMS_OF(fixtureBatch).find(i => !i.reholder && !i.sold && NUM(i.paidFee) > 0);
+    const oneRow = ITEMS_OF(fixtureBatch).find(i => !i.reholder && NUM(i.paidFee) > 0);
     const oneCert = oneRow.cert;
     const oneFee = NUM(oneRow.paidFee);
     const onlyShell = { ...G, batches: [fixtureBatch], totals: G.totals };
@@ -701,7 +708,7 @@ if (!shellCert) {
 }
 {
     // fixture②：整批都匹配不上 copyId（喂一个空的藏品集合）⇒ 该批支出 0、不进时间轴
-    const zeroBatch = G.batches.find(b => sumPaid(ITEMS_OF(b).filter(i => !i.reholder && !i.sold)) > 0) || G.batches[0];
+    const zeroBatch = G.batches.find(b => sumPaid(ITEMS_OF(b).filter(i => !i.reholder)) > 0) || G.batches[0];
     const onlyB = { ...G, batches: [zeroBatch], totals: G.totals };
     const f2 = makeFeeCtx([
         'window.DATA_MAP = ' + JSON.stringify({ gradingFeeData: onlyB }) + ';',

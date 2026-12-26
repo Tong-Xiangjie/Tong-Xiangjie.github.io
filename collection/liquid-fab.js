@@ -122,7 +122,7 @@
         { id: 'share', label: '分享' }
     ];
 
-    var root, canvas, layer, trigger, mark, itemEls = [], itemBadge, retryItem;
+    var root, canvas, layer, trigger, mark, badge, itemEls = [], itemBadge;
     var gl = null, glU = null;
     var open = false, hover = -1, down = false;
     var reduceMotion = false;
@@ -365,7 +365,6 @@
             b.setAttribute('tabindex', '-1');
             b.innerHTML = ICONS[it.id] || '';
             if (it.id === 'retry') {
-                retryItem = b;
                 itemBadge = document.createElement('span');
                 itemBadge.className = 'lp-item-badge';
                 itemBadge.hidden = true;
@@ -387,11 +386,11 @@
         trigger.setAttribute('aria-label', '更多操作');
         trigger.setAttribute('aria-haspopup', 'menu');
         trigger.setAttribute('aria-expanded', 'false');
-        // ★ 角标与提示只放在「重新加载图片」气泡上（点开后跟着气泡出来），
-        //   收拢状态下的 + 按钮保持干净，不带数字也不带 title。
         trigger.innerHTML = '<span class="lp-mark"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">'
-            + '<path d="M12 5v14M5 12h14"/></svg></span>';
+            + '<path d="M12 5v14M5 12h14"/></svg></span>'
+            + '<span class="lp-badge" id="imgRetryCount" hidden></span>';
         mark = trigger.querySelector('.lp-mark');
+        badge = trigger.querySelector('.lp-badge');
         trigger.addEventListener('pointerdown', function () { down = true; });
         trigger.addEventListener('pointerup', function () { down = false; });
         trigger.addEventListener('pointerleave', function () { down = false; });
@@ -428,15 +427,6 @@
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && open) setOpen(false);
         });
-        // 打开状态下做了与它无关的操作（滚动、滚轮、窗口尺寸变化、路由切换）就收起
-        window.addEventListener('scroll', closeMenu, true);
-        window.addEventListener('wheel', function (e) {
-            if (!open) return;
-            if (root && root.contains(e.target)) return;
-            setOpen(false);
-        }, { capture: true, passive: true });
-        window.addEventListener('resize', closeMenu);
-        window.addEventListener('hashchange', closeMenu);
 
         // 站点换主题色 / 切换明暗（theme.js 会改 html 上的 style / data-color-scheme）时立刻换配色
         refreshTone();
@@ -463,16 +453,16 @@
     function setRetryCount(n) {
         var count = Math.max(0, Number(n) || 0);
         var text = count > 999 ? '999+' : String(count);
+        if (badge) {
+            badge.textContent = text;
+            badge.hidden = count <= 0;
+        }
         if (itemBadge) {
             itemBadge.textContent = text;
             itemBadge.hidden = count <= 0;
         }
-        // 提示框挂在「重新加载图片」气泡上（不是 + 按钮）
-        if (retryItem) {
-            if (count > 0) retryItem.title = '重新加载未显示的图片（' + count + ' 张）';
-            else retryItem.removeAttribute('title');
-        }
         if (trigger) {
+            trigger.title = count > 0 ? '重新加载未显示的图片（' + count + ' 张）' : '';
             if (count > 0) trigger.classList.add('show'); else trigger.classList.remove('show');
         }
     }

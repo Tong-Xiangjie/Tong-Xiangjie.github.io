@@ -306,55 +306,44 @@ if (grading) {
 
     let soldRows = 0, soldPaid = 0, unmatchedRows = 0, rhRows = 0, rhPaid = 0;
 
-    // ① 每批：items 保留 xlsx 全部明细行（基础数据只手填 cert + paidFee + sold/reholder 标记），
-    //   支出 = 未售出且非换壳行之和；留档 = 全部行之和；原价 = 实付 ÷ 0.9。
+    // ① 每批：匹配上的明细之和 == 该批支出；行数一致；每行都匹配得上 copyId
+    //   ★★ 支出口径（用户裁定 2026-10）= 未售出 **且非换壳** 行之和：
+    //     换壳行（reholder）当作原始价格处理 —— 不减费、不计入评级费。
+    //     所以"支出侧"明细要先把 reholder 滤掉；原价（listFee）仍按**全部**明细求和。
     for (const b of grading.batches) {
         const mine = b.items || [];
-        const live = mine.filter(i => !i.sold && !i.reholder);
-        const sold = mine.filter(i => i.sold);
-        const rh = mine.filter(i => i.reholder);
-        const sumLiveList = round1(live.reduce((s, i) => s + num(i.listFee), 0));
-        const sumLivePaid = round1(live.reduce((s, i) => s + num(i.paidFee), 0));
-        const sumAllList = round1(mine.reduce((s, i) => s + num(i.listFee), 0));
-        const sumAllPaid = round1(mine.reduce((s, i) => s + num(i.paidFee), 0));
-        const soldFee = round1(sold.reduce((s, i) => s + num(i.paidFee), 0));
-        const rhFee = round1(rh.reduce((s, i) => s + num(i.paidFee), 0));
+        const mineNoRh = mine.filter(i => !i.reholder);
+        const sumList = round1(mine.reduce((s, i) => s + num(i.listFee), 0));
+        const sumPaid = round1(mineNoRh.reduce((s, i) => s + num(i.paidFee), 0));
         if (mine.length === 0) err(`评级费批次 ${b.pj} 在 items 里一行明细都没有（批次台账与明细对不上）`);
-        if (sumLiveList !== num(b.listFee)) err(`评级费批次 ${b.pj}：未售出且非换壳行原价之和 ${sumLiveList} ≠ 批次原价 ${b.listFee}`);
-        if (sumLivePaid !== num(b.paidFee)) err(`评级费批次 ${b.pj}：未售出且非换壳行折后之和 ${sumLivePaid} ≠ 批次折后(支出) ${b.paidFee}`);
-        if (live.length !== Number(b.itemCount)) err(`评级费批次 ${b.pj}：支出侧明细行数 ${live.length} ≠ itemCount ${b.itemCount}`);
-        if (mine.length !== Number(b.sheetItemCount)) err(`评级费批次 ${b.pj}：明细行数 ${mine.length} ≠ sheetItemCount ${b.sheetItemCount}`);
-        if (sumAllList !== num(b.sheetListFee)) err(`评级费批次 ${b.pj}：全部明细原价之和 ${sumAllList} ≠ 留档原价 ${b.sheetListFee}`);
-        if (sumAllPaid !== num(b.sheetPaidFee)) err(`评级费批次 ${b.pj}：全部明细折后之和 ${sumAllPaid} ≠ 留档实收 ${b.sheetPaidFee}`);
+        if (sumList !== num(b.listFee)) err(`评级费批次 ${b.pj}：明细原价之和 ${sumList} ≠ 批次原价 ${b.listFee}`);
+        if (sumPaid !== num(b.paidFee)) err(`评级费批次 ${b.pj}：剔换壳后明细折后之和 ${sumPaid} ≠ 批次折后(支出) ${b.paidFee}`);
+        if (mineNoRh.length !== Number(b.itemCount)) err(`评级费批次 ${b.pj}：支出侧明细行数 ${mineNoRh.length} ≠ itemCount ${b.itemCount}`);
+        // 留档实收必须 = 支出 + 已售出 + 换壳（留档含被剔除的那两部分）
+        const rhFee = round1(mine.filter(i => i.reholder).reduce((s, i) => s + num(i.paidFee), 0));
         if (round1(num(b.sheetPaidFee) - num(b.paidFee)) !== round1(num(b.soldPaidFee) + rhFee)) {
             err(`评级费批次 ${b.pj}：留档实收 ${b.sheetPaidFee} - 支出 ${b.paidFee} ≠ 已售出 ${b.soldPaidFee} + 换壳 ${round1(rhFee)}元`);
         }
-        if (sold.length !== (Number(b.soldCount) || 0) || soldFee !== num(b.soldPaidFee || '0元')) {
-            err(`评级费批次 ${b.pj}：已售出 ${sold.length} 行 ${round1(soldFee)}元 ≠ soldCount ${b.soldCount || 0} / soldPaidFee ${b.soldPaidFee || '（缺失）'}`);
-        }
-        if (rh.length !== (Number(b.reholderCount) || 0)) {
-            err(`评级费批次 ${b.pj}：换壳行数 ${rh.length} ≠ reholderCount ${b.reholderCount || 0}`);
+        if (mine.filter(i => i.reholder).length !== (Number(b.reholderCount) || 0)) {
+            err(`评级费批次 ${b.pj}：换壳行数 ${mine.filter(i => i.reholder).length} ≠ reholderCount ${b.reholderCount || 0}`);
         }
         if (round1(rhFee) !== num(b.reholderPaidFee || '0元')) {
             err(`评级费批次 ${b.pj}：换壳金额 ${round1(rhFee)}元 ≠ reholderPaidFee ${b.reholderPaidFee || '（缺失）'}`);
         }
-        soldRows += sold.length;
-        soldPaid = round1(soldPaid + soldFee);
-        rhRows += rh.length;
+        soldRows += Number(b.soldCount) || 0;
+        soldPaid = round1(soldPaid + num(b.soldPaidFee));
+        rhRows += mine.filter(i => i.reholder).length;
         rhPaid = round1(rhPaid + rhFee);
-        // ② 折后价必须是原价的 9 折（全部行，含已售出与换壳）
+        // ② 折后价必须是原价的 9 折（半价换壳等"原价本身已打折"的行不影响这条：折扣后仍是 9 折）
         for (const i of mine) {
             const o = num(i.listFee), p = num(i.paidFee);
             if (Math.abs(p - round1(o * 0.9)) > 1e-9) {
                 err(`评级费 ${b.pj} 序号 ${i.cert}：折后 ${i.paidFee} ≠ 原价 ${i.listFee} × 0.9`);
             }
-            // ③ 标记与藏品一致性：sold 行不应还在藏品里；未标 sold 的行必须匹配得上 copyId
-            const has = copyIds.has(String(i.cert));
-            if (i.sold) {
-                if (has) { unmatchedRows++; err(`评级费 ${b.pj} 的编码 ${i.cert} 标了 sold: true，但藏品数据里还匹配得到 —— 已售出应同时从藏品移除`); }
-            } else if (!has) {
+            // ③ 明知判据：能留在 items 里的行，必须匹配得上某个藏品 copyId
+            if (!copyIds.has(String(i.cert))) {
                 unmatchedRows++;
-                err(`评级费 ${b.pj} 的编码 ${i.cert} 未标 sold: true，却在藏品 copyId 里找不到匹配 —— 请给它补 sold: true`);
+                err(`评级费 ${b.pj} 的编码 ${i.cert} 在藏品 copyId 里找不到匹配 —— 按判据它属于"已售出"，不应留在 items 里`);
             }
         }
     }
@@ -371,8 +360,8 @@ if (grading) {
         for (const b of rhOnlyBatches) {
             const diff = round1(num(b.sheetPaidFee) - num(b.paidFee));
             const rh = round1(num(b.reholderPaidFee || '0元'));
-            const mineLive = (b.items || []).filter(i => !i.reholder && !i.sold);
-            const sumNoRh = round1(mineLive.reduce((s, i) => s + num(i.paidFee), 0));
+            const mineNoRh = (b.items || []).filter(i => !i.reholder);
+            const sumNoRh = round1(mineNoRh.reduce((s, i) => s + num(i.paidFee), 0));
             if (diff !== rh) err(`评级费批次 ${b.pj}：无已售出行 ⇒ 留档实收 ${b.sheetPaidFee} − 支出 ${b.paidFee} = ${diff} 应等于换壳金额 ${rh} 元`);
             if (round1(num(b.paidFee)) !== sumNoRh) err(`评级费批次 ${b.pj}：支出 ${b.paidFee} ≠ 该批非换壳明细之和 ${sumNoRh} 元`);
         }
@@ -384,8 +373,8 @@ if (grading) {
     const sumListAll = round1(grading.batches.reduce((s, b) => s + num(b.listFee), 0));
     const sumSheetPaid = round1(grading.batches.reduce((s, b) => s + num(b.sheetPaidFee), 0));
     const sumSheetList = round1(grading.batches.reduce((s, b) => s + num(b.sheetListFee), 0));
-    // ★ 件数按**支出侧**（剔除已售出与换壳）求和：totals.itemCount == 所有批次的未售出非换壳明细行数之和
-    const rowCount = grading.batches.reduce((s, b) => s + (b.items || []).filter(i => !i.reholder && !i.sold).length, 0);
+    // ★ 件数按**支出侧**（剔除换壳）求和：totals.itemCount == 所有批次的非换壳明细行数之和
+    const rowCount = grading.batches.reduce((s, b) => s + (b.items || []).filter(i => !i.reholder).length, 0);
     if (grading.totals) {
         if (sumPaidAll !== num(grading.totals.paidFee)) err(`评级费总计：逐批之和 ${sumPaidAll} ≠ totals.paidFee ${grading.totals.paidFee}`);
         if (sumListAll !== num(grading.totals.listFee)) err(`评级费原价总计：逐批之和 ${sumListAll} ≠ totals.listFee ${grading.totals.listFee}`);
