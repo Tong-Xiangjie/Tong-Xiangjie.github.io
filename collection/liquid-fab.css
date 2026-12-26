@@ -114,7 +114,9 @@
 @keyframes lp-pop { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @keyframes lp-draw { from { stroke-dasharray: 0 1; } to { stroke-dasharray: 1 1; } }
 
-/* 角标：失败图数量（>0 才显示；挂在「重新加载图片」气泡上，点开菜单后才出现） */
+/* 角标：失败图数量（>0 才显示；挂在「重新加载图片」气泡上，点开菜单后才出现）
+   ★ 收起时气泡都叠在触发球中心（只有图标 opacity:0），角标必须跟着气泡的
+   data-shown 一起显隐，否则会露在「+」按钮右上角。 */
 .lp-item-badge {
     position: absolute;
     top: 1px;
@@ -130,7 +132,10 @@
     align-items: center;
     justify-content: center;
     pointer-events: none;
+    opacity: 0;
+    transition: opacity .18s ease;
 }
+.lp-item[data-shown] .lp-item-badge { opacity: 1; }
 .lp-item-badge[hidden] { display: none; }
 
 /* 无 WebGL 时的降级：CSS 画圆（同样半透明，不挡底下文字） */
