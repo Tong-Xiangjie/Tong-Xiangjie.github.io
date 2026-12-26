@@ -208,7 +208,8 @@
         //   注意：这几条选择器**不能**出现上面那五个组件类名（verify-gate 会逐字比对两份 CSS 的
         //   组件选择器集合，多一条带组件名的规则就会红）；输入框的透明化由 initSteamGlass 用
         //   行内样式完成，尺寸/圆角/字号仍沿用上面那条 .gate-denied-input 规则。
-        '.gate-denied-box .gate-glass{position:relative;flex:1 1 auto;min-width:0;display:block;height:2rem;}',
+        // ★ touch-action:none：触屏上手指在玻璃上横向/纵向拖动都用来"擦雾气"，不触发页面滚动
+        '.gate-denied-box .gate-glass{position:relative;flex:1 1 auto;min-width:0;display:block;height:2rem;touch-action:none;}',
         '.gate-denied-box .gate-glass-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:.375rem;pointer-events:none;}',
         '.gate-glass ::placeholder{color:transparent;}',
         // ★ 解锁成功后的"正在进入…"与兜底入口（见 enterAfterUnlock）。
@@ -649,16 +650,19 @@
             var bg = steamParseColor(cs.getPropertyValue('--gate-in-bg')) || [255, 255, 255];
             var fg = steamParseColor(cs.getPropertyValue('--gate-in-fg')) || [31, 35, 40];
             var dark = (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) < 128;
-            var steam = dark ? steamMix(bg, [255, 255, 255], 0.07) : steamMix(bg, [0, 0, 0], 0.035);
+            // ★ 真正"蒙一层雾气"：蒸汽底色 + 较浓奶白 + 文字大幅柔化并压低不透明度，
+            //   默认状态下只能看到模糊的一团、读不出具体数字；用鼠标/手指擦开雾气后
+            //   擦过的地方才露出清晰文字（clear 层）。
+            var steam = dark ? steamMix(bg, [255, 255, 255], 0.16) : steamMix(bg, [170, 184, 200], 0.38);
             tone = {
                 clear: steamRgb(bg),
                 steam: steamRgb(steam),
-                // 雾面文字仍要看得清（verify-gate 有输入框文字反差断言）：只蒙一层薄雾 + 轻微柔化
-                milk: dark ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.07)',
-                wisps: dark ? [0.06, 0.04] : [0.55, 0.32],
-                alpha: 0.96,
+                milk: dark ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.62)',
+                wisps: dark ? [0.18, 0.12] : [0.80, 0.55],
+                alpha: 0.38,
+                blur: 7,
                 ink: steamRgb(fg),
-                placeholder: steamRgb(fg, 0.45)
+                placeholder: steamRgb(fg, 0.60)
             };
             // ★ 这里不能去读 html[data-color-scheme]（门禁只负责写、不负责读 —— verify-gate 有守门）；
             //   直接拿计算后的输入框底色/字色当"换主题了没"的指纹，换色就重画。
@@ -761,22 +765,29 @@
             if (placeholder) write(cx, placeholder, -1, tone.placeholder); else write(cx, text, caret, tone.ink);
             fx.clearRect(0, 0, W, H);
             fx.fillStyle = tone.steam; fx.fillRect(0, 0, W, H);
-            fx.filter = 'blur(0.4px)';
-            fx.globalAlpha = tone.alpha;
-            if (placeholder) write(fx, placeholder, -1, tone.placeholder); else write(fx, text, caret, tone.ink);
-            fx.filter = 'none'; fx.globalAlpha = 1;
+            if (placeholder) {
+                // 占位提示是固定文案（不是密码），雾里也保持清晰，方便知道该填什么
+                write(fx, placeholder, -1, tone.placeholder);
+            } else {
+                fx.filter = 'blur(' + tone.blur + 'px)';
+                fx.globalAlpha = tone.alpha;
+                write(fx, text, caret, tone.ink);
+                fx.filter = 'none'; fx.globalAlpha = 1;
+            }
             fx.fillStyle = tone.milk; fx.fillRect(0, 0, W, H);
         }
 
         function rub(p, radius) {
+            // 擦除范围：横向半径内的整列都清掉（手指/鼠标划过的是一条竖带），
+            // 这样一划就能看清整行文字，不会出现"上下边缘还糊着"的残留
             var x0 = Math.max(0, Math.floor((p.x - radius) / STEAM_CELL)), x1 = Math.min(gw - 1, Math.ceil((p.x + radius) / STEAM_CELL));
-            var y0 = Math.max(0, Math.floor((p.y - radius) / STEAM_CELL)), y1 = Math.min(gh - 1, Math.ceil((p.y + radius) / STEAM_CELL));
-            for (var y = y0; y <= y1; y++) {
-                for (var x = x0; x <= x1; x++) {
-                    var d = Math.hypot((x + .5) * STEAM_CELL - p.x, (y + .5) * STEAM_CELL - p.y);
-                    if (d >= radius) continue;
+            for (var x = x0; x <= x1; x++) {
+                var d = Math.abs((x + .5) * STEAM_CELL - p.x);
+                if (d >= radius) continue;
+                var v = steamStep(radius * .45, radius, d);
+                for (var y = 0; y < gh; y++) {
                     var i = y * gw + x;
-                    fog[i] = Math.min(fog[i], steamStep(radius * .45, radius, d));
+                    fog[i] = Math.min(fog[i], v);
                 }
             }
         }

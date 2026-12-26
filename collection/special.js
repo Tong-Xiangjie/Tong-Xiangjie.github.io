@@ -1786,8 +1786,8 @@ function timelineRawPriceOf(copy) {
 // 数据来源：notecollection/data/grading_fee.js 的 window.DATA_MAP['gradingFeeData']。
 // ★ 口径（别改）：
 //   ① 每条按**付款日期** paidDate 落位（不是送评日期 sentDate）；
-//   ② 金额用批次里的 paidFee —— 它已经是"**匹配得上 copyId 的行**"之和
-//      （匹配不上的行 = 已售出，台账里已经剔除），所以这里直接读，不再自己筛；
+//   ② 金额用批次里的 paidFee —— 它是台账文件里按关系算好的"未售出且非换壳行"之和，
+//      页面这边仍按行重算一遍兜底（sold / reholder 行都滤掉）；
 //   ③ 批次 4（PJ20260615262532）= 1615.5 元（汇总块字面"1,615元"是显示舍入）；
 //   ④ 某批 paidFee 为 0（整批都已售出）⇒ 该批不出现在时间轴上；
 //   ⑤ 展示文字**优先从藏品记录取**（用 cert 关联 copyId），台账那边只有 cert + 两个金额。
@@ -1891,7 +1891,8 @@ function gradingFeeIndex() {
     const idx = {};
     for (const b of d.batches) {
         for (const it of (b && b.items) || []) {
-            if (!it || !it.cert || idx[it.cert]) continue;
+            // ★ 已售出（sold: true）的行不参与裸币价折算；同一 cert 出现两次时取第一次
+            if (!it || it.sold || !it.cert || idx[it.cert]) continue;
             idx[it.cert] = { fee: feeAmountOf(it.paidFee), reholder: !!it.reholder, pj: b.pj };
         }
     }
@@ -1935,18 +1936,15 @@ function gradingFeeEntries() {
     const out = [];
     for (const b of d.batches) {
         if (!b || !b.paidDate) continue;
-        // ★ 判据（用户裁定）：**匹配不到 copyId 的行视为已售出** ⇒ 这行的评级费不计入支出。
-        //   台账数据文件里那 6 行已经被剔除了（check-data 也会拦），这里是**第三道防线**：
-        //   万一哪天台账里混进了匹配不上的行，页面自己也不会把它算进钱里。
-        //   ★ 2026-11 新增的两行是"低仿印刷假币退回"（27171412/27171413，45 元/枚）：
-        //     用户口径**当作售出**（"相当于我亏了这么多，不计进去总价钱"）—— 它们不在藏品里
-        //     （数据被整段注释、连图片都没有），所以走的就是这条"匹配不到"的路，
+        // ★ 判据（用户裁定）：已售出（含假币退回按售出口径）的行在台账里显式标 sold: true
+        //   ⇒ 不计入支出；换壳行标 reholder: true ⇒ 当作原始价格处理、不减费也不计入评级费。
+        //   这里两道都滤掉；idx[it.cert] 再兜一道底（未标 sold 但藏品里已没有的行也不算钱）。
+        //   ★ 批次 6 的 27171412/27171413 是"低仿印刷假币退回"，按用户口径当作售出，
         //     90 元亏损摊在那两枚注释段里的 price 上留档，页面总额里没有它。
-        // ★★ 第二条判据（用户后来裁定，推翻了早先"换壳也算评级费"）：
-        //   **换壳行（reholder）当作原始价格处理 —— 不减费、也不计入评级费。**
-        //   所以这里把它一并滤掉；它对应的藏品在时间轴里显示**原价**（不加"裸币"）。
+        // ★ 台账里现在保留 xlsx 全部明细行，已售出用显式 sold: true 标记（不再靠"匹配不到 copyId"猜）；
+        //   idx[it.cert] 仍然保留：万一数据没标 sold 但藏品里已经没有它，也不会把钱算进支出。
         const live = (b.items || []).filter(function (it) {
-            return it && idx[it.cert] && !it.reholder;
+            return it && !it.sold && !it.reholder && idx[it.cert];
         });
         // ★ 支出按**留下的行**重算，而不是直接读 b.paidFee —— 数据正常时两者相等
         //   （数据文件里 paidFee 就是未售出行之和），异常时以行级重算为准。

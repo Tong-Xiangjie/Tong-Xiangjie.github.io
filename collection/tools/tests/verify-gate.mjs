@@ -992,6 +992,8 @@ try {
                 ? `(() => { document.documentElement.removeAttribute('data-color-scheme'); return true; })()`
                 : `(() => { document.documentElement.setAttribute('data-color-scheme', ${JSON.stringify(attr)}); return true; })()`);
             await sleep(400);
+            // 等上一轮擦开的雾气重新凝满（最慢格约 2.9s + 0.3s 延迟），否则"未擦雾"量到的是残留的清晰区
+            await sleep(3300);
             const geo = JSON.parse(await evaluate(`(() => {
                 const box = document.querySelector('.gate-denied-box');
                 const img = document.querySelector('.gate-denied-icon');
@@ -1011,20 +1013,10 @@ try {
                     innerW: window.innerWidth, innerH: window.innerHeight
                 });
             })()`));
-            const shot = await send('Page.captureScreenshot', { format: 'png' });
-            const png = decodePng(Buffer.from(shot.data, 'base64'));
             const sh = (r, pad) => ({
                 left: r.left - geo.sx - pad, top: r.top - geo.sy - pad,
                 width: r.width + pad * 2, height: r.height + pad * 2
             });
-            // 背景取样：图标四边外侧 6px（紧邻），再加上盒子左上角
-            const bgPts = [
-                [geo.img.left + geo.img.width / 2, geo.img.top - 6],
-                [geo.img.left - 6, geo.img.top + geo.img.height / 2],
-                [geo.img.right + 6, geo.img.top + geo.img.height / 2],
-                [geo.img.left + geo.img.width / 2, geo.img.bottom + 6],
-                [geo.box.left + 8, geo.box.top + 8]
-            ];
             // 输入框/按钮的背景取样点必须落在**它们自己的底色**上（不是盒子的底色）：
             // 取框内上下各 3px 的四处（文字在垂直中间，这四处一定是纯底色）
             const ownBgPts = (r) => [
@@ -1033,12 +1025,36 @@ try {
                 [r.left + r.width * 0.3, r.bottom - 3],
                 [r.left + r.width * 0.7, r.bottom - 3]
             ];
+            // ★ 起雾玻璃（Steam password）：先量"没擦雾"时输入框里的字 —— 应当被雾遮住、读不清
+            const fogShot = await send('Page.captureScreenshot', { format: 'png' });
+            const fogPng = decodePng(Buffer.from(fogShot.data, 'base64'));
+            const fogInpC = measureContrast(fogPng, sh(geo.inp, 0), ownBgPts(geo.inp));
+            // 模拟鼠标在输入框上横向擦一遍（起雾玻璃要擦开才看得清）
+            const yMid = geo.inp.top + geo.inp.height / 2;
+            for (let k = 0; k <= 12; k++) {
+                await send('Input.dispatchMouseEvent', {
+                    type: 'mouseMoved',
+                    x: geo.inp.left + 4 + (geo.inp.width - 8) * k / 12,
+                    y: yMid
+                });
+            }
+            await sleep(90);
+            const shot = await send('Page.captureScreenshot', { format: 'png' });
+            const png = decodePng(Buffer.from(shot.data, 'base64'));
+            // 背景取样：图标四边外侧 6px（紧邻），再加上盒子左上角
+            const bgPts = [
+                [geo.img.left + geo.img.width / 2, geo.img.top - 6],
+                [geo.img.left - 6, geo.img.top + geo.img.height / 2],
+                [geo.img.right + 6, geo.img.top + geo.img.height / 2],
+                [geo.img.left + geo.img.width / 2, geo.img.bottom + 6],
+                [geo.box.left + 8, geo.box.top + 8]
+            ];
             const iconC = measureContrast(png, sh(geo.img, 0), bgPts);
             const textC = measureContrast(png, sh(geo.txt, 0), bgPts);
             const inpC = measureContrast(png, sh(geo.inp, 0), ownBgPts(geo.inp));
             const btnC = measureContrast(png, sh(geo.btn, 0), ownBgPts(geo.btn));
             const label = `系统=${sys} 站点=${attr === null ? '（无属性）' : attr}`;
-            rows.push({ sys, attr, label, iconC, textC, inpC, btnC, geo, pngW: png.w, pngH: png.h });
+            rows.push({ sys, attr, label, iconC, textC, inpC, fogInpC, btnC, geo, pngW: png.w, pngH: png.h });
             console.log(`      ${label.padEnd(26)} 背景 ${JSON.stringify(geo.bg).padEnd(20)} 图标 filter=${String(geo.iconFilter).padEnd(24)}`
                 + ` 图标 芯${iconC.strokeLum}/底${iconC.bgLum} 反差 最大${iconC.maxDiff} 平均${iconC.meanDiff}（${iconC.strokePixels} 像素）`
                 + ` | 文案 芯${textC.strokeLum}/底${textC.bgLum} 反差 最大${textC.maxDiff} 平均${textC.meanDiff}`);
@@ -1053,8 +1069,11 @@ try {
             ok(textC.maxDiff >= CONTRAST_MIN && textC.meanDiff >= TEXT_MEAN_MIN,
                 `★ [像素] ${label}：文案「${DENIED_TEXT}」与背景反差达标（最大 ${textC.maxDiff} ≥ ${CONTRAST_MIN}、平均 ${textC.meanDiff} ≥ ${TEXT_MEAN_MIN}；笔画 rgb(${textC.strokeRGB.join(',')}) vs 背景 rgb(${textC.bgRGB.join(',')})）`,
                 textC.maxDiff < CONTRAST_MIN ? `← 反差 ${textC.maxDiff}：文案与背景几乎同色` : '');
+            ok(fogInpC.maxDiff < CONTRAST_MIN,
+                `★ [像素] ${label}：起雾状态下输入框里的字被雾遮住（未擦时最大反差 ${fogInpC.maxDiff} < ${CONTRAST_MIN}，擦开后 ${inpC.maxDiff}）`,
+                `← 未擦雾时反差 ${fogInpC.maxDiff} 已经够大：雾气没遮住密码`);
             ok(inpC.maxDiff >= CONTRAST_MIN && inpC.meanDiff >= TEXT_MEAN_MIN,
-                `★ [像素] ${label}：输入框里的字与输入框底色反差达标（最大 ${inpC.maxDiff} ≥ ${CONTRAST_MIN}、平均 ${inpC.meanDiff} ≥ ${TEXT_MEAN_MIN}；字 rgb(${inpC.strokeRGB.join(',')}) vs 底 rgb(${inpC.bgRGB.join(',')})）`,
+                `★ [像素] ${label}：擦开雾气后输入框里的字与输入框底色反差达标（最大 ${inpC.maxDiff} ≥ ${CONTRAST_MIN}、平均 ${inpC.meanDiff} ≥ ${TEXT_MEAN_MIN}；字 rgb(${inpC.strokeRGB.join(',')}) vs 底 rgb(${inpC.bgRGB.join(',')})）`,
                 inpC.maxDiff < CONTRAST_MIN ? `← 反差 ${inpC.maxDiff}：输入框里的字和它的底色几乎同色` : '');
             ok(btnC.maxDiff >= CONTRAST_MIN && btnC.meanDiff >= TEXT_MEAN_MIN,
                 `★ [像素] ${label}：按钮文字与按钮底色反差达标（最大 ${btnC.maxDiff} ≥ ${CONTRAST_MIN}、平均 ${btnC.meanDiff} ≥ ${TEXT_MEAN_MIN}；字 rgb(${btnC.strokeRGB.join(',')}) vs 底 rgb(${btnC.bgRGB.join(',')})）`,
