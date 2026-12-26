@@ -20,3 +20,6 @@ ocr_train/static/dist/
 ocr_train/*.log
 ocr_train/scripts/__pycache__/
 __pycache__/
+
+# Trae 分享/打包生成的 HTML 压缩包（本地构建产物，随时可重新生成）
+.trae-html-share-packages/
