@@ -175,13 +175,7 @@ function renderCategoryOverview(cat) {
 
     for (const [label, items] of Object.entries(grouped)) {
         html += `<div class="search-result-group">`;
-        // ★ 外币板块：分组标题里放一块地标画布（国家地标动画，见 foreign-landmarks.js）
-        const landId = (cat.id === 'foreign' && groupSub[label]) ? groupSub[label] : '';
-        if (landId && window.ForeignLandmarks && window.ForeignLandmarks.has(landId)) {
-            html += `<div class="search-group-header search-group-header--land" data-land="${escapeAttr(landId)}">${escapeHtml(label)}<canvas class="fl-canvas" aria-hidden="true"></canvas><span class="count">${items.length}件</span></div>`;
-        } else {
-            html += `<div class="search-group-header">${escapeHtml(label)}<span class="count">${items.length}件</span></div>`;
-        }
+        html += `<div class="search-group-header">${escapeHtml(label)}<span class="count">${items.length}件</span></div>`;
         for (const item of items) {
             const c = item.copy;
             const img1 = getImageUrl(c.img1);
@@ -232,8 +226,8 @@ function renderCategoryOverview(cat) {
     }
 
     app.innerHTML = html;
-    // ★ 外币板块的国家地标动画（分组标题里的 canvas）
-    if (window.ForeignLandmarks) window.ForeignLandmarks.init(app);
+    // ★ 概览页不播国家地标动画
+    if (window.ForeignLandmarks) window.ForeignLandmarks.hide();
     triggerViewAnimation();
 
     // ★ 分类概览页：把离开前记住的滚动位置放回去（同板块内往返才有效，见 core.js）
@@ -256,6 +250,8 @@ function renderSeriesList(data, title) {
     if (!data || !data.series || data.series.length === 0) {
         app.innerHTML = emptyPage('collection', '啥都木有，赶快攒钱库库买入۹( ÒہÓ )۶');
         app.__copyDetailList = copyDetailList;
+        // ★ 空分类页（如第一套人民币暂无藏品）也照样播对应动画
+        if (window.ForeignLandmarks) window.ForeignLandmarks.play(currentCategoryId, currentSubId || '', app);
         if (typeof fitEmptyFillsSoon === 'function') fitEmptyFillsSoon(app);
         return;
     }
@@ -458,6 +454,10 @@ function renderSeriesList(data, title) {
 
     // ★ 分类页（系列列表）：同样把离开前记住的滚动位置放回去
     if (typeof restoreCategoryScroll === 'function') restoreCategoryScroll();
+
+    // ★ 国家地标动画（lab Country menu 移植版）：点进对应分类页时在内容区右下角播一次
+    //   （外币：日本/法国/巴西；人民币：第一~五套 → 中国）
+    if (window.ForeignLandmarks) window.ForeignLandmarks.play(currentCategoryId, currentSubId || '', app);
 
     // ★ 藏品列表图片是懒加载的，渲染完成后在后台补齐
     if (typeof schedulePrecacheCurrentView === 'function') schedulePrecacheCurrentView();
