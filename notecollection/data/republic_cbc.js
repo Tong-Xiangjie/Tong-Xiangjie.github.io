@@ -746,7 +746,7 @@ const republic_cbcData = {
                 {
                     varietyName: "1945年 1元 蒋像 重庆忠县石宝寨",
                     copies: [
-                        {
+                        /*{
                             copyId: 27171406,
                             year: 1945,
                             version: "MU408451",
@@ -761,7 +761,7 @@ const republic_cbcData = {
                             price: "105元",
                             purchaseDate: "2026年9月26日",
                             krause: "387",
-                            remark: "双字轨 | 该纸币双字轨冠号共505种，发行量5.05亿张。",
+                            remark: "双字轨 | 该纸币双字轨冠号共505种，发行量5.05亿张。爱藏还是有两把刷子的，这张真的裁剪过……难怪买回来就闻到有奇怪的药水味，但是荧光灯下又没有什么问题。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-2.jpg",
                             imgExtra: {
@@ -769,7 +769,7 @@ const republic_cbcData = {
                                 transmit:  ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-6.jpg"],
                                 uv:        ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-8.jpg"]
                             },
-                        }
+                        }*/
                     ]
                 }
             ]

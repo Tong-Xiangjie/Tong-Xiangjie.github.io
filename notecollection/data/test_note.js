@@ -74,7 +74,7 @@ const test_noteData = {
             seriesName: "2023年 韶山·毛泽东故居纪念券",
             year: "2023",
             copies: [
-                {
+                /*{
                     copyId: 2500570404,
                     year: 2023,
                     version: "SS00028902",
@@ -88,10 +88,10 @@ const test_noteData = {
                     price: "36.8元",
                     purchaseDate: "2026年12月9日",
                     krause: "Unlisted",
-                    remark: "",
+                    remark: "因存在软折、荧光斑等问题，此张于2026年12月26日以32元的价格售出。售出日期恰逢毛泽东同志的诞辰日。",
                     img1: "https://tong-xiangjie.github.io/notecollection/image/test_note/2500570404-1.jpg",
                     img2: "https://tong-xiangjie.github.io/notecollection/image/test_note/2500570404-2.jpg"
-                }
+                }*/
             ]
         }
     ]
