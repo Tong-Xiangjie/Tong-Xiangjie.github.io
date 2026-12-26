@@ -425,6 +425,15 @@
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && open) setOpen(false);
         });
+        // 悬浮泡打开时，任何"与它无关的操作"都应当把它收起：
+        //   · 页面滚动（捕获阶段，内部滚动容器滚也算）
+        //   · 滚轮（菜单本身没有可滚动内容，滚轮就是滚页面）
+        //   · 窗口尺寸变化
+        //   · 路由/hash 切换
+        window.addEventListener('scroll', function () { if (open) setOpen(false); }, true);
+        document.addEventListener('wheel', function () { if (open) setOpen(false); }, { capture: true, passive: true });
+        window.addEventListener('resize', function () { if (open) setOpen(false); });
+        window.addEventListener('hashchange', function () { if (open) setOpen(false); });
 
         // 站点换主题色 / 切换明暗（theme.js 会改 html 上的 style / data-color-scheme）时立刻换配色
         refreshTone();
