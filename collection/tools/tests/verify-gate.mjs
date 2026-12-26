@@ -1011,6 +1011,18 @@ try {
                     innerW: window.innerWidth, innerH: window.innerHeight
                 });
             })()`));
+            // ★ 起雾玻璃：未擦开时输入框里的字被雾蒙住（只量得到模糊影子），
+            //   所以量"字 vs 底色"反差之前先模拟鼠标擦一遍玻璃，让清晰层露出来。
+            //   上下各擦一道 + 中间一道：底色采样点在输入框上下 3px 处，也要擦到。
+            {
+                const ys = [geo.inp.top + 4, geo.inp.top + geo.inp.height / 2, geo.inp.bottom - 4];
+                for (const iy of ys) {
+                    for (let s = 0; s <= 10; s++) {
+                        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: geo.inp.left + 8 + (geo.inp.width - 16) * s / 10, y: iy });
+                    }
+                }
+                await sleep(50);
+            }
             const shot = await send('Page.captureScreenshot', { format: 'png' });
             const png = decodePng(Buffer.from(shot.data, 'base64'));
             const sh = (r, pad) => ({

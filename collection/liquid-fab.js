@@ -122,7 +122,7 @@
         { id: 'share', label: '分享' }
     ];
 
-    var root, canvas, layer, trigger, mark, badge, itemEls = [], itemBadge;
+    var root, canvas, layer, trigger, mark, itemEls = [], itemBadge;
     var gl = null, glU = null;
     var open = false, hover = -1, down = false;
     var reduceMotion = false;
@@ -387,10 +387,8 @@
         trigger.setAttribute('aria-haspopup', 'menu');
         trigger.setAttribute('aria-expanded', 'false');
         trigger.innerHTML = '<span class="lp-mark"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">'
-            + '<path d="M12 5v14M5 12h14"/></svg></span>'
-            + '<span class="lp-badge" id="imgRetryCount" hidden></span>';
+            + '<path d="M12 5v14M5 12h14"/></svg></span>';
         mark = trigger.querySelector('.lp-mark');
-        badge = trigger.querySelector('.lp-badge');
         trigger.addEventListener('pointerdown', function () { down = true; });
         trigger.addEventListener('pointerup', function () { down = false; });
         trigger.addEventListener('pointerleave', function () { down = false; });
@@ -453,16 +451,15 @@
     function setRetryCount(n) {
         var count = Math.max(0, Number(n) || 0);
         var text = count > 999 ? '999+' : String(count);
-        if (badge) {
-            badge.textContent = text;
-            badge.hidden = count <= 0;
-        }
+        // 角标只挂在「重新加载图片」气泡上：收起时随气泡一起不可见，点开才看得到
         if (itemBadge) {
             itemBadge.textContent = text;
             itemBadge.hidden = count <= 0;
         }
+        // 提示框也挂在重新加载气泡上（不是「+」按钮）
+        var retryBtn = itemEls[0];
+        if (retryBtn) retryBtn.title = count > 0 ? '重新加载未显示的图片（' + count + ' 张）' : '';
         if (trigger) {
-            trigger.title = count > 0 ? '重新加载未显示的图片（' + count + ' 张）' : '';
             if (count > 0) trigger.classList.add('show'); else trigger.classList.remove('show');
         }
     }

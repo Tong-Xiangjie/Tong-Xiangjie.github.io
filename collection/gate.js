@@ -649,14 +649,16 @@
             var bg = steamParseColor(cs.getPropertyValue('--gate-in-bg')) || [255, 255, 255];
             var fg = steamParseColor(cs.getPropertyValue('--gate-in-fg')) || [31, 35, 40];
             var dark = (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) < 128;
-            var steam = dark ? steamMix(bg, [255, 255, 255], 0.07) : steamMix(bg, [0, 0, 0], 0.035);
+            // 配色对齐 lab SteamLogin 的 TONES：
+            //   浅色：白雾（milk .42）+ 文字 blur 6px、透明度 .42；深色：磨砂玻璃更均匀更淡
+            //   （milk .06、文字 blur 6px、透明度 .5）。未擦开时数字只剩模糊影子。
+            var steam = dark ? steamMix(bg, [255, 255, 255], 0.10) : steamMix(bg, [255, 255, 255], 1);
             tone = {
                 clear: steamRgb(bg),
                 steam: steamRgb(steam),
-                // 雾面文字仍要看得清（verify-gate 有输入框文字反差断言）：只蒙一层薄雾 + 轻微柔化
-                milk: dark ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.07)',
-                wisps: dark ? [0.06, 0.04] : [0.55, 0.32],
-                alpha: 0.96,
+                milk: dark ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.42)',
+                wisps: dark ? [0.12, 0.08] : [0.85, 0.55],
+                blur: dark ? 0.5 : 0.42,
                 ink: steamRgb(fg),
                 placeholder: steamRgb(fg, 0.45)
             };
@@ -761,11 +763,13 @@
             if (placeholder) write(cx, placeholder, -1, tone.placeholder); else write(cx, text, caret, tone.ink);
             fx.clearRect(0, 0, W, H);
             fx.fillStyle = tone.steam; fx.fillRect(0, 0, W, H);
-            fx.filter = 'blur(0.4px)';
-            fx.globalAlpha = tone.alpha;
-            if (placeholder) write(fx, placeholder, -1, tone.placeholder); else write(fx, text, caret, tone.ink);
+            fx.filter = 'blur(6px)';
+            fx.globalAlpha = tone.blur;
+            if (!placeholder) write(fx, text, caret, tone.ink);
             fx.filter = 'none'; fx.globalAlpha = 1;
             fx.fillStyle = tone.milk; fx.fillRect(0, 0, W, H);
+            // 占位提示不是秘密：擦雾前后都清晰显示，方便知道该输什么
+            if (placeholder) write(fx, placeholder, -1, tone.placeholder);
         }
 
         function rub(p, radius) {
