@@ -1,6 +1,230 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
+    <!-- gate:begin（collection 站入口门禁：由 `node collection/tools/gate.mjs apply` 注入，请勿手改） -->
+    <meta name="robots" content="noindex,nofollow">
+    <style id="collection-gate-guard">
+    /* ★ 兜底隐藏：门禁没放行之前整页不可见。这段 CSS 就写在 <head> 里，
+       所以**关掉 JavaScript 也进不去**（而且下面 ::before 那句提示照样显示）。
+       用 visibility 而不是 display:none：display:none 会让布局塌成 0，
+       连提示本身都画不出来，用户只看到一片白。 */
+    html:not(.gate-ok) {
+        visibility: hidden !important;
+    }
+    /* ★★ 主题只有一个来源：下面五组「--gate-*」变量块（默认兜底 + 系统浅/暗 + 站点浅/暗）。
+       每一组里**背景与图标必然成对** —— 同一组选择器同时给出 --gate-bg 与 --gate-icon，
+       组件层只消费变量、自己一个颜色都不写。于是"背景判成浅色、图标却带着暗色的
+       invert(1)"这类**白底白画**在结构上不可能再发生。
+       用户实测过的坑正是这个：背景同时写在 @media (prefers-color-scheme) 与
+       html[data-color-scheme] 两套来源里，图标却只写在媒体查询那一套里 ⇒
+       "系统暗色 + 站点主题浅色"时背景 #f6f7f9（浅）配上 invert(1)（白）⇒ 白底白画。
+       要加主题或改配色，只动这五组；组件层一个字都不用碰。 */
+    :root {
+        /* 浅色（默认 / 兜底） */
+        --gate-bg: #f6f7f9;
+        --gate-fg: #1f2328;
+        --gate-icon: brightness(0);                   /* 原画颜色不许被依赖 → 一律纯黑 */
+        --gate-in-bg: #ffffff;
+        --gate-in-fg: #1f2328;
+        --gate-in-bd: #9aa3ad;
+        --gate-btn-bg: #1f2328;
+        --gate-btn-fg: #f6f7f9;
+    }
+    /* ① 系统偏好：浅色 —— 背景 + 图标成对（同一组选择器） */
+    @media (prefers-color-scheme: light) {
+        :root {
+            --gate-bg: #f6f7f9;
+            --gate-fg: #1f2328;
+            --gate-icon: brightness(0);
+            --gate-in-bg: #ffffff;
+            --gate-in-fg: #1f2328;
+            --gate-in-bd: #9aa3ad;
+            --gate-btn-bg: #1f2328;
+            --gate-btn-fg: #f6f7f9;
+            }
+    }
+    /* ① 系统偏好：暗色 —— 背景 + 图标成对 */
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --gate-bg: #14171c;
+            --gate-fg: #e8eaed;
+            --gate-icon: brightness(0) invert(1);     /* 强制纯白 */
+            --gate-in-bg: #1b1f26;
+            --gate-in-fg: #e8eaed;
+            --gate-in-bd: #5b6673;
+            --gate-btn-bg: #e8eaed;
+            --gate-btn-fg: #14171c;
+            }
+    }
+    /* ② 站点主题 html[data-color-scheme]（优先级高于媒体查询，所以**必须自带图标**）：
+          暗色 —— 背景 + 图标成对 */
+    html[data-color-scheme="dark"] {
+        --gate-bg: #14171c;
+        --gate-fg: #e8eaed;
+        --gate-icon: brightness(0) invert(1);
+        --gate-in-bg: #1b1f26;
+        --gate-in-fg: #e8eaed;
+        --gate-in-bd: #5b6673;
+        --gate-btn-bg: #e8eaed;
+        --gate-btn-fg: #14171c;
+    }
+    /* ② 站点主题：浅色 —— 背景 + 图标成对
+          （少写 --gate-icon 这一行，就是用户实测到的"白底白画"） */
+    html[data-color-scheme="light"] {
+        --gate-bg: #f6f7f9;
+        --gate-fg: #1f2328;
+        --gate-icon: brightness(0);
+        --gate-in-bg: #ffffff;
+        --gate-in-fg: #1f2328;
+        --gate-in-bd: #9aa3ad;
+        --gate-btn-bg: #1f2328;
+        --gate-btn-fg: #f6f7f9;
+    }
+    /* 关 JS（或脚本还没跑完）时的提示：画在根元素上，不依赖 body 是否存在。
+       背景/前景全部取自上面那组变量 ⇒ 与图标**必然同源**。 */
+    html:not(.gate-ok):not(.gate-denied)::before {
+        content: "暂无访问权限";
+        visibility: visible !important;
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 2147483000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        text-align: center;
+        background: var(--gate-bg);
+        color: var(--gate-fg);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+    }
+    /* 脚本把页面内容换掉之后的那只盒子（document.write 出来的新文档里用的是同一套类名）；
+       它是整页唯一允许露出来的东西。 */
+    .gate-denied-box,
+    .gate-denied-box * {
+        visibility: visible !important;
+    }
+    .gate-denied-box {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 2147483000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        text-align: center;
+        background: var(--gate-bg);
+        color: var(--gate-fg);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+        -webkit-user-select: text;
+        user-select: text;
+    }
+    /* 未授权页的图标：collection/block.svg（站点主人自己画的画）。
+       **原画颜色不许被依赖**：描边现在是纯黑，但用户随时可能改色，
+       所以用 filter 强制成纯黑/纯白；而 filter 与背景来自**同一组变量**（见上面那段说明）。 */
+    .gate-denied-box .gate-denied-icon {
+        display: block;
+        width: 160px;
+        max-width: 60vw;
+        height: auto;
+        margin: 0 0 1.1rem;
+        filter: var(--gate-icon);
+    }
+    .gate-denied-box .gate-denied-text {
+        margin: 0;
+        max-width: 100%;
+    }
+    /* 口令输入框（用户主动要求）：只是省掉"链接里的 #k= 被聊天软件吃掉"的麻烦，
+       **不增加任何安全性**。窄屏（375px）靠 flex + min-width:0 保证不横向溢出。 */
+    .gate-denied-box .gate-denied-form {
+        display: flex;
+        gap: .5rem;
+        width: 100%;
+        max-width: 20rem;
+        margin: 1.25rem 0 0;
+    }
+    .gate-denied-box .gate-denied-input,
+    .gate-denied-box .gate-denied-submit {
+        /* 输入框与按钮**等高**（2rem = 32px，box-sizing:border-box 把边框算进去）、
+           **同圆角**、内边距收紧 —— 改前是 padding .5rem + font 1rem，实测 43.59px 高，
+           现在压到 32px。用户要的"矮一点"指的是**高度**，不是字号。 */
+        box-sizing: border-box;
+        height: 2rem;
+        line-height: 1;
+        font-family: inherit;
+        border-radius: .375rem;
+    }
+    .gate-denied-box .gate-denied-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0 .55rem;
+        /* ★ 输入框字号**必须 ≥16px**：iOS Safari 对 font-size < 16px 的输入框，
+           聚焦时会**自动放大整页**（页面会跳一下、还得手动缩回去）。
+           所以这里固定 1rem，不要为了"看起来更小"往下调。 */
+        font-size: 1rem;
+        border: 1px solid var(--gate-in-bd);
+        background: var(--gate-in-bg);
+        color: var(--gate-in-fg);
+    }
+    .gate-denied-box .gate-denied-submit {
+        flex: 0 0 auto;
+        padding: 0 .8rem;
+        /* 按钮不可聚焦、不触发 iOS 自动放大，所以可以比输入框小一号（高度仍与输入框一致） */
+        font-size: .875rem;
+        border: 1px solid var(--gate-btn-bg);
+        background: var(--gate-btn-bg);
+        color: var(--gate-btn-fg);
+        cursor: pointer;
+    }
+    /* 注意：这里**没有** .gate-denied-error 之类的错误文本样式 —— 输错口令走原生 alert()，
+       页面上不放任何错误文本 ⇒ 一次失败尝试零版面变化（图片不会移位）。 */
+    .gate-denied-box [hidden] {
+        display: none !important;
+    }
+    </style>
+    <script id="collection-gate-boot">
+    /* ★ 必须同步、必须放在 <head> 最前面：命中下面任意一条就立刻放行，用户看不到任何延迟。
+       ① 本地开发（localhost / 127.0.0.1 / ::1）—— 46 个回归套件全靠它，少一条就全红；
+       ② file: 协议 —— 双击打开本地 HTML 文件（站点主人的习惯用法，也必须能用）；
+       ③ 本机已通过校验：localStorage 里的"标记"等于**当前令牌哈希的前 16 位**。
+          标记与哈希绑定，所以 gate.mjs new 换令牌之后，所有老设备自动失效。
+          ④ ★ 例外：URL 里带 share 令牌时**不许**在这里放行 —— 带着分享链接进站，
+             这一趟必须由 gate.js 按分享规则判（范围/有效期），管理员也不例外。
+             否则"本机有全站标记"的浏览器会在 <head> 就被放行，gate.js 里的分享判定
+             整段不执行 ⇒ 同一链接在装了标记的浏览器里畅通无阻、在干净浏览器里被拒，
+             用户看到的就是"是否被拒绝和浏览器有关"。
+       ⚠ ①②只加 gate-ok 类，**不写 localStorage 标记** —— 免得本地放行污染线上判定。
+       ⚠ 下面这个 MARK 字面量由 gate.mjs apply 写成 collection/gate.js 里
+          GATE_HASHES[0] 的前 16 位，别手改。 */
+    (function () {
+        try {
+            var html = document.documentElement;
+            var host = location.hostname.replace(/^\[|\]$/g, '');
+            // 本地开发与本地文件打开一律放行（与 collection/gate.js 里那份判定一致）
+            if (location.protocol === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '::1') {
+                html.classList.add('gate-ok');
+                return;
+            }
+            // ★ 带分享令牌时不能在这里放行：交给 gate.js 按分享规则判（见上面 ④）。
+            //   查 search 与 hash 两处，与 gate.js 的"片段优先、查询串兜底"一致。
+            var hasShare = (location.search + location.hash).indexOf('share=') >= 0;
+            if (!hasShare && localStorage.getItem('collection-gate') === '63bccacf1f6ddf9a') { html.classList.add('gate-ok'); }
+        } catch (e) { /* 隐私模式下 localStorage 会抛，忽略即可 */ }
+    })();
+    </script>
+    <script src="../share-core.js?v=01eb1370"></script>
+    <script src="../gate.js?v=0dd53fdd"></script>
+    <!-- gate:end -->
 <title>加载动画 · 方案汇总</title>
 <style>
   body {

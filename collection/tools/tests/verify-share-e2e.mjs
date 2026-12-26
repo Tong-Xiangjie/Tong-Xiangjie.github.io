@@ -168,6 +168,13 @@ async function main() {
         await send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers: mods, windowsVirtualKeyCode: 83, nativeVirtualKeyCode: 83, code: 'KeyS', key: 'S' });
         await sleep(900);
     };
+    // 分享入口已从快捷键改成右下角液体气泡菜单：点开悬浮球 → 等「分享」气泡露出来 → 点它
+    const openShare = async () => {
+        await evalJs("(()=>{const t=document.getElementById('imgRetryFab'); if(t) t.click(); return true;})()");
+        await sleep(800);
+        await evalJs("(()=>{const b=document.querySelector('.lp-item[data-icon=\"share\"]'); if(b && b.hasAttribute('data-shown')) b.click(); return true;})()");
+        await sleep(700);
+    };
     const closeShareDialog = () => evalJs("(()=>{const b=document.querySelector('#shareClose'); if(b) b.click(); return true;})()");
     const mark = () => evalJs(`localStorage.setItem('collection-gate', '${adminMark}')`);
     const unmark = () => evalJs("localStorage.removeItem('collection-gate'); sessionStorage.clear()");
@@ -245,7 +252,9 @@ async function main() {
     check('admin cannot escape either (in-page #settings)', (await inPage(n++, 'settings')) === 'deny');
     await load(n++, 'notes/commemorative');
     await hotkey();
-    check('hotkey does NOT open share dialog while in share mode', (await evalJs("!!document.querySelector('.share-mask')")) === false);
+    check('shortcut does NOT open share dialog while in share mode', (await evalJs("!!document.querySelector('.share-mask')")) === false);
+    await openShare();
+    check('liquid-fab share item does NOT open share dialog while in share mode', (await evalJs("!!document.querySelector('.share-mask')")) === false);
     await evalJs("document.getElementById('gate-share-exit').click()");
     await sleep(1500); await settle();
     check('after exit URL has no share=', (await evalJs("location.search.indexOf('share=')>=0")) === false, String(await evalJs('location.href')));
@@ -256,8 +265,8 @@ async function main() {
     check('admin sees 以管理员身份进入', (await evalJs("document.body.innerText.includes('以管理员身份进入')")) === true);
     await send('Page.navigate', { url: `http://${HOST}:${port}${PAGE}` });
     await settle();
-    await hotkey();
-    check('hotkey opens share dialog on owner page (default tier selected)',
+    await openShare();
+    check('liquid-fab share item opens share dialog on owner page (default tier selected)',
         (await evalJs("!!document.querySelector('.share-mask')")) === true && (await evalJs("!!document.querySelector('.share-tier.on')")) === true);
     await unmark();
     await load(n++, 'settings');
@@ -266,9 +275,7 @@ async function main() {
     check('recipient sees no exit button', (await evalJs("!!document.getElementById('gate-share-exit')")) === false);
     check('recipient page is still scoped', (await evalJs("document.querySelectorAll('.gate-share-locked').length")) > 100);
 
-    console.log('=== 6. 快捷键：Ctrl/Cmd+Shift+S 与 Alt+Shift+S ===');
-    // Edge 的 Ctrl+Shift+S 是浏览器自带的「网页捕获」、Firefox 是「截图」，网页挡不住，
-    // 所以备用组合键 Alt+Shift+S 必须同样可用；两套在分享模式下都必须被吃掉。
+    console.log('=== 6. 分享入口：右下角液体气泡菜单（快捷键已移除） ===');
     await mark();
     // ★ 必须把上一步的分享会话清掉：sessionStorage 跨同标签页导航存活，
     //   留着它 gate.js 会当成"还在分享模式"把快捷键吃掉（这本身也是个真实缺陷：
@@ -284,24 +291,23 @@ async function main() {
         + '  shareOpenDialog=' + await evalJs("typeof shareOpenDialog")
         + '  mask=' + await evalJs("!!document.querySelector('.share-mask')"));
     await hotkey(10);
-    check('完整站点：Ctrl+Shift+S 打开分享窗', (await evalJs("!!document.querySelector('.share-mask')")) === true);
-    await closeShareDialog(); await sleep(400);
-    await hotkey(9);
-    check('完整站点：Alt+Shift+S 打开分享窗（Edge/Firefox 用这个）', (await evalJs("!!document.querySelector('.share-mask')")) === true);
+    check('完整站点：Ctrl+Shift+S 快捷键已移除（不再打开分享窗）', (await evalJs("!!document.querySelector('.share-mask')")) === false);
+    await openShare();
+    check('完整站点：点液体气泡菜单里的「分享」打开分享窗', (await evalJs("!!document.querySelector('.share-mask')")) === true);
     await closeShareDialog(); await sleep(400);
     await load(n++, 'notes/commemorative');
     await waitFor("document.querySelectorAll('.gate-share-locked').length>100", 12000);
     await hotkey(10);
-    check('分享模式：Ctrl+Shift+S 被吃掉（不能再分享）', (await evalJs("!!document.querySelector('.share-mask')")) === false);
-    await hotkey(9);
-    check('分享模式：Alt+Shift+S 也被吃掉', (await evalJs("!!document.querySelector('.share-mask')")) === false);
+    check('分享模式：快捷键不会打开分享窗', (await evalJs("!!document.querySelector('.share-mask')")) === false);
+    await openShare();
+    check('分享模式：菜单里的「分享」也不会打开分享窗', (await evalJs("!!document.querySelector('.share-mask')")) === false);
     await unmark();
 
     console.log('=== 7. UI：一排档位 / 复制成功淡入淡出 / 进出动画 / 自绘时间 / 永久 ===');
     await unmark(); await mark();
     await send('Page.navigate', { url: `http://${HOST}:${port}${PAGE}` });
     await settle();
-    await hotkey(10);
+    await openShare();
     check('弹窗出现且带 on 类（淡入动画的终点类）', (await evalJs("!!document.querySelector('.share-mask.on')")) === true);
     const rows = await evalJs("[...document.querySelectorAll('.share-tier')].map(b=>Math.round(b.getBoundingClientRect().top)).join(',')");
     const tops = String(rows).split(',').map(Number);

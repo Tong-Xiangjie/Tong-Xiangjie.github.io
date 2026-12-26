@@ -1,18 +1,17 @@
 /* ============================================================================
-   分享窗口 —— Ctrl+Shift+S（Edge/Firefox 用 Alt+Shift+S）
+   分享窗口 —— 入口在右下角液体气泡菜单（liquid-fab.js 的「分享」动作）
    ----------------------------------------------------------------------------
-   · 范围：**按下快捷键那一刻的深链**（buildRoute()）折算成"到分类为止"的前缀，
+   · 范围：**打开窗口那一刻的深链**（buildRoute()）折算成"到分类为止"的前缀，
      窗口里会同时显示「当前所在深链」和「分享可见范围」两行，复制前可以核对。
    · 时效：1 小时 / 1 天（默认）/ 7 天 / 30 天 / 自定义到某天某时某分 / 永久
      （永久 = 不写 e，靠 gate.mjs new 轮换站点令牌来撤销）。
    · 链接：{origin}{pathname}?share=<payload>#<当前所在深链>
      —— query 归门禁、hash 归路由（顺序不能反，URL 规范里 query 必须在 hash 前）。
 
-   ★ 快捷键为什么在**捕获阶段**、并且 stopPropagation：
-     toolbox.js 的 Ctrl+B/I/U/S 分支**没有检查 shiftKey**（toolbox.js:8507），
-     所以工具箱里按 Ctrl+Shift+S 会被它当成「删除线」吃掉。toolbox.js 在保护名单上，
-     不去改它；改用 window 捕获阶段注册 —— 捕获比目标/冒泡都早，先一步 stopPropagation，
-     事件根本到不了工具箱那层。这样「Ctrl+Shift+S = 分享」在任何界面里语义都成立。
+   ★ 分享快捷键（Ctrl+Shift+S / Alt+Shift+S）已按用户要求移除：
+     入口统一收进右下角液体气泡菜单，手机上也能分享。
+   ★ 分享模式下（window.__gateShareMode，由 gate.js 的 allowShare 置位）不能再分享：
+     shareOpenDialog 直接返回，与原来"快捷键被吃掉"同义。
 
    ★ 视觉（本轮按用户要求做的五件事）：
      1) 弹窗出现/退出都有动画（遮罩淡入淡出 + 面板轻微上浮/回落），
@@ -418,6 +417,8 @@ function sharePickHide(mask, revert) {
 }
 
 function shareOpenDialog() {
+    // 分享模式下不能再分享（原先是快捷键被 gate.js 吃掉；现在入口是液体气泡菜单里的「分享」）
+    if (window.__gateShareMode) return;
     shareEnsureStyle();
     if (shareDialogEl) { shareRefresh(); return; }
     shareClosing = false;
@@ -686,24 +687,6 @@ function shareFallbackCopy(url) {
     return '请手动复制（已全选）';
 }
 
-// ── 快捷键：window 捕获阶段，先于工具箱那层 ────────────────────────────────
-// ★ 两套组合键：Ctrl/Cmd+Shift+S（Chrome/Chromium 可用）与 Alt+Shift+S（备用）。
-//   为什么必须有第二套：Edge 把 Ctrl+Shift+S 绑给了浏览器自带的「网页捕获」、
-//   Firefox 绑给了「截图」—— 那是**浏览器级**快捷键，网页 side 的 preventDefault
-//   挡不住（用户实测：Edge 里按 Ctrl+Shift+S 弹的是截图，不是我们的分享窗）。
-//   Alt+Shift+S 三家浏览器都没占用，也不与 Windows 输入法切换（Alt+Shift 松开才切）打架。
-//   想改组合键就改这里 + gate.js 里 shareBlockReshare 的两处判定，两边必须一致，
-//   否则分享模式下会出现"按了没反应但也没被拦住"的缝。
-function shareShortcutHandler(e) {
-    var k = String(e.key || '').toLowerCase();
-    if (k !== 's') return;                                   // 只认 S，别的组合一律放过
-    var ctrlCombo = (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey;
-    var altCombo = e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey;
-    if (!ctrlCombo && !altCombo) return;
-    // ★ 抢在所有人之前：toolbox.js:8507 的 Ctrl+B/I/U/S 分支不检查 shiftKey，
-    //   不 stopPropagation 的话在工具箱里会同时触发"删除线"。
-    e.preventDefault();
-    e.stopPropagation();
-    if (shareDialogEl) shareCloseDialog(); else shareOpenDialog();
-}
-window.addEventListener('keydown', shareShortcutHandler, true);
+// ── 分享入口：右下角液体气泡菜单（liquid-fab.js）的「分享」动作 ──────────────
+// 原先这里注册了 Ctrl+Shift+S / Alt+Shift+S 快捷键；用户要求删掉快捷键、统一走菜单，
+// 所以本文件不再监听任何键盘事件（分享窗口本身仍保留 Esc / 点遮罩关闭）。

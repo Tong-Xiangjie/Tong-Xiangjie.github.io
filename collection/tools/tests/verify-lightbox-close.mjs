@@ -1060,7 +1060,15 @@ async function sec11(T) {
       const fab = document.getElementById('imgRetryFab');
       if (!fab) return JSON.stringify({ err: '没有 #imgRetryFab' });
       const wasFailed = el.classList.contains('img-failed');
+      // 悬浮球现在是液体气泡菜单：点开 → 等「重新加载图片」气泡露出来 → 点它
       fab.click();
+      let retryItem = null;
+      for (let i = 0; i < 30; i++) {
+        retryItem = document.querySelector('.lp-item[data-icon="retry"]');
+        if (retryItem && retryItem.hasAttribute('data-shown')) break;
+        await new Promise(r => setTimeout(r, 60));
+      }
+      if (retryItem) retryItem.click();
       for (let i = 0; i < 80; i++) { if (el.complete && el.naturalWidth > 0) break; await new Promise(r => setTimeout(r, 100)); }
       // ★ 等失败队列稳定（别的图可能也在重试）。同一页上**可能还有别的图**因为文件缺失
       //   而加载不出来 —— 那是数据质量问题，不是本节要验的行为，所以本节量的是

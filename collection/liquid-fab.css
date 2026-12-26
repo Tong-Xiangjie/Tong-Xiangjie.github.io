@@ -1,0 +1,167 @@
+/* ============================================================================
+   liquid-fab.css —— 右下角「液体气泡」悬浮球（Liquid stack 竖排版）
+   结构与几何在 liquid-fab.js 里动态建立；这里只管样式与图标动效。
+   ----------------------------------------------------------------------------
+   · .lp-fab 定位在按钮圆心（right:44px / bottom:100px ⇒ 按钮右缘距右 16px、
+     下缘距底 72px，与原来的图片重试悬浮球同位置）。
+   · 配色跟随站点主题色 --theme（白天黑夜都是主题色气泡 + 白图标，不再黑白反转）；
+     JS 会把当前主题色写进 --lp-fill（WebGL 关闭时的降级与角标也用它）。
+   · 拿不到 WebGL 时 .lp-fallback 用 CSS 画圆。
+   ========================================================================== */
+.lp-fab {
+    position: fixed;
+    right: 44px;
+    bottom: 100px;
+    width: 0;
+    height: 0;
+    z-index: 900;
+    --lp-fill: var(--theme, #1677ff);
+    --lp-ink: rgba(255, 255, 255, .95);
+    -webkit-tap-highlight-color: transparent;
+}
+.lp-fab, .lp-fab * { box-sizing: border-box; }
+
+.lp-canvas {
+    position: absolute;
+    left: -60px;
+    top: -168px;
+    width: 120px;
+    height: 206px;
+    max-width: none;
+    display: block;
+    pointer-events: none;
+}
+
+.lp-button {
+    position: absolute;
+    left: -28px;
+    top: -28px;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--lp-ink);
+    cursor: pointer;
+    outline: none;
+    display: grid;
+    place-items: center;
+}
+.lp-button:focus-visible { box-shadow: 0 0 0 2px var(--lp-fill), 0 0 0 4px var(--lp-ink); }
+.lp-mark { display: grid; place-items: center; width: 100%; height: 100%; }
+.lp-mark svg { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+
+.lp-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.lp-item {
+    position: absolute;
+    left: -24px;
+    top: -24px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--lp-ink);
+    cursor: pointer;
+    outline: none;
+    pointer-events: none;
+}
+.lp-item[data-shown] { pointer-events: auto; }
+.lp-item:focus-visible { box-shadow: inset 0 0 0 2px var(--lp-ink); }
+
+/* 图标从模糊里长出来，离开时更快地缩回去 */
+.lp-glyph {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.75;
+    opacity: 0;
+    filter: blur(6px);
+    scale: .5;
+    translate: 0 6px;
+    transition: opacity .1s ease, filter .12s ease, scale .14s cubic-bezier(.4, 0, 1, 1), translate .14s ease;
+}
+.lp-item[data-shown] .lp-glyph {
+    opacity: .78;
+    filter: blur(0);
+    scale: 1;
+    translate: 0 0;
+    transition: opacity .24s ease, filter .28s ease, scale .44s cubic-bezier(.34, 1.45, .5, 1), translate .38s cubic-bezier(.22, 1, .36, 1);
+}
+.lp-item[data-shown][data-hover] .lp-glyph { opacity: 1; scale: 1.08; }
+.lp-item[data-shown]:active .lp-glyph { scale: .88; transition-duration: .08s; }
+
+/* 悬停时图标自己的小动画：重载整只图标绕中心转一圈、分享的圆点弹一下、连线描出来 */
+/* ★ 重载必须转整个 svg（弧线 + 箭头一起转）：拆开各自 transform-origin:center 会变成
+   弧和箭头绕各自包围盒中心分开转。 */
+.lp-item[data-play][data-icon="retry"] .lp-glyph { transform-origin: 50% 50%; animation: lp-spin .7s cubic-bezier(.3, .7, .4, 1); }
+.lp-item[data-play][data-icon="share"] [data-part="dot"] { transform-box: fill-box; transform-origin: center; animation: lp-pop .5s cubic-bezier(.3, .7, .4, 1); }
+.lp-item[data-play][data-icon="share"] [data-part="line"] { stroke-dasharray: 1 1; animation: lp-draw .5s cubic-bezier(.45, 0, .2, 1); }
+@keyframes lp-spin { 0% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
+@keyframes lp-pop { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes lp-draw { from { stroke-dasharray: 0 1; } to { stroke-dasharray: 1 1; } }
+
+/* 角标：失败图数量（>0 才显示） */
+.lp-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .95);
+    color: var(--theme, #1677ff);
+    font: 700 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+    pointer-events: none;
+}
+.lp-badge[hidden] { display: none; }
+.lp-item-badge {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .95);
+    color: var(--theme, #1677ff);
+    font: 700 9px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.lp-item-badge[hidden] { display: none; }
+
+/* 无 WebGL 时的降级：CSS 画圆（同样半透明，不挡底下文字） */
+.lp-fab.lp-fallback .lp-canvas { display: none; }
+.lp-fab.lp-fallback .lp-button {
+    background: color-mix(in srgb, var(--lp-fill) 78%, transparent);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .22);
+}
+.lp-fab.lp-fallback .lp-item[data-shown] { background: color-mix(in srgb, var(--lp-fill) 78%, transparent); }
+.lp-fab.lp-fallback .lp-item { color: var(--lp-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+    .lp-glyph { transition-duration: 0s; }
+    .lp-item[data-play] .lp-glyph,
+    .lp-item[data-play] [data-part] { animation: none; }
+}

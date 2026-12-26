@@ -224,8 +224,8 @@
         } catch (e) { /* 隐私模式下 localStorage 会抛，忽略即可 */ }
     })();
     </script>
-    <script src="./share-core.js?v=8e3a8447"></script>
-    <script src="./gate.js?v=a9d88c20"></script>
+    <script src="./share-core.js?v=01eb1370"></script>
+    <script src="./gate.js?v=0dd53fdd"></script>
     <!-- gate:end -->
     <title>铜の币纪主站</title>
     <script>
@@ -359,6 +359,10 @@
     <link rel="stylesheet" href="ocr-tool.css">
     <!-- ★ 「评级标签」弹窗（离线预识别结果查看器）的样式，同样只用 .lt- 前缀。 -->
     <link rel="stylesheet" href="label-tool.css">
+    <!-- ★ 右下角液体气泡悬浮球（Liquid plus）：.lp- 前缀，整合「重新加载图片」与「分享」。 -->
+    <link rel="stylesheet" href="liquid-fab.css">
+    <!-- ★ 外币板块国家地标动画（.fl- 前缀）。 -->
+    <link rel="stylesheet" href="foreign-landmarks.css">
     <!-- ★ Hammer.js 只服务于灯箱的双指缩放（category-view.js initPinchZoom，打开弹窗时才调用）。
          A3：已改为本地 vendor/hammer.min.js（同一份 2.0.8 构建，20.3KB）——
          站内从此没有任何外部依赖：CDN 被墙/抽风时不会再"静默丢失缩放功能"，
@@ -772,10 +776,20 @@
 <!-- ========== ★ 深链接路由（hash，无需服务端配合） ========== -->
 <script src="router.js?v=20261210l"></script>
 
-<!-- ========== ★ 分享窗口（Ctrl+Shift+S）==========
-     依赖 router.js 的 buildRoute()/parseRoute() 来算"按下快捷键那一刻的深链"，
+<!-- ========== ★ 分享窗口 ==========
+     入口是右下角液体气泡菜单（liquid-fab.js）里的「分享」（原 Ctrl+Shift+S 快捷键已移除）。
+     依赖 router.js 的 buildRoute()/parseRoute() 来算"打开窗口那一刻的深链"，
      所以必须排它后面。令牌那一层的纯函数在 share-core.js（head 里、gate.js 之前）。 -->
 <script src="share.js"></script>
+
+<!-- ========== ★ 右下角液体气泡悬浮球（Liquid plus）==========
+     点开后有「重新加载图片」（重试失败图）与「分享」两个动作；
+     它取代了原来只在缺图时出现的 #imgRetryFab（触发按钮仍沿用这个 id）。
+     main.js 调 setupImageRetry() 时会用 LiquidFab.create() 建立它，所以排在 main.js 之前。 -->
+<script src="liquid-fab.js"></script>
+
+<!-- ========== ★ 外币板块：国家地标动画 ========== -->
+<script src="foreign-landmarks.js"></script>
 
 <!-- ========== 入口 ========== -->
 <script src="main.js"></script>

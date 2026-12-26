@@ -1,0 +1,24 @@
+/* ============================================================================
+   foreign-landmarks.css —— 外币板块分组标题里的国家地标动画（.fl- 前缀）
+   ========================================================================== */
+.search-group-header--land {
+    min-height: 58px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+.search-group-header--land .count {
+    margin-left: 8px;
+}
+.fl-canvas {
+    display: block;
+    flex: none;
+    margin-left: auto;
+    width: clamp(76px, 26vw, 108px);
+    height: auto;
+    aspect-ratio: 232 / 124;
+    max-width: 48vw;
+    pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .fl-canvas { opacity: .95; }
+}

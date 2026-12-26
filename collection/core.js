@@ -2022,27 +2022,40 @@ function setupImageRetry() {
         }
     }, true);
 
-    retryFab = document.createElement('div');
-    retryFab.id = 'imgRetryFab';
-    retryFab.className = 'img-retry-fab';
-    retryFab.innerHTML = '<span class="fab-icon">⟳</span><span class="fab-count" id="imgRetryCount"></span>';
-    retryFab.onclick = () => { retryFailedImages(); };
-    document.body.appendChild(retryFab);
+    // ★ 右下角悬浮球改成液体气泡菜单（liquid-fab.js）：点开有「重新加载图片」与「分享」。
+    //   它由 LiquidFab.create() 建立，返回的触发按钮就是 retryFab（保留 #imgRetryFab 与 .show 类，
+    //   外面判断"有没有失败图"的口径不变）。脚本没加载出来时退回原来的纯重试圆球。
+    if (window.LiquidFab && typeof window.LiquidFab.create === 'function') {
+        retryFab = window.LiquidFab.create({
+            onRetry: function () { retryFailedImages(); }
+        });
+    } else {
+        retryFab = document.createElement('div');
+        retryFab.id = 'imgRetryFab';
+        retryFab.className = 'img-retry-fab';
+        retryFab.innerHTML = '<span class="fab-icon">⟳</span><span class="fab-count" id="imgRetryCount"></span>';
+        retryFab.onclick = () => { retryFailedImages(); };
+        document.body.appendChild(retryFab);
+    }
     updateRetryFab();
 }
 
 function updateRetryFab() {
     if (!retryFab) return;
-    const has = failedImages.size > 0;
+    const count = failedImages.size;
+    const has = count > 0;
+    retryFab.classList.toggle('show', has);
+    if (window.LiquidFab && typeof window.LiquidFab.setRetryCount === 'function') {
+        window.LiquidFab.setRetryCount(count);
+        return;
+    }
     if (has) {
-        retryFab.classList.add('show');
-        const count = failedImages.size;
         const countEl = retryFab.querySelector('.fab-count');
-        countEl.textContent = count > 999 ? '999+' : String(count);
-        countEl.style.fontSize = count > 999 ? '8px' : (count > 99 ? '9px' : (count > 9 ? '10px' : '12px'));
+        if (countEl) {
+            countEl.textContent = count > 999 ? '999+' : String(count);
+            countEl.style.fontSize = count > 999 ? '8px' : (count > 99 ? '9px' : (count > 9 ? '10px' : '12px'));
+        }
         retryFab.title = '重新加载未显示的图片（' + count + ' 张）';
-    } else {
-        retryFab.classList.remove('show');
     }
 }
 

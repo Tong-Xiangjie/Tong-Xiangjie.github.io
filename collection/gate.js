@@ -204,6 +204,13 @@
         // 注意：这里**没有** .gate-denied-error 之类的错误文本样式 —— 错误提示走 alert()。
         // [hidden] 只留给"拿不到 crypto.subtle 就把整个表单藏起来"那条路。
         '.gate-denied-box [hidden]{display:none !important;}',
+        // ★ 起雾玻璃口令框（Steam password）：输入框包进 .gate-glass，里面叠一层 canvas 画雾气。
+        //   注意：这几条选择器**不能**出现上面那五个组件类名（verify-gate 会逐字比对两份 CSS 的
+        //   组件选择器集合，多一条带组件名的规则就会红）；输入框的透明化由 initSteamGlass 用
+        //   行内样式完成，尺寸/圆角/字号仍沿用上面那条 .gate-denied-input 规则。
+        '.gate-denied-box .gate-glass{position:relative;flex:1 1 auto;min-width:0;display:block;height:2rem;}',
+        '.gate-denied-box .gate-glass-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:.375rem;pointer-events:none;}',
+        '.gate-glass ::placeholder{color:transparent;}',
         // ★ 解锁成功后的"正在进入…"与兜底入口（见 enterAfterUnlock）。
         //   只在这一页"临走前"出现 ⇒ 不属于"失败尝试零位移"那条约束
         //   （零位移只管**输错口令**那条路径：那里仍然一个文本节点都不加）。
@@ -218,8 +225,13 @@
         // onsubmit="return false"：万一下面那段绑定没挂上（比如 document.open 被禁），
         // 按回车也**不会**把表单当 GET 提交走（否则地址栏会变成 ...index.html?，既难看又像"泄漏了参数"）
         + '<form class="gate-denied-form" autocomplete="off" onsubmit="return false">'
+        // 口令框外面包一层 .gate-glass，里面叠 canvas 画起雾玻璃（见 initSteamGlass）。
+        // canvas 是纯装饰（aria-hidden、无文本节点）⇒ 不改变可见文本与版面几何。
+        + '<span class="gate-glass">'
+        + '<canvas class="gate-glass-canvas" aria-hidden="true"></canvas>'
         + '<input class="gate-denied-input" type="text" placeholder="' + INPUT_PLACEHOLDER + '"'
         + ' autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="通行密钥">'
+        + '</span>'
         + '<button class="gate-denied-submit" type="submit">' + SUBMIT_TEXT + '</button>'
         + '</form>';
     // ★ 提示盒里**没有**错误文本节点：输错口令走 wrAlert()（原生对话框）。
@@ -533,6 +545,9 @@
             f.hidden = true;
             return;
         }
+        // ★ 起雾玻璃（Steam password）：只有被拒文档那份 CSS 真的生效时才启用
+        //   （document.write 被禁的兜底路径里没有 DENIED_CSS，此时保持普通输入框的样子）。
+        try { initSteamGlass(root, inp); } catch (eSteam) { }
         var busy = false;
         // ★ 看门狗：verifyToken 的 promise 正常必有回调，但"文档被换过 / 上下文被中断"
         //   这类场合可能既不 resolve 也不 reject ⇒ busy 会永久停在 true ⇒ 之后**每一次**
@@ -571,6 +586,262 @@
             if (typeof f.requestSubmit === 'function') f.requestSubmit();
             else submitOnce(null);
         });
+    }
+
+    // ── 起雾玻璃口令框（Steam password）────────────────────────────────────
+    // 移植自 uilibrary.dev/lab 的 SteamLogin：口令框是一块蒙着雾气的玻璃 ——
+    // 指针划过像手指擦镜子一样擦出一块清晰区，过一会儿雾气再慢慢爬回来。
+    // 画在 canvas 上（输入框本身文字/光标透明、背景透明，只负责收键盘和光标位置）。
+    // 约束：不改输入框的尺寸/圆角/字号（verify-gate 有逐值断言），也不往页面加文本节点；
+    //       被拒文档的 CSS 没生效（document.write 被禁的兜底路径）时直接跳过，保持普通输入框。
+    var STEAM_CELL = 2, STEAM_WIPE = 14, STEAM_SWAY = 46;
+    function steamHash(x, y) { var s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+    function steamEase(t) { return t * t * (3 - 2 * t); }
+    function steamNoise(x, y) {
+        var xi = Math.floor(x), yi = Math.floor(y), u = steamEase(x - xi), v = steamEase(y - yi);
+        var a = steamHash(xi, yi), b = steamHash(xi + 1, yi), c = steamHash(xi, yi + 1), d = steamHash(xi + 1, yi + 1);
+        return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    }
+    function steamFbm(x, y) { return .6 * steamNoise(x, y) + .3 * steamNoise(x * 2.1, y * 2.1) + .1 * steamNoise(x * 4.3, y * 4.3); }
+    function steamStep(a, b, v) { return steamEase(Math.min(1, Math.max(0, (v - a) / (b - a)))); }
+    function steamParseColor(s) {
+        s = String(s || '').trim();
+        var h = /^#([0-9a-f]{6})$/i.exec(s);
+        if (h) return [parseInt(h[1].slice(0, 2), 16), parseInt(h[1].slice(2, 4), 16), parseInt(h[1].slice(4, 6), 16)];
+        var m = /^rgba?\(([^)]+)\)/i.exec(s);
+        if (m) { var p = m[1].split(','); return [parseFloat(p[0]) || 0, parseFloat(p[1]) || 0, parseFloat(p[2]) || 0]; }
+        return null;
+    }
+    function steamMix(a, b, t) { return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)]; }
+    function steamRgb(c, a) {
+        return a === undefined ? 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')' : 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+    }
+
+    function initSteamGlass(root, field) {
+        var box = root.querySelector('.gate-glass');
+        var cv = root.querySelector('.gate-glass-canvas');
+        if (!box || !cv || !cv.getContext) return;
+        // 只有被拒文档那份 CSS（DENIED_CSS）真的生效时才启用：.gate-glass 是 position:relative
+        try { if (getComputedStyle(box).position !== 'relative') return; } catch (e0) { return; }
+        var ctx = cv.getContext('2d');
+        if (!ctx) return;
+        // 输入框退到玻璃下面：文字与光标由 canvas 画（输入框仍负责聚焦/选择/输入法/测试取值）
+        field.style.position = 'absolute';
+        field.style.inset = '0';
+        field.style.width = '100%';
+        field.style.flex = 'none';
+        field.style.background = 'transparent';
+        field.style.color = 'transparent';
+        field.style.caretColor = 'transparent';
+        try { field.style.webkitTextFillColor = 'transparent'; } catch (e1) { }
+
+        var HOLD = 300, BACK = 1 / 1000;
+        var W = 1, H = 1, DPR = 2;
+        var gw, gh, fog, pace, fogged, fx, clear, cx, held, hx, mask, mx, img, vapour, steamed, sx, VW, VH;
+        var fieldFont = '', fieldLetterSpacing = 'normal', leftPad = 8;
+        var tone, toneSig = '', drawn = '';
+        var born = 0, prev = 0, last = null, wipedAt = -Infinity, frame = 0;
+        var reduceMotion = false;
+        try { reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e2) { }
+
+        function readTone() {
+            var cs = getComputedStyle(document.documentElement);
+            var bg = steamParseColor(cs.getPropertyValue('--gate-in-bg')) || [255, 255, 255];
+            var fg = steamParseColor(cs.getPropertyValue('--gate-in-fg')) || [31, 35, 40];
+            var dark = (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) < 128;
+            var steam = dark ? steamMix(bg, [255, 255, 255], 0.07) : steamMix(bg, [0, 0, 0], 0.035);
+            tone = {
+                clear: steamRgb(bg),
+                steam: steamRgb(steam),
+                // 雾面文字仍要看得清（verify-gate 有输入框文字反差断言）：只蒙一层薄雾 + 轻微柔化
+                milk: dark ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.07)',
+                wisps: dark ? [0.06, 0.04] : [0.55, 0.32],
+                alpha: 0.96,
+                ink: steamRgb(fg),
+                placeholder: steamRgb(fg, 0.45)
+            };
+            // ★ 这里不能去读 html[data-color-scheme]（门禁只负责写、不负责读 —— verify-gate 有守门）；
+            //   直接拿计算后的输入框底色/字色当"换主题了没"的指纹，换色就重画。
+            toneSig = (cs.getPropertyValue('--gate-in-bg') || '').trim() + '|' + (cs.getPropertyValue('--gate-in-fg') || '').trim();
+            drawn = '';
+        }
+
+        function layer() {
+            var c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(W * DPR));
+            c.height = Math.max(1, Math.round(H * DPR));
+            var x = c.getContext('2d');
+            x.setTransform(DPR, 0, 0, DPR, 0, 0);
+            return [c, x];
+        }
+
+        function build() {
+            var rect = box.getBoundingClientRect();
+            W = Math.max(1, Math.round(rect.width || box.offsetWidth || 200));
+            H = Math.max(1, Math.round(rect.height || box.offsetHeight || 32));
+            DPR = Math.max(2, Math.min(5, window.devicePixelRatio || 1));
+            cv.width = Math.round(W * DPR);
+            cv.height = Math.round(H * DPR);
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            gw = Math.ceil(W / STEAM_CELL);
+            gh = Math.ceil(H / STEAM_CELL);
+            fog = new Float32Array(gw * gh);
+            pace = new Float32Array(gw * gh);
+            var x, y, i;
+            for (i = 0; i < fog.length; i++) fog[i] = 1;
+            for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) pace[y * gw + x] = .35 + 1.3 * steamFbm(x * .07, y * .11);
+            var l1 = layer(); fogged = l1[0]; fx = l1[1];
+            var l2 = layer(); clear = l2[0]; cx = l2[1];
+            var l3 = layer(); held = l3[0]; hx = l3[1];
+            mask = document.createElement('canvas');
+            mask.width = gw; mask.height = gh;
+            mx = mask.getContext('2d');
+            img = mx.createImageData(gw, gh);
+            VW = W + 2 * STEAM_SWAY;
+            VH = H + 24;
+            vapour = document.createElement('canvas');
+            vapour.width = Math.max(1, Math.ceil(VW / 3));
+            vapour.height = Math.max(1, Math.ceil(VH / 3));
+            (function () {
+                var vx = vapour.getContext('2d');
+                var data = vx.createImageData(vapour.width, vapour.height);
+                var seed = Math.random() * 100;
+                for (var yy = 0; yy < vapour.height; yy++) {
+                    for (var xx = 0; xx < vapour.width; xx++) {
+                        var n = steamFbm(xx * .085 + seed, yy * .2 + seed);
+                        var k = (yy * vapour.width + xx) * 4;
+                        data.data[k] = data.data[k + 1] = data.data[k + 2] = 255;
+                        data.data[k + 3] = 255 * .62 * steamStep(.32, .78, n);
+                    }
+                }
+                vx.putImageData(data, 0, 0);
+            })();
+            var l4 = layer(); steamed = l4[0]; sx = l4[1];
+            var cs = getComputedStyle(field);
+            leftPad = parseFloat(cs.paddingLeft) || 8;
+            fieldFont = (cs.fontWeight || '400') + ' ' + (cs.fontSize || '16px') + ' ' + (cs.fontFamily || 'sans-serif');
+            fieldLetterSpacing = cs.letterSpacing || 'normal';
+            readTone();
+            born = performance.now();
+            prev = born;
+            last = null;
+            wipedAt = -Infinity;
+        }
+
+        function write(x, text, caret, color) {
+            x.font = fieldFont;
+            try { x.letterSpacing = fieldLetterSpacing; } catch (e3) { }
+            x.textBaseline = 'middle';
+            x.fillStyle = color;
+            var sxOff = field.scrollLeft || 0;
+            x.fillText(text, leftPad - sxOff, H / 2 + 1);
+            if (caret >= 0) {
+                x.fillRect(leftPad - sxOff + x.measureText(text.slice(0, caret)).width - .75, H / 2 - 11, 1.5, 22);
+            }
+        }
+
+        var typed = '', blinkFrom = 0;
+        function caretAt(now) {
+            var at = field.selectionStart == null ? 0 : field.selectionStart;
+            var key = (field.value || '') + '|' + at + '|' + (field.selectionEnd == null ? '' : field.selectionEnd);
+            if (key !== typed) { typed = key; blinkFrom = now; }
+            var shown = document.activeElement === field && field.selectionStart === field.selectionEnd && (now - blinkFrom) % 1060 < 530;
+            return shown ? at : -1;
+        }
+
+        function paint(now) {
+            var text = field.value || '';
+            var placeholder = !text ? (field.getAttribute('placeholder') || '') : '';
+            var caret = caretAt(now);
+            var key = text + '|' + (field.scrollLeft || 0) + '|' + caret + '|' + placeholder + '|' + W + 'x' + H + '|' + toneSig;
+            if (key === drawn) return;
+            drawn = key;
+            cx.clearRect(0, 0, W, H);
+            cx.fillStyle = tone.clear; cx.fillRect(0, 0, W, H);
+            if (placeholder) write(cx, placeholder, -1, tone.placeholder); else write(cx, text, caret, tone.ink);
+            fx.clearRect(0, 0, W, H);
+            fx.fillStyle = tone.steam; fx.fillRect(0, 0, W, H);
+            fx.filter = 'blur(0.4px)';
+            fx.globalAlpha = tone.alpha;
+            if (placeholder) write(fx, placeholder, -1, tone.placeholder); else write(fx, text, caret, tone.ink);
+            fx.filter = 'none'; fx.globalAlpha = 1;
+            fx.fillStyle = tone.milk; fx.fillRect(0, 0, W, H);
+        }
+
+        function rub(p, radius) {
+            var x0 = Math.max(0, Math.floor((p.x - radius) / STEAM_CELL)), x1 = Math.min(gw - 1, Math.ceil((p.x + radius) / STEAM_CELL));
+            var y0 = Math.max(0, Math.floor((p.y - radius) / STEAM_CELL)), y1 = Math.min(gh - 1, Math.ceil((p.y + radius) / STEAM_CELL));
+            for (var y = y0; y <= y1; y++) {
+                for (var x = x0; x <= x1; x++) {
+                    var d = Math.hypot((x + .5) * STEAM_CELL - p.x, (y + .5) * STEAM_CELL - p.y);
+                    if (d >= radius) continue;
+                    var i = y * gw + x;
+                    fog[i] = Math.min(fog[i], steamStep(radius * .45, radius, d));
+                }
+            }
+        }
+        function move(ev) {
+            var r = box.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            var k = W / r.width;
+            var p = { x: (ev.clientX - r.left) * k, y: (ev.clientY - r.top) * k };
+            var from = last || p, len = Math.hypot(p.x - from.x, p.y - from.y);
+            last = p;
+            wipedAt = performance.now();
+            var n = Math.max(1, Math.ceil(len / 2));
+            for (var s = 1; s <= n; s++) rub({ x: from.x + (p.x - from.x) * s / n, y: from.y + (p.y - from.y) * s / n }, STEAM_WIPE);
+        }
+        function leave() { last = null; }
+        box.addEventListener('pointermove', move);
+        box.addEventListener('pointerdown', move);
+        box.addEventListener('pointerleave', leave);
+
+        var resizeTimer = 0;
+        window.addEventListener('resize', function () {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function () { try { build(); } catch (e4) { } }, 120);
+        });
+
+        var lastToneCheck = 0;
+        function tick(now) {
+            if (!box.isConnected) return;
+            var dt = Math.min(48, now - prev);
+            prev = now;
+            // 每 400ms 对一次计算色指纹（换明暗 / 换主题时重画），不读 data-color-scheme 属性
+            if (now - lastToneCheck > 400) {
+                lastToneCheck = now;
+                var csNow = getComputedStyle(document.documentElement);
+                var sig = (csNow.getPropertyValue('--gate-in-bg') || '').trim() + '|' + (csNow.getPropertyValue('--gate-in-fg') || '').trim();
+                if (sig !== toneSig) readTone();
+            }
+            paint(now);
+            if (now - wipedAt > HOLD) {
+                for (var i = 0; i < fog.length; i++) fog[i] = Math.min(1, fog[i] + pace[i] * BACK * dt);
+            }
+            for (var j = 0; j < fog.length; j++) img.data[j * 4 + 3] = (1 - fog[j]) * 255;
+            mx.putImageData(img, 0, 0);
+            var turn = reduceMotion ? 0 : ((now - born) / 10000) * Math.PI * 2;
+            sx.clearRect(0, 0, W, H);
+            sx.drawImage(fogged, 0, 0, W, H);
+            sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = 'high';
+            sx.globalAlpha = tone.wisps[0];
+            sx.drawImage(vapour, -STEAM_SWAY + STEAM_SWAY * Math.sin(turn), -12 + 5 * Math.sin(2 * turn + 1), VW, VH);
+            sx.globalAlpha = tone.wisps[1];
+            sx.drawImage(vapour, -STEAM_SWAY - STEAM_SWAY * Math.sin(turn + 1.9), -12 - 6 * Math.sin(turn + .7), VW, VH);
+            sx.globalAlpha = 1;
+            ctx.clearRect(0, 0, W, H);
+            ctx.drawImage(steamed, 0, 0, W, H);
+            hx.globalCompositeOperation = 'copy';
+            hx.imageSmoothingEnabled = true; hx.imageSmoothingQuality = 'high';
+            hx.drawImage(mask, 0, 0, W, H);
+            hx.globalCompositeOperation = 'source-in';
+            hx.drawImage(clear, 0, 0, W, H);
+            ctx.drawImage(held, 0, 0, W, H);
+            frame = requestAnimationFrame(tick);
+        }
+
+        build();
+        frame = requestAnimationFrame(tick);
     }
 
     // ── 解锁成功之后：**一定要真的离开这一页** ──────────────────────────────
@@ -646,6 +917,7 @@
 
     // ── 放行 ────────────────────────────────────────────────────────────────
     function allow(mark) {
+        window.__gateShareMode = false;   // 管理员放行：结束分享模式（右下角菜单的「分享」恢复可用）
         try { localStorage.setItem(STORAGE_KEY, mark); } catch (e) { /* 隐私模式，忽略 */ }
         // ★ 用 k= 明确登录一次 ⇒ 当场结束本标签页的分享模式。
         //   否则"分享优先"会让管理员在同一标签里点主令牌链接时又被拨回分享页，
@@ -684,6 +956,9 @@
 
     function allowShare(rec) {
         html.classList.add('gate-ok');
+        // ★ 分享模式下不能再分享：入口是 liquid-fab 菜单的「分享」→ shareOpenDialog 会看这个标记。
+        //   （原来这里靠 shareBlockReshare 吃掉快捷键，现在快捷键已移除。）
+        window.__gateShareMode = true;
         try { shareInstallGuards(); } catch (e) { }
         try {
             if (document.title !== SHARE_TITLE) document.title = SHARE_TITLE;
@@ -1328,13 +1603,9 @@
         }
     }
 
-    // ★ 分享链接不能再被分享：分享快捷键在分享模式下直接吃掉。
-    //   与 share.js 的 shareShortcutHandler 必须**逐字对应**（两套组合键都要拦）：
-    //   Ctrl/Cmd+Shift+S（Chrome）与 Alt+Shift+S（Edge/Firefox —— 它们的 Ctrl+Shift+S
-    //   被浏览器自己的截图/网页捕获占着，网页挡不住，所以备用组合键必须一起拦，
-    //   否则分享模式下按 Alt+Shift+S 会漏出分享弹窗）。
-    //   gate.js 在 share.js 之前加载，所以这个 window 捕获监听比 share.js 的先注册，
-    //   同级同阶段下先跑，stopImmediatePropagation 就能让分享弹窗根本不出现。
+    // ★ 分享链接不能再被分享。分享快捷键已按用户要求移除，入口统一为右下角液体气泡菜单的
+    //   「分享」（shareOpenDialog 检查 window.__gateShareMode 后直接返回）；这里保留键盘兜底，
+    //   防止旧习惯按 Ctrl/Cmd+Shift+S 或 Alt+Shift+S 时被别的脚本当成别的操作。
     function shareBlockReshare(e) {
         if (!shareRecNow()) return;
         var k = e.key || '';

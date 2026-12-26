@@ -166,14 +166,22 @@ function renderCategoryOverview(cat) {
     }
 
     const grouped = {};
+    const groupSub = {};
     for (const item of allItems) {
         if (!grouped[item.catLabel]) grouped[item.catLabel] = [];
         grouped[item.catLabel].push(item);
+        groupSub[item.catLabel] = item.subId;
     }
 
     for (const [label, items] of Object.entries(grouped)) {
         html += `<div class="search-result-group">`;
-        html += `<div class="search-group-header">${escapeHtml(label)}<span class="count">${items.length}件</span></div>`;
+        // ★ 外币板块：分组标题里放一块地标画布（国家地标动画，见 foreign-landmarks.js）
+        const landId = (cat.id === 'foreign' && groupSub[label]) ? groupSub[label] : '';
+        if (landId && window.ForeignLandmarks && window.ForeignLandmarks.has(landId)) {
+            html += `<div class="search-group-header search-group-header--land" data-land="${escapeAttr(landId)}">${escapeHtml(label)}<canvas class="fl-canvas" aria-hidden="true"></canvas><span class="count">${items.length}件</span></div>`;
+        } else {
+            html += `<div class="search-group-header">${escapeHtml(label)}<span class="count">${items.length}件</span></div>`;
+        }
         for (const item of items) {
             const c = item.copy;
             const img1 = getImageUrl(c.img1);
@@ -224,6 +232,8 @@ function renderCategoryOverview(cat) {
     }
 
     app.innerHTML = html;
+    // ★ 外币板块的国家地标动画（分组标题里的 canvas）
+    if (window.ForeignLandmarks) window.ForeignLandmarks.init(app);
     triggerViewAnimation();
 
     // ★ 分类概览页：把离开前记住的滚动位置放回去（同板块内往返才有效，见 core.js）

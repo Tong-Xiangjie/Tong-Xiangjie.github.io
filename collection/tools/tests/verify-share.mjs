@@ -270,19 +270,16 @@ section('⑦ 集成守门：脚本顺序与快捷键');
     check(iRouter > 0 && iShare > iRouter, 'share.js 排在 router.js 之后（要用 buildRoute）', `router@${iRouter} share@${iShare}`);
 
     const SHARE = read('collection/share.js');
-    // ★ 这条是"快捷键语义永远等于分享"的保证：捕获阶段 + 先一步 stopPropagation，
-    //   否则 toolbox.js:8507（Ctrl+B/I/U/S，不检查 shiftKey）会把 Ctrl+Shift+S 当删除线。
-    check(/window\.addEventListener\('keydown', shareShortcutHandler, true\)/.test(SHARE),
-        '★ 快捷键在 window **捕获阶段**注册（先于工具箱那层拿到事件）');
-    const handler = /function shareShortcutHandler\(e\)[\s\S]*?\n\}/.exec(SHARE);
-    check(!!handler, 'shareShortcutHandler 存在');
-    const H = handler ? handler[0] : '';
-    check(/e\.preventDefault\(\)/.test(H) && /e\.stopPropagation\(\)/.test(H),
-        '处理器里 preventDefault + stopPropagation 都在（既不吃浏览器默认行为，也不让工具箱抢）');
-    check(/k !== 's'\) return/.test(H) && /e\.shiftKey/.test(H) && /e\.ctrlKey \|\| e\.metaKey/.test(H),
-        '只认 Ctrl/Cmd+Shift+S，其它组合一律放过');
-    check(/shareDialogEl\) shareCloseDialog\(\); else shareOpenDialog\(\)/.test(H),
-        '再按一次是关闭（同一个组合永远只表示分享）');
+    // ★ 用户要求：分享快捷键（Ctrl/Cmd+Shift+S、Alt+Shift+S）移除，入口统一收进
+    //   右下角液体气泡菜单（liquid-fab.js 的「分享」动作）—— 这样手机上也能分享。
+    check(!/shareShortcutHandler/.test(SHARE) && !/window\.addEventListener\('keydown'/.test(SHARE),
+        '★ 分享快捷键已移除（share.js 不再注册任何 keydown 监听）');
+    const LQ = read('collection/liquid-fab.js');
+    check(/id: 'retry'/.test(LQ) && /id: 'share'/.test(LQ) && /shareOpenDialog/.test(LQ),
+        '★ 分享入口在右下角液体气泡菜单里（liquid-fab.js：重新加载图片 + 分享）');
+    check(IDX.indexOf('src="share.js"') > 0 && IDX.indexOf('src="share.js"') < IDX.indexOf('src="liquid-fab.js"')
+        && IDX.indexOf('src="liquid-fab.js"') < IDX.indexOf('src="main.js"'),
+        'index.html：share.js → liquid-fab.js → main.js 顺序正确');
 
     const ids = ['h1', 'd1', 'd7', 'd30', 'custom', 'site'];
     check(ids.every(id => SHARE.includes(`id: '${id}'`)), '六个档位齐全：1 小时 / 1 天 / 7 天 / 30 天 / 自定义 / 永久');
@@ -500,8 +497,10 @@ section('⑧ 集成守门：门禁侧行为');
         && sandbox.shareDecode(sandbox.shareEncode(sandbox.shareBuildPayload('notes/x', 60000))).s > 0,
         '★ 生成的令牌带上签发时刻 s（宽限才能按生命期算）');
     check(/window\.addEventListener\('keydown', shareBlockReshare, true\)/.test(GATE)
-        && /if \(!shareRecNow\(\)\) return;/.test(pull('shareBlockReshare')),
-        '★ 分享模式下 Ctrl+Shift+S 被吃掉（分享链接不能再分享）');
+        && /if \(!shareRecNow\(\)\) return;/.test(pull('shareBlockReshare'))
+        && /window\.__gateShareMode = true/.test(GATE)
+        && /if \(window\.__gateShareMode\) return;/.test(SHARE_SRC),
+        '★ 分享模式下不能再分享（shareOpenDialog 看 window.__gateShareMode 直接返回，键盘兜底仍在）');
     // 生效还依赖"gate.js 先于 share.js 注册同一个 keydown"，静态确认一下加载顺序。
     check(HTML_SRC.indexOf('gate.js?v=') < HTML_SRC.indexOf('share.js'),
         'gate.js 的脚本标签排在 share.js 之前（同级同阶段：先注册先执行）');
