@@ -1543,8 +1543,10 @@ function fitEmptyFills(root) {
     for (const el of list) fitEmptyFill(el);
 }
 
-// 渲染完 / 切换视图后调用：连排两帧，等布局稳定（首次进来时容器可能刚显示）。
+// 渲染完 / 切换视图后调用：先同步量一次，避免空状态首帧停在顶部、下一帧才跳到居中；
+// 再连排两帧补量，等容器刚显示 / 布局稳定后修正。
 function fitEmptyFillsSoon(root) {
+    fitEmptyFills(root);
     const raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
     raf(function () {
         raf(function () { fitEmptyFills(root); });
