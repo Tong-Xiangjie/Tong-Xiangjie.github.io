@@ -9,8 +9,10 @@
    · 出现位置：分类页内容区右下角（最高图层，允许盖住文字），点进对应页面自动
      播一次（升起 → 停留 1.8s → 落下，约 2.4s）。
    · 对应关系（没有动画的国家/分类不播）：
-       外币：日本 japan → ja、法国 france → fr、巴西 brazil → pt
+       外币：日本 japan → ja、法国 france → fr、巴西 brazil → pt、印度尼西亚 indonesia → id
        人民币：第一~五套 rmb1~rmb5 → zh（中国）
+   · 印尼（id）没有 lab 素材，为自绘分层图（火山与烟、海滩、婆罗浮屠、梅鲁神庙、
+     高脚木屋、椰子树、前景绿植、帆船、海鸥），同样按 232×124 逻辑画布 7 倍出图。
    · prefers-reduced-motion 下不播。
    ========================================================================== */
 (function () {
@@ -21,7 +23,7 @@
 
     // 站点分类（currentCategoryId/currentSubId）→ lab 国家/语言代码
     var COUNTRY_LANG = {
-        japan: 'ja', france: 'fr', brazil: 'pt',
+        japan: 'ja', france: 'fr', brazil: 'pt', indonesia: 'id',
         rmb1: 'zh', rmb2: 'zh', rmb3: 'zh', rmb4: 'zh', rmb5: 'zh'
     };
 
@@ -158,6 +160,26 @@
       { from: [-18, 38], to: [192, 6], late: .26, takes: 1.85, size: 13, beat: 3.9, lift: 8 },
     ] },
     { src: asset("hi", "marigold"), kind: "petals", late: .1, frames: 24, count: 34 },
+  ],
+  id: [
+    { src: asset("id", "volcano"), kind: "rise", late: 0 },
+    { src: asset("id", "sea"), kind: "lay", late: .04 },
+    { src: asset("id", "boat"), kind: "cross", late: .04, from: -36, to: 0, takes: 2.1, bob: .35 },
+    { src: asset("id", "bush"), kind: "rise", late: .1 },
+    { src: asset("id", "palm_l2"), kind: "rise", late: .16 },
+    { src: asset("id", "borobudur"), kind: "rise", late: .06 },
+    { src: asset("id", "palm_l1"), kind: "rise", late: .18 },
+    { src: asset("id", "temple"), kind: "rise", late: .1 },
+    { src: asset("id", "palm_r2"), kind: "rise", late: .2 },
+    { src: asset("id", "palm_r1"), kind: "rise", late: .22 },
+    { src: asset("id", "house"), kind: "rise", late: .13 },
+    { src: asset("id", "front"), kind: "rise", late: .16 },
+    { src: asset("id", "bird0"), kind: "cross", late: .04, from: -46, to: 14, takes: 2.2, bob: .35 },
+    { src: asset("id", "bird1"), kind: "cross", late: .12, from: -34, to: 12, takes: 2.15, bob: .45 },
+    { src: asset("id", "bird2"), kind: "cross", late: .2, from: -26, to: 10, takes: 2.25, bob: .3 },
+    { src: asset("id", "bird3"), kind: "cross", late: .08, from: -38, to: 10, takes: 2.2, bob: .4 },
+    { src: asset("id", "bird4"), kind: "cross", late: .16, from: -30, to: 12, takes: 2.1, bob: .35 },
+    { src: asset("id", "bird5"), kind: "cross", late: .24, from: -42, to: 10, takes: 2.25, bob: .45 },
   ],
   ja: [
     { src: asset("ja", "fuji"), kind: "rise", late: 0 },
