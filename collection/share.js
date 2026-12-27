@@ -68,7 +68,7 @@ function shareEnsureStyle() {
         '.share-v{flex:1 1 auto;word-break:break-all;font-family:ui-monospace,Consolas,monospace;}',
         // ── 档位：六个排成一排（等宽、不换行，窄屏缩字号） ─────────────────
         '.share-tiers{display:flex;gap:6px;margin:12px 0 6px;}',
-        '.share-tier{flex:1 1 0;min-width:0;border:1px solid var(--border,#ddd);border-radius:8px;padding:6px 2px;cursor:pointer;background:transparent;color:inherit;text-align:center;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+        '.share-tier{flex:1 1 0;min-width:0;border:1px solid var(--border,#ddd);border-radius:8px;padding:6px 2px;cursor:pointer;background:transparent;color:inherit;text-align:center;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 0 0 0 1px transparent;transition:border-color .18s ease,box-shadow .18s ease;}',
         '.share-tier.on{border-color:var(--theme,#1677ff);box-shadow:inset 0 0 0 1px var(--theme,#1677ff);}',
         '@media (max-width:430px){.share-tier{font-size:.72rem;padding:6px 1px;}.share-tiers{gap:4px;}}',
         // ── 自定义时间：主窗只显示"已选时间 + 选择按钮"，选择器是**第二个弹窗** ──

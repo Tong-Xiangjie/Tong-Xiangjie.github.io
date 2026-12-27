@@ -121,6 +121,8 @@
         { id: 'retry', label: '重新加载图片' },
         { id: 'share', label: '分享' }
     ];
+    // 分享模式下不能再次分享：最上面的「分享」气泡整个不创建（见 gate.js 的 __gateShareMode）
+    var activeItems = ITEMS;
 
     var root, canvas, layer, trigger, mark, itemEls = [], itemBadge;
     var gl = null, glU = null;
@@ -155,7 +157,7 @@
     function closeMenu() { if (open) setOpen(false); }
 
     function activate(index) {
-        var it = ITEMS[index];
+        var it = activeItems[index];
         if (!it) return;
         closeMenu();
         if (it.id === 'retry') {
@@ -291,6 +293,12 @@
         // DOM：气泡跟着液体走；露出来（超过 60% 行程）才可点 / 可聚焦
         for (var j = 0; j < N; j++) {
             var el = itemEls[j];
+            // 分享模式下第二颗（分享）气泡没有 DOM 节点：把它在画布里的圆和液颈都藏掉
+            if (!el) {
+                NK[3 * j] = 0; NK[3 * j + 1] = 0; NK[3 * j + 2] = -999;
+                S[3 * (j + 1)] = C.x; S[3 * (j + 1) + 1] = C.y; S[3 * (j + 1) + 2] = -999;
+                continue;
+            }
             el.style.transform = 'translate3d(0px,' + (ys[j] - C.y).toFixed(3) + 'px,0)';
             var show = lift[j].t > 0 && lift[j].x > 0.6 * STEP[j];
             if (show !== itemShown[j]) {
@@ -355,7 +363,11 @@
         layer.setAttribute('aria-hidden', 'true');
         layer.addEventListener('pointerleave', function () { hover = -1; });
 
-        ITEMS.forEach(function (it, i) {
+        activeItems = window.__gateShareMode
+            ? ITEMS.filter(function (it) { return it.id !== 'share'; })
+            : ITEMS;
+        itemEls = [];
+        activeItems.forEach(function (it, i) {
             var b = document.createElement('button');
             b.type = 'button';
             b.className = 'lp-item';
