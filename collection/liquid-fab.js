@@ -264,6 +264,13 @@
         var ys = [], radii = [];
         var y = C.y, rp = rb;
         for (var i = 0; i < N; i++) {
+            // 分享模式下第二颗（分享）气泡没有 DOM 节点：上传 uniform 前就把圆和液颈藏掉
+            if (!itemEls[i]) {
+                ys.push(y); radii.push(0);
+                NK[3 * i] = 0; NK[3 * i + 1] = 0; NK[3 * i + 2] = -999;
+                S[3 * (i + 1)] = C.x; S[3 * (i + 1) + 1] = C.y; S[3 * (i + 1) + 2] = -999;
+                continue;
+            }
             var yc = y - lift[i].x;
             var rc = size[i].x * (1 + gulp[i + 1].x * 0.05) + swell[i].x;
             ys.push(yc); radii.push(rc);
@@ -293,12 +300,7 @@
         // DOM：气泡跟着液体走；露出来（超过 60% 行程）才可点 / 可聚焦
         for (var j = 0; j < N; j++) {
             var el = itemEls[j];
-            // 分享模式下第二颗（分享）气泡没有 DOM 节点：把它在画布里的圆和液颈都藏掉
-            if (!el) {
-                NK[3 * j] = 0; NK[3 * j + 1] = 0; NK[3 * j + 2] = -999;
-                S[3 * (j + 1)] = C.x; S[3 * (j + 1) + 1] = C.y; S[3 * (j + 1) + 2] = -999;
-                continue;
-            }
+            if (!el) continue;
             el.style.transform = 'translate3d(0px,' + (ys[j] - C.y).toFixed(3) + 'px,0)';
             var show = lift[j].t > 0 && lift[j].x > 0.6 * STEP[j];
             if (show !== itemShown[j]) {
