@@ -10148,7 +10148,7 @@ function toolboxFallbackHtml() {
         + ' aria-label="下载文件名" autocomplete="off" spellcheck="false">'
         + '<button type="button" class="tb-btn tb-win" data-tb="fullscreen" id="tbFullBtn" title="全屏" aria-label="全屏">'
         + toolboxWinIconHtml('full') + '</button>'
-        + '<button type="button" class="tb-close" data-tb="close" title="关闭（Esc）">×</button></div>'
+        + '<button type="button" class="tb-close" data-tb="close" aria-label="关闭（Esc）">×</button></div>'
         + '<div class="tb-toolbar">'
         + '<button type="button" class="tb-btn tb-primary" data-tb="copy" title="复制HTML代码至剪贴板">复制</button>'
         + '<button type="button" class="tb-btn" data-tb="download" title="将代码下载为.html文件">下载</button>'

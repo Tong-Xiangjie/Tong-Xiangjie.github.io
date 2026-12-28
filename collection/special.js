@@ -644,7 +644,7 @@ function openSpecialLightbox(index) {
     const closeBtn = document.createElement('div');
     closeBtn.className = 'lightbox-close';
     closeBtn.textContent = '×';
-    closeBtn.title = '关闭';
+    closeBtn.setAttribute('aria-label', '关闭');
     closeBtn.onclick = (e) => { e.stopPropagation(); closeSpecialLightbox(); };
     inner.appendChild(closeBtn);
 

@@ -1118,7 +1118,7 @@ function ensureArticleStaticHeader(container) {
     header.innerHTML = `
       <div class="overview-header" style="margin:0; padding:0;">
         <div style="display:flex; align-items:center; gap:10px;">
-          <h2 style="margin:0; font-size:1.1rem;">文章</h2>
+          <h2 style="margin:0;">文章</h2>
           ${articleViewSwitchHtml()}
         </div>
         <p id="articleResultMeta" style="margin:2px 0 0 0; font-size:0.8rem;">共0篇</p>

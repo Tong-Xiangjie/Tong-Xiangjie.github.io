@@ -571,7 +571,7 @@
                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path
                     d="M9 4H4v5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path
                     d="M4 15v5h5"/></svg></button>
-            <button type="button" class="tb-close" data-tb="close" title="关闭">×</button>
+            <button type="button" class="tb-close" data-tb="close" aria-label="关闭（Esc）">×</button>
         </div>
 
         <!-- 工具栏：固定不滚，随内容滚动的一律在下面 .tb-body 里 -->
@@ -585,8 +585,8 @@
             <button type="button" class="tb-btn tb-ic-s" data-tb="strike" title="删除线">S</button>
             <!-- 上标 / 下标：与加粗/斜体/下划线/删除线同一套"字符级三态开关"
                  （全有→取消、否则→给整个选区补满），可跨段落、结构与 <br> 都不动。 -->
-            <button type="button" class="tb-btn" data-tb="sup" title="上标">上标</button>
-            <button type="button" class="tb-btn" data-tb="sub" title="下标">下标</button>
+            <button type="button" class="tb-btn" data-tb="sup">上标</button>
+            <button type="button" class="tb-btn" data-tb="sub">下标</button>
             <!-- ★ 标题层级（hx）：写入**原生** <h1>~<h6> 标签。用户要求："就在 BIUS 上下标
                  那一块加一个 hx 的按钮表示选择标题的层级"、"不应该与原有的'标题'样式重复，
                  因为这个标题是原生的 html 格式"。
@@ -612,19 +612,19 @@
             <!-- 字号五档。刻意不用 <select>：原生 select 会被 dropdown.js 接管，而它的
                  弹层是 position:fixed + z-index:900，会落到本弹窗(z-index:1200)下面点不到。 -->
             <span class="tb-sizes" role="group" aria-label="字号">
-                <button type="button" class="tb-size" data-tb="size" data-size="0.85rem" title="0.85rem">0.85</button>
-                <button type="button" class="tb-size" data-tb="size" data-size="1em" title="1em">1</button>
-                <button type="button" class="tb-size" data-tb="size" data-size="1.1em" title="1.1em">1.1</button>
-                <button type="button" class="tb-size" data-tb="size" data-size="1.3em" title="1.3em">1.3</button>
-                <button type="button" class="tb-size" data-tb="size" data-size="1.6em" title="1.6em">1.6</button>
+                <button type="button" class="tb-size" data-tb="size" data-size="0.85rem" aria-label="字号 0.85rem">0.85</button>
+                <button type="button" class="tb-size" data-tb="size" data-size="1em" aria-label="字号 1em">1</button>
+                <button type="button" class="tb-size" data-tb="size" data-size="1.1em" aria-label="字号 1.1em">1.1</button>
+                <button type="button" class="tb-size" data-tb="size" data-size="1.3em" aria-label="字号 1.3em">1.3</button>
+                <button type="button" class="tb-size" data-tb="size" data-size="1.6em" aria-label="字号 1.6em">1.6</button>
             </span>
             <span class="tb-sep"></span>
             <!-- 文字颜色 / 背景高亮两个功能已按用户要求**整体删除**（他不需要）：
                  连同取色器 UI、hiliteColor 分支、toolboxHighlight 与相关样式、用例一起清掉了。
                  图注用的 #555555 / 0.85rem 是**固定写法**，不再需要用户选颜色。 -->
-            <button type="button" class="tb-btn" data-tb="align-left" title="左对齐">左</button>
-            <button type="button" class="tb-btn" data-tb="align-center" title="居中对齐">中</button>
-            <button type="button" class="tb-btn" data-tb="align-right" title="右对齐">右</button>
+            <button type="button" class="tb-btn" data-tb="align-left" aria-label="左对齐">左</button>
+            <button type="button" class="tb-btn" data-tb="align-center" aria-label="居中对齐">中</button>
+            <button type="button" class="tb-btn" data-tb="align-right" aria-label="右对齐">右</button>
             <span class="tb-sep"></span>
             <button type="button" class="tb-btn" data-tb="title" title="">标题</button>
             <!-- 「正文」= 标题的反操作：把选中的内容恢复成正文（字号回默认、去粗、去居中） -->

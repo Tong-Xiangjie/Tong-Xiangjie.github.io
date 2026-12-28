@@ -1792,7 +1792,7 @@ function openOctoGallery(idx) {
     const closeBtn = document.createElement('div');
     closeBtn.className = 'lightbox-close';
     closeBtn.textContent = '×';
-    closeBtn.title = '关闭';
+    closeBtn.setAttribute('aria-label', '关闭');
     closeBtn.onclick = (e) => { e.stopPropagation(); closeOctoGallery(); };
     inner.appendChild(closeBtn);
 
@@ -1864,7 +1864,7 @@ function openCopyDetail(idx) {
     const closeBtn = document.createElement('div');
     closeBtn.className = 'lightbox-close';
     closeBtn.textContent = '×';
-    closeBtn.title = '关闭';
+    closeBtn.setAttribute('aria-label', '关闭');
     closeBtn.onclick = (e) => { e.stopPropagation(); closeCopyDetail(); };
     inner.appendChild(closeBtn);
 
