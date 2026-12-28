@@ -527,7 +527,7 @@ function renderSettingsPage() {
     html += `<h3>数据导出</h3>`;
     html += `<div class="export-buttons">`;
     html += `<button class="export-btn" onclick="exportJSON()">数据备份.json</button>`;
-    html += `<button class="export-btn" onclick="exportCSV()">详细表格.csv</button>`;
+    html += `<button class="export-btn" onclick="exportXLSX()">详细表格.xlsx</button>`;
     html += `<button class="export-btn" onclick="exportMarkdown()">概览报告.md</button>`;
     html += `<button class="export-btn" onclick="exportPriceList()">价格清单.txt</button>`;
     html += `</div>`;

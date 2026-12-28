@@ -695,26 +695,207 @@ function exportJSON() {
         `铜の币纪_藏品数据备份_导出时间${stamp.fileStamp}.json`, 'application/json');
 }
 
-function exportCSV() {
+// ==================== XLSX 导出 ====================
+// 零依赖生成 .xlsx（zip 存储模式 + 最小 OOXML），样式对齐 goal.xlsx：
+// 宋体 11、全部垂直居中、备注列左对齐、日期写 Excel 序列值并套「yyyy年m月d日」格式、
+// 类型/板块相同的连续单元格纵向合并；评级机构并入评级得分，纸币目录编号补 Pick# 前缀。
+
+// XML 转义 + Excel 1900 日期序列（1899-12-30 为 0，与 Windows Excel 一致）
+function xlsxEsc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/\r?\n/g, '&#10;');
+}
+function xlsxDateSerial(s) {
+    const m = /^(\d{4})年(\d{1,2})月(\d{1,2})日$/.exec(String(s || '').trim());
+    if (!m) return null;
+    return Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) + 25569;
+}
+function xlsxCol(i) { return String.fromCharCode(65 + i); }
+
+// 最小 ZIP（method=0 不压缩）：477 行文本约几百 KB，省掉压缩实现且各端 Excel/WPS 都能打开
+function xlsxZip(files) {
+    const enc = new TextEncoder();
+    const crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        crcTable[n] = c >>> 0;
+    }
+    const crc32 = (u8) => {
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < u8.length; i++) c = crcTable[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+        return (c ^ 0xFFFFFFFF) >>> 0;
+    };
+    const u16 = (n) => [n & 255, (n >>> 8) & 255];
+    const u32 = (n) => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+    const now = new Date();
+    const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xffff;
+    const dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xffff;
+    const parts = [], central = [];
+    let offset = 0;
+    for (const f of files) {
+        const name = enc.encode(f.name), data = f.data, crc = crc32(data);
+        const local = new Uint8Array([
+            ...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(dosTime), ...u16(dosDate),
+            ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)
+        ]);
+        parts.push(local, name, data);
+        central.push(new Uint8Array([
+            ...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(dosTime), ...u16(dosDate),
+            ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...u16(0),
+            ...u16(0), ...u16(0), ...u32(0), ...u32(offset)
+        ]), name);
+        offset += local.length + name.length + data.length;
+    }
+    const cdStart = offset;
+    let cdSize = 0;
+    for (const p of central) cdSize += p.length;
+    parts.push(...central);
+    parts.push(new Uint8Array([
+        ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length),
+        ...u32(cdSize), ...u32(cdStart), ...u16(0)
+    ]));
+    return new Blob(parts, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function exportXLSX() {
     const allCopies = collectAllCopies();
     const stamp = exportStamp();
-    const headers = ['类型', '板块', '品类', '冠字号', '发行年份', '评级得分', '评级机构', '目录编号', '购入价格', '购买日期', '材质', '备注'];
-    // ★ CSV 转义：字段内部的引号必须写成两个引号。
-    //   原写法 /\\"/g 匹配的是「反斜杠 + 引号」，等于压根没转义裸引号，
-    //   备注里只要出现一个 " 就会让整行错位（Excel 打开串行）。
-    const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
-    let csv = '\uFEFF' + headers.map(esc).join(',') + '\n';
-    for (const item of allCopies) {
+    const headers = ['类型', '板块', '品类', '冠字号', '发行年份', '评级得分', '目录编号', '购入价格', '购入日期', '备注'];
+    // 列宽对齐 goal.xlsx（A~J）
+    const widths = [4.83203125, 33, 94, 23.1640625, 8.5, 13.33203125, 26.08203125, 8.5, 14.33203125, 255.58203125];
+    const rows = allCopies.map(item => {
         const c = item.copy;
-        const row = [
-            (typeof modeLabel === 'function') ? modeLabel(item.type) : item.type, exportCategoryLabel(item), item.seriesName,
-            c.version || '', c.year || '', c.condition || c.grade || '',
-            c.gradingCompany || '', c.catalogNumber || c.krause || '',
-            (c.price === 0 ? 0 : (c.price || '')), c.purchaseDate || '', c.material || '', c.remark || ''
-        ].map(esc);
-        csv += row.join(',') + '\n';
+        const type = (typeof modeLabel === 'function') ? modeLabel(item.type) : item.type;
+        const score = c.condition || c.grade || '';
+        const company = String(c.gradingCompany || '').trim();
+        let cat = c.catalogNumber || c.krause || '';
+        // 纸币目录编号都是 Pick 体系：补上 Pick# 前缀（Unlisted / 已带前缀的不重复加）
+        if (type === '纸币' && cat && cat !== 'Unlisted' && !/^Pick#\s/i.test(cat)) cat = 'Pick# ' + cat;
+        return [
+            type, exportCategoryLabel(item), item.seriesName || '', c.version || '', c.year || '',
+            company ? (score ? company + ' ' + score : company) : score,
+            cat, (c.price === 0 ? 0 : (c.price || '')), c.purchaseDate || '', c.remark || ''
+        ];
+    });
+
+    // 连续相同的类型 / 板块合并单元格，只在首行保留值
+    const merges = [];
+    const mergeInfo = (idx) => {
+        const cont = new Array(rows.length).fill(false);
+        let start = 0;
+        for (let i = 1; i <= rows.length; i++) {
+            if (i === rows.length || rows[i][idx] !== rows[start][idx]) {
+                if (i - start > 1 && rows[start][idx] !== '') {
+                    merges.push(xlsxCol(idx) + (start + 2) + ':' + xlsxCol(idx) + (i + 1));
+                    for (let k = start + 1; k < i; k++) cont[k] = true;
+                }
+                start = i;
+            }
+        }
+        return cont;
+    };
+    const contA = mergeInfo(0), contB = mergeInfo(1);
+
+    const shared = [], sharedMap = new Map();
+    let sharedCount = 0;
+    const sst = (v) => {
+        const s = String(v);
+        if (!sharedMap.has(s)) { sharedMap.set(s, shared.length); shared.push(s); }
+        sharedCount++;
+        return sharedMap.get(s);
+    };
+    const cell = (ref, value, style, kind) => {
+        // kind: 'str' | 'num' | 'date' | 'empty'
+        if (kind === 'empty' || value === '' || value == null) return `<c r="${ref}" s="${style}"/>`;
+        if (kind === 'num' || kind === 'date') return `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+        return `<c r="${ref}" s="${style}" t="s"><v>${sst(value)}</v></c>`;
+    };
+
+    let sheetRows = '<row r="1">' + headers.map((h, i) => cell(xlsxCol(i) + '1', h, i === 9 ? 1 : 0, 'str')).join('') + '</row>';
+    for (let i = 0; i < rows.length; i++) {
+        const r = i + 2, row = rows[i], cells = [];
+        cells.push(cell('A' + r, contA[i] ? '' : row[0], 0, 'str'));
+        cells.push(cell('B' + r, contB[i] ? '' : row[1], 0, 'str'));
+        cells.push(cell('C' + r, row[2], 0, 'str'));
+        cells.push(cell('D' + r, row[3], 0, 'str'));
+        // 发行年份：纯四位数字写成数值，Excel 可按数字排序/筛选
+        if (/^\d{4}$/.test(String(row[4]))) cells.push(cell('E' + r, Number(row[4]), 0, 'num'));
+        else cells.push(cell('E' + r, row[4], 0, 'str'));
+        cells.push(cell('F' + r, row[5], 0, 'str'));
+        cells.push(cell('G' + r, row[6], 0, 'str'));
+        cells.push(cell('H' + r, row[7], 0, 'str'));
+        const serial = xlsxDateSerial(row[8]);
+        if (serial != null) cells.push(cell('I' + r, serial, 2, 'date'));
+        else cells.push(cell('I' + r, row[8], 0, 'str'));
+        cells.push(cell('J' + r, row[9], 1, 'str'));
+        sheetRows += `<row r="${r}">` + cells.join('') + '</row>';
     }
-    downloadFile(csv, `铜の币纪_收藏品详细信息表格_导出时间${stamp.fileStamp}.csv`, 'text/csv;charset=utf-8');
+
+    const lastRow = Math.max(1, rows.length + 1);
+    const sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        `<dimension ref="A1:J${lastRow}"/>` +
+        '<sheetViews><sheetView tabSelected="1" workbookViewId="0"/></sheetViews>' +
+        '<sheetFormatPr defaultRowHeight="14"/>' +
+        '<cols>' + widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>' +
+        '<sheetData>' + sheetRows + '</sheetData>' +
+        (merges.length ? `<mergeCells count="${merges.length}">` + merges.map(m => `<mergeCell ref="${m}"/>`).join('') + '</mergeCells>' : '') +
+        '</worksheet>';
+
+    const sharedXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${sharedCount}" uniqueCount="${shared.length}">` +
+        shared.map(s => `<si><t xml:space="preserve">${xlsxEsc(s)}</t></si>`).join('') + '</sst>';
+
+    const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy&quot;年&quot;m&quot;月&quot;d&quot;日&quot;"/></numFmts>' +
+        '<fonts count="1"><font><sz val="11"/><name val="宋体"/><family val="3"/><charset val="134"/></font></fonts>' +
+        '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+        '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+        '<cellXfs count="3">' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>' +
+        '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+        '</cellXfs>' +
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+        '</styleSheet>';
+
+    const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>' +
+        '</Types>';
+    const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+        '</Relationships>';
+    const workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets><sheet name="藏品详细信息" sheetId="1" r:id="rId1"/></sheets></workbook>';
+    const workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+        '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>' +
+        '</Relationships>';
+
+    const enc = new TextEncoder();
+    const blob = xlsxZip([
+        { name: '[Content_Types].xml', data: enc.encode(contentTypes) },
+        { name: '_rels/.rels', data: enc.encode(rootRels) },
+        { name: 'xl/workbook.xml', data: enc.encode(workbook) },
+        { name: 'xl/_rels/workbook.xml.rels', data: enc.encode(workbookRels) },
+        { name: 'xl/styles.xml', data: enc.encode(stylesXml) },
+        { name: 'xl/sharedStrings.xml', data: enc.encode(sharedXml) },
+        { name: 'xl/worksheets/sheet1.xml', data: enc.encode(sheetXml) }
+    ]);
+    downloadFile(blob, `铜の币纪_收藏品详细信息表格_导出时间${stamp.fileStamp}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
 
 function exportMarkdown() {
@@ -758,7 +939,7 @@ function exportPriceList() {
 }
 
 function downloadFile(content, filename, mimeType) {
-    const blob = new Blob([content], { type: mimeType });
+    const blob = (content instanceof Blob) ? content : new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
