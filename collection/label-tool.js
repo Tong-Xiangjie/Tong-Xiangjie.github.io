@@ -18,6 +18,7 @@
     let els = null;
     let built = false;
     let closeTimer = 0;
+    let lightboxTimer = 0;
     let toastTimer = 0;
 
     let indexData = null;      // 整个 label-index.json
@@ -44,14 +45,15 @@
             '    <h3 class="lt-title">评级标签</h3>',
             '    <span class="lt-badge">DeepSeek-OCR 离线预识别</span>',
             '    <span class="lt-head-spacer"></span>',
-            '    <button type="button" class="lt-close" id="ltClose" title="关闭">×</button>',
+            '    <button type="button" class="lt-close" id="ltClose" aria-label="关闭">×</button>',
             '  </div>',
             '  <div class="lt-tools" id="ltTools">',
             '    <input type="search" class="lt-search" id="ltSearch" placeholder="搜索证书号 / 名称 / 分数 / 公司 / 冠号" autocomplete="off">',
-            '    <div class="lt-seg" id="ltSeg">',
-            '      <button type="button" class="lt-seg-btn active" data-kind="all">全部</button>',
-            '      <button type="button" class="lt-seg-btn" data-kind="coin">硬币</button>',
-            '      <button type="button" class="lt-seg-btn" data-kind="note">纸币</button>',
+            '    <div class="segmented lt-seg" id="ltSeg" role="radiogroup" aria-label="藏品类型">',
+            '      <span class="seg-pill" aria-hidden="true"></span>',
+            '      <button type="button" class="seg-btn active" data-kind="all" role="radio" aria-checked="true">全部</button>',
+            '      <button type="button" class="seg-btn" data-kind="coin" role="radio" aria-checked="false">硬币</button>',
+            '      <button type="button" class="seg-btn" data-kind="note" role="radio" aria-checked="false">纸币</button>',
             '    </div>',
             '    <span class="lt-count" id="ltCount"></span>',
             '  </div>',
@@ -65,6 +67,10 @@
             '  <div class="lt-foot" id="ltFoot">',
             '    离线预识别结果，覆盖已跑过脚本的评级藏品（<code>ocr/label-index.json</code>）；新增图片后运行 <code>ocr_train/deepseek_ocr_demo/batch_labels.py</code> 重跑。',
             '  </div>',
+            '</div>',
+            '<div class="lt-lightbox" id="ltLightbox" aria-hidden="true">',
+            '  <button type="button" class="lt-lightbox-close" id="ltLightboxClose" aria-label="关闭">×</button>',
+            '  <img class="lt-lightbox-img" id="ltLightboxImg" alt="">',
             '</div>',
             '<div class="lt-toast" id="ltToast"></div>'
         ].join('\n');
@@ -83,6 +89,9 @@
             list: byId('ltList'),
             detail: byId('ltDetail'),
             foot: byId('ltFoot'),
+            lightbox: byId('ltLightbox'),
+            lightboxImg: byId('ltLightboxImg'),
+            lightboxClose: byId('ltLightboxClose'),
             toast: byId('ltToast')
         };
 
@@ -92,20 +101,32 @@
         });
         els.search.addEventListener('input', function () {
             keyword = els.search.value.trim().toLowerCase();
-            applyFilter();
+            applyFilter(false);
         });
         els.seg.addEventListener('click', function (e) {
-            const btn = e.target.closest('.lt-seg-btn');
+            const btn = e.target.closest('.seg-btn');
             if (!btn) return;
             kindFilter = btn.getAttribute('data-kind') || 'all';
-            Array.prototype.forEach.call(els.seg.querySelectorAll('.lt-seg-btn'), function (b) {
-                b.classList.toggle('active', b === btn);
+            Array.prototype.forEach.call(els.seg.querySelectorAll('.seg-btn'), function (b) {
+                const on = b === btn;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-checked', on ? 'true' : 'false');
             });
-            applyFilter();
+            if (typeof layoutSegmented === 'function') layoutSegmented(els.seg, true);
+            applyFilter(true);
+        });
+        els.lightbox.addEventListener('click', closeLightbox);
+        els.lightboxClose.addEventListener('click', function (e) {
+            e.stopPropagation();
+            closeLightbox();
         });
         document.addEventListener('keydown', function (e) {
             if (!els || !els.modal.classList.contains('open')) return;
-            if (e.key === 'Escape') { e.stopPropagation(); closeModal(); }
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                if (els.lightbox.classList.contains('open')) closeLightbox();
+                else closeModal();
+            }
         });
 
         built = true;
@@ -122,11 +143,15 @@
         document.body.classList.add('lt-modal-open');
         const card = els.modal.querySelector('.lt-card');
         if (card) { try { card.focus({ preventScroll: true }); } catch (e) { } }
+        if (typeof layoutSegmented === 'function') {
+            requestAnimationFrame(function () { layoutSegmented(els.seg, false); });
+        }
         loadIndex();
     }
 
     function closeModal() {
         if (!els || !els.modal.classList.contains('open')) return;
+        if (els.lightbox.classList.contains('open')) closeLightbox();
         els.modal.classList.add('closing');
         document.body.classList.remove('lt-modal-open');
         clearTimeout(closeTimer);
@@ -138,6 +163,32 @@
 
     window.labelToolOpen = openModal;
 
+    function prefersReducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function openLightbox(src) {
+        if (!els || !els.lightbox || !src) return;
+        clearTimeout(lightboxTimer);
+        els.lightbox.classList.remove('closing');
+        els.lightboxImg.src = src;
+        els.lightbox.classList.add('open');
+        els.lightbox.setAttribute('aria-hidden', 'false');
+        try { els.lightboxClose.focus({ preventScroll: true }); } catch (e) { }
+    }
+
+    function closeLightbox() {
+        if (!els || !els.lightbox || !els.lightbox.classList.contains('open')) return;
+        els.lightbox.classList.add('closing');
+        clearTimeout(lightboxTimer);
+        lightboxTimer = setTimeout(function () {
+            els.lightbox.classList.remove('open');
+            els.lightbox.classList.remove('closing');
+            els.lightbox.setAttribute('aria-hidden', 'true');
+            els.lightboxImg.removeAttribute('src');
+        }, 180);
+    }
+
     function toast(text) {
         els.toast.textContent = text;
         els.toast.classList.add('show');
@@ -147,9 +198,10 @@
 
     /* ============================ 数据加载 ============================ */
 
-    function showState(text, isError) {
+    function showState(text, isError, isLoading) {
         els.state.textContent = text;
         els.state.classList.toggle('error', !!isError);
+        els.state.classList.toggle('loading', !!isLoading);
         els.state.style.display = '';
         els.body.style.display = 'none';
         els.tools.style.display = 'none';
@@ -161,7 +213,7 @@
             return;
         }
         if (loading) return;
-        showState('正在读取离线识别结果…', false);
+        showState('正在读取离线识别结果…', false, true);
         loading = fetch(INDEX_URL)
             .then(function (r) {
                 if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -171,14 +223,14 @@
                 loading = null;
                 indexData = (d && Array.isArray(d.items)) ? d : { items: [] };
                 if (!indexData.items.length) {
-                    showState('还没有离线识别结果。\n先运行 ocr_train/deepseek_ocr_demo/batch_labels.py 生成 ocr/label-index.json。', false);
+                    showState('还没有离线识别结果。\n先运行 ocr_train/deepseek_ocr_demo/batch_labels.py 生成 ocr/label-index.json。', false, false);
                     return;
                 }
                 showList();
             })
             .catch(function (e) {
                 loading = null;
-                showState('读取 ocr/label-index.json 失败：' + ((e && e.message) || e), true);
+                showState('读取 ocr/label-index.json 失败：' + ((e && e.message) || e), true, false);
             });
     }
 
@@ -186,7 +238,22 @@
         els.state.style.display = 'none';
         els.body.style.display = '';
         els.tools.style.display = '';
-        applyFilter();
+        syncFootHint();
+        if (typeof layoutSegmented === 'function') {
+            requestAnimationFrame(function () { layoutSegmented(els.seg, false); });
+        }
+        applyFilter(true);
+    }
+
+    function syncFootHint() {
+        if (!els || !els.foot || !indexData) return;
+        const items = indexData.items || [];
+        const notes = items.filter(function (x) { return x.kind === 'note'; }).length;
+        const coins = items.length - notes;
+        const base = '离线预识别结果，覆盖已跑过脚本的评级藏品（<code>ocr/label-index.json</code>）；新增图片后运行 <code>ocr_train/deepseek_ocr_demo/batch_labels.py</code> 重跑。';
+        els.foot.innerHTML = notes === 0
+            ? base + ' 当前索引只有 ' + coins + ' 条硬币结果，纸币尚未生成（运行 <code>batch_labels.py --kind note</code>）。'
+            : base + ' 当前索引：硬币 ' + coins + ' 条，纸币 ' + notes + ' 条。';
     }
 
     /* ============================ 列表筛选 ============================ */
@@ -201,7 +268,7 @@
         ].join(' ').toLowerCase();
     }
 
-    function applyFilter() {
+    function applyFilter(animate) {
         const all = indexData ? indexData.items : [];
         filtered = [];
         for (let i = 0; i < all.length; i++) {
@@ -211,12 +278,12 @@
             filtered.push(it);
         }
         els.count.textContent = '显示 ' + filtered.length + ' / ' + all.length + ' 条';
-        renderList();
+        renderList(!!animate);
         // 当前选中项被筛掉了就换到第一条
         const still = filtered.some(function (it) { return it.rel === selectedRel; });
         if (!still) {
             selectedRel = filtered.length ? filtered[0].rel : '';
-            renderDetail();
+            renderDetail(true);
         }
     }
 
@@ -225,20 +292,28 @@
         return d.variety || d.series || (it.ocr && it.ocr.lines && it.ocr.lines[0]) || it.rel;
     }
 
-    function renderList() {
+    function renderList(animate) {
         const wrap = els.list;
         wrap.innerHTML = '';
+        wrap.classList.toggle('lt-list-anim', !!animate);
         if (!filtered.length) {
-            wrap.innerHTML = '<div class="lt-detail-empty">没有匹配的条目</div>';
+            const hasNote = indexData && indexData.items.some(function (x) { return x.kind === 'note'; });
+            if (kindFilter === 'note' && !keyword && !hasNote) {
+                wrap.innerHTML = '<div class="lt-detail-empty lt-empty-hint">纸币标签的离线识别结果尚未生成。<br>'
+                    + '请运行 <code>ocr_train/deepseek_ocr_demo/batch_labels.py --kind note</code> 生成。</div>';
+            } else {
+                wrap.innerHTML = '<div class="lt-detail-empty">没有匹配的条目</div>';
+            }
             return;
         }
-        filtered.forEach(function (it) {
+        filtered.forEach(function (it, idx) {
             const d = it.declared || {};
             const o = it.ocr || {};
             const row = document.createElement('button');
             row.type = 'button';
             row.className = 'lt-row' + (it.rel === selectedRel ? ' active' : '');
             row.setAttribute('data-rel', it.rel);
+            if (animate) row.style.setProperty('--i', Math.min(idx, 16));
             const company = o.company || d.company || '';
             const grade = o.grade || d.grade || '';
             const cert = o.cert || it.copyId || '';
@@ -254,7 +329,7 @@
                 Array.prototype.forEach.call(wrap.querySelectorAll('.lt-row'), function (r) {
                     r.classList.toggle('active', r === row);
                 });
-                renderDetail();
+                renderDetail(true);
             });
             wrap.appendChild(row);
         });
@@ -268,7 +343,7 @@
         return '<span class="lt-check-item bad">' + esc(label) + ' ✗ 数据里是 ' + esc(declaredVal || '—') + '</span>';
     }
 
-    function renderDetail() {
+    function renderDetail(animate) {
         const it = filtered.find(function (x) { return x.rel === selectedRel; });
         const wrap = els.detail;
         if (!it) {
@@ -328,7 +403,7 @@
             + '</div>';
 
         const imgEl = wrap.querySelector('.lt-detail-img');
-        if (imgEl) imgEl.addEventListener('click', function () { window.open(it.img, '_blank', 'noopener'); });
+        if (imgEl) imgEl.addEventListener('click', function () { openLightbox(it.img); });
         const btnJson = wrap.querySelector('#ltCopyJson');
         if (btnJson) btnJson.addEventListener('click', function () {
             const payload = {
@@ -344,7 +419,13 @@
         const btnRaw = wrap.querySelector('#ltCopyRaw');
         if (btnRaw) btnRaw.addEventListener('click', function () { copyText(raw, '已复制原文'); });
         const btnImg = wrap.querySelector('#ltOpenImg');
-        if (btnImg) btnImg.addEventListener('click', function () { window.open(it.img, '_blank', 'noopener'); });
+        if (btnImg) btnImg.addEventListener('click', function () { openLightbox(it.img); });
+        if (animate && typeof wrap.animate === 'function' && !prefersReducedMotion()) {
+            wrap.animate([
+                { opacity: 0, transform: 'translateY(6px)' },
+                { opacity: 1, transform: 'none' }
+            ], { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        }
     }
 
     function copyText(text, okMsg) {
