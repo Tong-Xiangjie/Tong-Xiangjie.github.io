@@ -3,6 +3,9 @@ const rmb5Data = {
     name: "第五套人民币",
     icon: null,
     desc: "Fifth Series of the Renminbi",
+    readmes: [
+        { title: "中国纸币尺寸：人民币（第一至五套）", content: "file:readmes/banknote_size_rmb.html" }
+    ],
     detailFields: [
         { key: "version", label: "冠字号码" },
         { key: "bank", label: "发行方" },

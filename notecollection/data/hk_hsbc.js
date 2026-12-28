@@ -3,6 +3,9 @@ const hk_hsbcData = {
     name: "香港汇丰银行",
     icon: null,
     desc: "The Hong Kong and Shanghai Banking Corporation",
+    readmes: [
+        { title: "中国纸币尺寸：香港钞", content: "file:readmes/banknote_size_hk.html" }
+    ],
     detailFields: [
         { key: "version", label: "冠字号码" },
         { key: "bank", label: "发行方" },

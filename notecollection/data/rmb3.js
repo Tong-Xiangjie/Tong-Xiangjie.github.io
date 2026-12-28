@@ -22,6 +22,9 @@ const rmb3Data = {
         title: "第三套人民币纸币暗记汇总",
         content: "file:readmes/3rd_Series_RMB_Secret_Marks_Summary.html"
     },
+    readmes: [
+        { title: "中国纸币尺寸：人民币（第一至五套）", content: "file:readmes/banknote_size_rmb.html" }
+    ],
     series: [
         // ==================== 1角系列 ====================
         {

@@ -3,6 +3,9 @@ const uncutData = {
     name: "连体钞",
     icon: null,
     desc: "Uncut Sheet",
+    readmes: [
+        { title: "中国纸币尺寸：连体钞", content: "file:readmes/banknote_size_uncut.html" }
+    ],
     detailFields: [
         { key: "version", label: "冠字号码" },
         { key: "bank", label: "发行方" },
