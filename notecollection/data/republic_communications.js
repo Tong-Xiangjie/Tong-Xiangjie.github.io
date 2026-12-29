@@ -29,12 +29,53 @@ series: [
             year: "1914",
             varieties: [
                 {
-                    varietyName: "1914年 5元 火车头",
+                    varietyName: "1914年 1元 火车",
+                    copies: [
+                        {
+                            copyId: 0,
+                            year: 1914,
+                            version: "F936438M",
+                            bank: "交通银行",
+                            print: "美国钞票公司/ABNC",
+                            signature1: "董事长：王子崧（J.S. Wong）",
+                            signature2: "总经理：唐寿民（S.M. Tang）",
+                            issueDate: "1914年10月1日",
+                            withdrawnDate: "",
+                            size: "mm * mm",
+                            condition: "暂未评级",
+                            price: "332元",
+                            purchaseDate: "2026年12月29日",
+                            krause: "116m",
+                            remark: "火车头（紫色）；加盖黑上海；前后单字轨",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/SB-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/SB-2.jpg"
+                        }
+                    ]
+                },{
+                    varietyName: "1914年 5元 火车",
                     readmes: [
                         { title: "民国三年版交通银行伍圆券精制版假钞分析", content: "file:readmes/republic_1914_5_yuan_fake_note_zhihu_lee.html" }
                     ],
                     copies: [
                         {
+                            copyId: 0,
+                            year: 1914,
+                            version: "SA079365X",
+                            bank: "交通银行",
+                            print: "美国钞票公司/ABNC",
+                            signature1: "董事长：王子崧（J.S. Wong）",
+                            signature2: "总经理：唐寿民（S.M. Tang）",
+                            issueDate: "1914年10月1日",
+                            withdrawnDate: "",
+                            size: "79mm * 162mm",
+                            condition: "暂未评级",
+                            price: "83元",
+                            purchaseDate: "2026年12月29日",
+                            krause: "117n",
+                            remark: "火车头（橄色）；加盖黑上海；SA冠 | 关于背面建筑的考证，见https://zhuanlan.zhihu.com/p/578041345。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/SB0-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/SB0-2.jpg"
+                        },{
                             copyId: 26073358,
                             year: 1914,
                             version: "SB648728R",
@@ -44,12 +85,12 @@ series: [
                             signature2: "总经理：唐寿民（S.M. Tang）",
                             issueDate: "1914年10月1日",
                             withdrawnDate: "",
-                            size: "79mm*162mm",
+                            size: "79mm * 162mm",
                             condition: "ACG 64E",
                             price: "188元",
                             purchaseDate: "2026年2月4日",
                             krause: "117n",
-                            remark: "火车头（橄色） 加盖黑上海；关于背面建筑的考证，见https://zhuanlan.zhihu.com/p/578041345",
+                            remark: "火车头（橄色）；加盖黑上海；SB冠",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/SB648728R-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/SB648728R-2.jpg"
                         }
@@ -58,6 +99,24 @@ series: [
                     varietyName: "1914年 10元 上海海关大楼",
                     copies: [
                         {
+                            copyId: 0,
+                            year: 1914,
+                            version: "SA940816Y",
+                            bank: "交通银行",
+                            condition: "暂未评级",
+                            price: "83元",
+                            purchaseDate: "2026年12月29日",
+                            krause: "118q",
+                            print: "美国钞票公司/ABNC",
+                            signature1: "董事长：王子崧（J.S. Wong）",
+                            signature2: "总经理：唐寿民（S.M. Tang）",
+                            issueDate: "1914年10月1日",
+                            withdrawnDate: "",
+                            size: "79mm * 162mm",
+                            remark: "大楼（红色）；加盖蓝上海；SA冠",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/99-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/99-2.jpg"
+                        },{
                             copyId: 16866863,
                             year: 1914,
                             version: "SB052887D",
@@ -71,8 +130,8 @@ series: [
                             signature2: "总经理：唐寿民（S.M. Tang）",
                             issueDate: "1914年10月1日",
                             withdrawnDate: "",
-                            size: "79mm*162mm",
-                            remark: "大楼（红色） 加盖蓝上海",
+                            size: "79mm * 162mm",
+                            remark: "大楼（红色）；加盖蓝上海；SB冠",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/SB052887D-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/SB052887D-2.jpg"
                         }
