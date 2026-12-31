@@ -4,10 +4,6 @@
 // 分享模式会按范围裁剪 data 文件，封面靠这份文件才能把精选/图版完整展示给所有人。
 // 改了 featured.js 的 FEATURED_COPY_IDS / HOME_PLATE_IMAGES 之后重跑生成脚本。
 window.FEATURED_DISPLAY = {
-<<<<<<< HEAD
-=======
-    /*"16866863": { img: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/SB052887D-1.jpg", img2: "https://tong-xiangjie.github.io/notecollection/image/republic_communications/SB052887D-2.jpg", caption: "民国纸币 1914年 交通银行 中华民国三年（1914年） 美钞版 国币券 1914年 10元 上海海关大楼" },*/
->>>>>>> 774b5ae4 (新增数据)
     "19968343": { img: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/CP840041C-1.jpg", img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/CP840041C-2.jpg", caption: "民国纸币 1936年 中央银行 中华民国二十五年（1936年） 华德路版 法币券 1936年 100元 曲阜孔庙大成殿" },
     "20859567": { img: "https://tong-xiangjie.github.io/coincollection/image/circulating_3/20859567-1.jpg", img2: "https://tong-xiangjie.github.io/coincollection/image/circulating_3/20859567-2.jpg", caption: "人民币流通硬币 1981年 第三套人民币硬币 1980～1986年 1元 长城" },
     "21334203": { img: "https://tong-xiangjie.github.io/notecollection/image/republic_mscb/21334203-1.jpg", img2: "https://tong-xiangjie.github.io/notecollection/image/republic_mscb/21334203-2.jpg", caption: "民国纸币 1923年 财政部平市官钱局 中华民国十二年（1923年） 铜元票 1923年 当拾铜元10枚" },
@@ -30,10 +26,6 @@ window.FEATURED_DISPLAY = {
 
 window.HOME_PLATE_DISPLAY = {
     "notes": [
-<<<<<<< HEAD
-=======
-        /*"https://tong-xiangjie.github.io/notecollection/image/republic_communications/SB052887D-1.jpg",*/
->>>>>>> 774b5ae4 (新增数据)
         "https://tong-xiangjie.github.io/notecollection/image/comm/AB140236-1.jpg",
         "https://tong-xiangjie.github.io/notecollection/image/fec/17376-1.jpg",
         "https://tong-xiangjie.github.io/notecollection/image/hk_hsbc/LB937620-1.jpg",
