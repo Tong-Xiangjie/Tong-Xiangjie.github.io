@@ -54,6 +54,24 @@ const republic_bocData = {
                     varietyName: "1937年 10元 上海中国银行大楼",
                     copies: [
                         {
+                            copyId: 0,
+                            year: 1937,
+                            version: "230310",
+                            bank: "中国银行",
+                            print: "德纳罗印钞公司/TDLR",
+                            signature1: "总经理（General Manager）：宋汉章（Sung Hang-Chang）",
+                            signature2: "经理（Manager）：贝祖诒（Tsuyee Pei）",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "79mm*162mm",
+                            condition: "暂未评级",
+                            price: "105元",
+                            purchaseDate: "2026年12月31日",
+                            krause: "81",
+                            remark: "无字轨；水印/Wmk：天坛祈年殿/Pagoda",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_boc/00-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_boc/00-2.jpg"
+                        },{
                             copyId: 18171906,
                             year: 1937,
                             version: "R612749",
