@@ -128,7 +128,7 @@ const republic_bocData = {
                 },{
                     varietyName: "1940年 10元 天坛祈年殿",
                     copies: [
-                        {
+                        /*{
                             copyId: 86996215,
                             year: 1940,
                             version: "Z636608B",
@@ -143,10 +143,10 @@ const republic_bocData = {
                             price: "80元",
                             purchaseDate: "2026年8月7日",
                             krause: "85b",
-                            remark: "正背面双字轨",
+                            remark: "正背面双字轨 | 妈的这张尺寸严重不足。。。已经挂上闲鱼。处理纸币的人去死吧。。。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_boc/Z636608B-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_boc/Z636608B-2.jpg"
-                        }
+                        }*/
                     ]
                 }
             ]
