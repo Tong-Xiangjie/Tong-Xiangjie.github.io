@@ -568,6 +568,35 @@ const republic_cbcData = {
                 }
             ]
         },{
+            seriesName: "中华民国三十年（1941年） 华德路版 法币券",
+            year: "1941",
+            varieties: [
+                {
+                    varietyName: "1941年 10元",
+                    copies: [
+                        {
+                            copyId: 25576265,
+                            year: 1941,
+                            version: "E/G 754679X",
+                            bank: "中央银行",
+                            print: "英国华德路公司/W&S",
+                            signature1: "总经理（General Manager）：李骏耀（Lee Chun-yiu）",
+                            signature2: "协理（Asst. General Manager）：黄秀峰（Siufeng Huang）",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "149mm * 77mm",
+                            condition: "ACG 62E",
+                            price: "175元",
+                            purchaseDate: "2027年1月1日",
+                            krause: "237b",
+                            remark: "Sign. #6",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/25576265-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/25576265-2.jpg"
+                        }
+                    ]
+                }
+            ]
+        },{
             seriesName: "中华民国三十年（1941年） 德纳罗版·背黄鹤楼 法币券",
             year: "1941",
             varieties: [

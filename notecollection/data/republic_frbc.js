@@ -21,8 +21,34 @@ const republic_frbcData = {
         { key: "krause", label: "纸币目录编号" }
     ],
 
-    // ★ 本分类暂无藏品。不要在这里放「啥都木有」这类占位文字 —— 那个字符串会被
-    //   当成真实系列名，渲染出一个可点击却点不开的系列头（详见 category-view.js
-    //   的空系列处理）。留空数组即可：渲染层会显示统一的空状态提示。
-    series: []
+    series: [
+        {
+            seriesName: "中华民国二十七 / 二十九年（1938 / 1940年） 凸版 辅币券",
+            year: "1938 / 1940",
+            varieties: [
+                {
+                    varietyName: "1938 / 1940年 1角",
+                    copies: [
+                        {
+                            copyId: 23927237,
+                            year: 1938,
+                            version: "〈172〉",
+                            bank: "中国联合准备银行",
+                            print: "凸版印刷株式会社·东京/LPCT",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "101mm * 56mm",
+                            condition: "ACG 62E",
+                            price: "118元",
+                            purchaseDate: "2027年1月1日",
+                            krause: "J48a",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_frbc/23927237-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_frbc/23927237-2.jpg"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
 };
