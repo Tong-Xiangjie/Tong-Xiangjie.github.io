@@ -859,34 +859,34 @@ const republic_cbcData = {
                                 transmit:  ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-6.jpg"],
                                 uv:        ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-8.jpg"]
                             },
-                        }*/,{
-                            varietyName: "1945年 50元 杭州六和塔",
-                            copies: [
-                                {
-                                    copyId: 0,
-                                    year: 1945,
-                                    version: "K789818",
-                                    bank: "中央银行",
-                                    print: "美国钞票公司/ABNC",
-                                    signature1: "总裁（Governor）：孔祥熙（H.H. Kung）",
-                                    signature2: "总经理（General Manager）：李骏耀（Lee Chun-yiu）",
-                                    issueDate: "",
-                                    withdrawnDate: "",
-                                    size: "150mm * 64mm",
-                                    condition: "暂未评级",
-                                    price: "88元",
-                                    purchaseDate: "2027年1月1日",
-                                    krause: "392",
-                                    remark: "孙中山像；单字轨",
-                                    img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/00-1.jpg",
-                                    img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/00-2.jpg",
-                                    /*imgExtra: {
-                                        sideLight: ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-3.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-4.jpg"],
-                                        transmit:  ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-6.jpg"],
-                                        uv:        ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-8.jpg"]
-                                    }*/
-                                }
-                            ]
+                        }*/
+                    ]
+                },{
+                    varietyName: "1945年 50元 杭州六和塔",
+                    copies: [
+                        {
+                            copyId: 0,
+                            year: 1945,
+                            version: "K789818",
+                            bank: "中央银行",
+                            print: "美国钞票公司/ABNC",
+                            signature1: "总裁（Governor）：孔祥熙（H.H. Kung）",
+                            signature2: "总经理（General Manager）：李骏耀（Lee Chun-yiu）",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "150mm * 64mm",
+                            condition: "暂未评级",
+                            price: "88元",
+                            purchaseDate: "2027年1月1日",
+                            krause: "392",
+                            remark: "孙中山像；单字轨",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/00-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/00-2.jpg",
+                            /*imgExtra: {
+                                sideLight: ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-3.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-4.jpg"],
+                                transmit:  ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-6.jpg"],
+                                uv:        ["https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/27171406-8.jpg"]
+                            }*/
                         }
                     ]
                 }
