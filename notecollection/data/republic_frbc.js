@@ -42,7 +42,7 @@ const republic_frbcData = {
                             price: "118元",
                             purchaseDate: "2027年1月1日",
                             krause: "J48a",
-                            remark: "",
+                            remark: "民国二十七年版首发冠为〈1〉，关门冠为〈351〉，每个冠号各发行100万张。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_frbc/23927237-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_frbc/23927237-2.jpg"
                         }
