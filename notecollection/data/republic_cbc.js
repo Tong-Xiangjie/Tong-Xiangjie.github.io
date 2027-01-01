@@ -435,6 +435,29 @@ const republic_cbcData = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/10008444-2.jpg"
                         }
                     ]
+                },{
+                    varietyName: "1936年 10元 万古长春牌坊",
+                    copies: [
+                        {
+                            copyId: 10021160,
+                            year: 1936,
+                            version: "X477850 W/C",
+                            bank: "中央银行",
+                            print: "德纳罗印钞公司/TDLR",
+                            signature1: "总经理（General Manager）：李觉（D.L. Lichia）",
+                            signature2: "协理（Asst. General Manager）：田亦民（Y.M. Dien）",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "",
+                            condition: "ACG 64E",
+                            price: "108元",
+                            purchaseDate: "2027年1月1日",
+                            krause: "214c",
+                            remark: "Sign. #9 | 冠号的前缀字母“X”实际上代表罗马数字“Ⅹ”，与该纸币的面额“10”相对应。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/10021160-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/10021160-2.jpg"
+                        }
+                    ]
                 }
             ]
         },{
@@ -832,6 +855,35 @@ const republic_cbcData = {
                 }
             ]
         },{
+            seriesName: "中华民国三十八年（1949年） 中华书局版 金圆券",
+            year: "1949",
+            varieties: [
+                {
+                    varietyName: "1949年 100000元 广州海珠桥",
+                    copies: [
+                        {
+                            copyId: 10026534,
+                            year: 1949,
+                            version: "3-A 397217",
+                            bank: "中央银行",
+                            print: "中华书局股份有限公司/CHB",
+                            signature1: "总裁（Governor）：刘驷业（Liu Siye）",
+                            signature2: "总经理（General Manager）：高岳生（Yu-sheng Gao）",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "",
+                            condition: "ACG 63E",
+                            price: "258元",
+                            purchaseDate: "2027年1月1日",
+                            krause: "421",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/10026534-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/10026534-2.jpg"
+                        }
+                    ]
+                }
+            ]
+        },{
             seriesName: "中华民国三十八年（1949年） 中华书局版·广州地名 银圆券",
             year: "1949",
             varieties: [
@@ -843,7 +895,7 @@ const republic_cbcData = {
                             year: 1949,
                             version: "1-F 016102",
                             bank: "中央银行",
-                            print: "德纳罗印钞公司/TDLR",
+                            print: "中华书局股份有限公司/CHB",
                             signature1: "无",
                             signature2: "无",
                             issueDate: "",
@@ -853,7 +905,7 @@ const republic_cbcData = {
                             price: "46元",
                             purchaseDate: "2026年11月22日",
                             krause: "441",
-                            remark: "",
+                            remark: "这一张是药水币……不知道狗爱藏是如何评上EPQ的。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/19054216-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/19054216-2.jpg"
                         }
