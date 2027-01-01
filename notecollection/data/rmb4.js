@@ -16,6 +16,7 @@ const rmb4Data = {
         { key: "withdrawnDate", label: "停止流通日期" },
         { key: "wmk", label: "水印" },
         { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },
         { key: "price", label: "购入价格" },
@@ -44,7 +45,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/SE11609515-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "115mm*52mm"
+                    size: "115mm * 52mm"
                 },{
                     copyId: 22668708,
                     year: 1980,
@@ -61,7 +62,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/SE11609551-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "115mm*52mm"
+                    size: "115mm * 52mm"
                 },{
                     copyId: 19930079,
                     year: 1980,
@@ -78,7 +79,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/19930079-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "115mm*52mm"
+                    size: "115mm * 52mm"
                 },{
                     copyId: 19681877,
                     year: 1980,
@@ -95,7 +96,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/19681877-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "115mm*52mm"
+                    size: "115mm * 52mm"
                 }
             ]
         },
@@ -120,7 +121,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/UC85941766-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "120mm*55mm"
+                    size: "120mm * 55mm"
                 },{
                     copyId: 25523922,
                     year: 1980,
@@ -137,7 +138,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/AS29332232-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "120mm*55mm"
+                    size: "120mm * 55mm"
                 },{
                     copyId: 11638246,
                     year: 1980,
@@ -154,7 +155,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/PA23311571-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "120mm*55mm"
+                    size: "120mm * 55mm"
                 },{
                     copyId: 15689571,
                     year: 1980,
@@ -171,7 +172,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/TC61307820-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "120mm*55mm"
+                    size: "120mm * 55mm"
                 },{
                     copyId: 16129114,
                     year: 1980,
@@ -188,7 +189,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/TH85941766-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "120mm*55mm"
+                    size: "120mm * 55mm"
                 },{
                     copyId: "1848046-081",
                     year: 1980,
@@ -205,7 +206,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/WA38558481-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "120mm*55mm"
+                    size: "120mm * 55mm"
                 }
             ]
         },
@@ -230,7 +231,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/AM11901126-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "125mm*58mm"
+                    size: "125mm * 58mm"
                 },{
                     copyId: "26BICE02",
                     year: 1980,
@@ -247,7 +248,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/funcollection/expo2026/images/26BICE02-02.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "125mm*58mm"
+                    size: "125mm * 58mm"
                 }
             ]
         },
@@ -275,7 +276,7 @@ const rmb4Data = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/GZ93445496-2.jpg",
                             depositOnlyDate: "",
                             withdrawnDate: "",
-                            size: "140mm*63mm"
+                            size: "140mm * 63mm"
                         },
                         {
                             copyId: 90264622,
@@ -293,7 +294,7 @@ const rmb4Data = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/JT98150594-2.jpg",
                             depositOnlyDate: "",
                             withdrawnDate: "",
-                            size: "140mm*63mm"
+                            size: "140mm * 63mm"
                         },
                         {
                             copyId: 13377736,
@@ -311,7 +312,7 @@ const rmb4Data = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/FX23290858-2.jpg",
                             depositOnlyDate: "",
                             withdrawnDate: "",
-                            size: "140mm*63mm"
+                            size: "140mm * 63mm"
                         }
                     ]
                 },
@@ -334,7 +335,7 @@ const rmb4Data = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/WO00026774-2.jpg",
                             depositOnlyDate: "",
                             withdrawnDate: "",
-                            size: "140mm*63mm"
+                            size: "140mm * 63mm"
                         }
                     ]
                 },
@@ -357,7 +358,7 @@ const rmb4Data = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/QE99989731-2.jpg",
                             depositOnlyDate: "",
                             withdrawnDate: "",
-                            size: "140mm*63mm"
+                            size: "140mm * 63mm"
                         }
                     ]
                 }
@@ -387,7 +388,7 @@ const rmb4Data = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/AR82501713-2.jpg",
                             depositOnlyDate: "",
                             withdrawnDate: "",
-                            size: "145mm*63mm"
+                            size: "145mm * 63mm"
                         }
                     ]
                 },
@@ -410,7 +411,7 @@ const rmb4Data = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/UB35002347-2.jpg",
                             depositOnlyDate: "",
                             withdrawnDate: "",
-                            size: "145mm*63mm"
+                            size: "145mm * 63mm"
                         },
                         {
                             copyId: "1780137-041",
@@ -428,7 +429,7 @@ const rmb4Data = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/HR62925341-2.jpg",
                             depositOnlyDate: "",
                             withdrawnDate: "",
-                            size: "145mm*63mm"
+                            size: "145mm * 63mm"
                         },
                         {
                             copyId: "2346059-033",
@@ -446,7 +447,7 @@ const rmb4Data = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/WG11911933-2.jpg",
                             depositOnlyDate: "",
                             withdrawnDate: "",
-                            size: "145mm*63mm"
+                            size: "145mm * 63mm"
                         }
                     ]
                 }
@@ -473,7 +474,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/EN36556458-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "150mm*70mm"
+                    size: "150mm * 70mm"
                 },{
                     copyId: 20015345,
                     year: 1980,
@@ -490,7 +491,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/JX93021274-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "150mm*70mm"
+                    size: "150mm * 70mm"
                 }
             ]
         },
@@ -515,7 +516,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/YF23802314-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "155mm*70mm"
+                    size: "155mm * 70mm"
                 },{
                     copyId: 15619621,
                     year: 1980,
@@ -532,7 +533,7 @@ const rmb4Data = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/15619621-2.jpg",
                     depositOnlyDate: "",
                     withdrawnDate: "",
-                    size: "155mm*70mm"
+                    size: "155mm * 70mm"
                 }
             ]
         },
@@ -566,7 +567,7 @@ const rmb4Data = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/TG17299637-2.jpg",
                             depositOnlyDate: "",
                             withdrawnDate: "",
-                            size: "160mm*77mm"
+                            size: "160mm * 77mm"
                         }
                     ]
                 }
@@ -602,7 +603,7 @@ const rmb4Data = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb4/XF29286837-2.jpg",
                             depositOnlyDate: "",
                             withdrawnDate: "",
-                            size: "165mm*77mm"
+                            size: "165mm * 77mm"
                         }
                     ]
                 }

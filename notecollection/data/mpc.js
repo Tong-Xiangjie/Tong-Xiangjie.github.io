@@ -7,6 +7,8 @@ const mpcData = {
         { key: "version", label: "冠字号码" },
         { key: "bank", label: "发行方" },
         { key: "year", label: "发行年份" },
+        { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "issueDate", label: "发行日期" },
         { key: "wmk", label: "水印" },
         { key: "copyId", label: "评级证书编号" },
@@ -23,6 +25,7 @@ const mpcData = {
                 {
                     copyId: 27171411,
                     year: 1965,
+                    actualSize: "光学测量 89.31mm * 41.91mm",
                     issueDate:"1965年4月24日",
                     purchaseDate: "2026年10月1日",
                     price: "245元",

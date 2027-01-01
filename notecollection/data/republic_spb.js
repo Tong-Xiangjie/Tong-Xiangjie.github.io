@@ -11,6 +11,7 @@ const republic_spbData = {
         { key: "issueDate", label: "发行日期" },
         { key: "withdrawnDate", label: "停止流通日期" },
         { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "condition", label: "评级分数" },
         { key: "price", label: "购入价格" },
         { key: "purchaseDate", label: "购入日期" },

@@ -8,6 +8,8 @@ const hk_scData = {
         { key: "version", label: "冠字号码" },
         { key: "bank", label: "发行方" },
         { key: "year", label: "发行年份" },
+        { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "signature", label: "签名" },
         { key: "faceDate", label: "票面日期" },
         { key: "copyId", label: "评级证书编号" },

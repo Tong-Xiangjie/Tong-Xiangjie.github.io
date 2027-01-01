@@ -11,6 +11,7 @@ const test_noteData = {
         { key: "issueQuantity", label: "发行量" },
         { key: "print", label: "印刷机构" },
         { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "wmk", label: "水印" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },

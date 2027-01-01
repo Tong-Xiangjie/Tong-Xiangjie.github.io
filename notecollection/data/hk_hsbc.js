@@ -10,6 +10,8 @@ const hk_hsbcData = {
         { key: "version", label: "冠字号码" },
         { key: "bank", label: "发行方" },
         { key: "year", label: "发行年份" },
+        { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "signature", label: "签名" },
         { key: "faceDate", label: "票面日期" },
         { key: "copyId", label: "评级证书编号" },
@@ -193,6 +195,7 @@ const hk_hsbcData = {
                         {
                             copyId: 26010305,
                             year: 2013,
+                            size: "143mm * 71.5mm",
                             version: "LB666960",
                             bank: "香港上海汇丰银行",
                             condition: "ACG 66E",
@@ -208,6 +211,7 @@ const hk_hsbcData = {
                         {
                             copyId: 19765425,
                             year: 2014,
+                            size: "",
                             version: "PF188690",
                             bank: "香港上海汇丰银行",
                             condition: "ACG 67E",
@@ -223,6 +227,7 @@ const hk_hsbcData = {
                         {
                             copyId: 26288338,
                             year: 2016,
+                            size: "143mm * 71mm",
                             version: "YT555510",
                             bank: "香港上海汇丰银行",
                             condition: "ACG 67E",
@@ -339,6 +344,7 @@ const hk_hsbcData = {
                         {
                             copyId: 26626163,
                             year: 2020,
+                            size: "148mm * 74mm",
                             version: "CZ388408",
                             bank: "香港上海汇丰银行",
                             condition: "ACG 66E",
@@ -394,6 +400,7 @@ const hk_hsbcData = {
                         {
                             copyId: 26626175,
                             year: 2023,
+                            size: "158mm * 79mm",
                             version: "LB937620",
                             bank: "香港上海汇丰银行",
                             condition: "ACG 68E",

@@ -13,6 +13,7 @@ const macau_bnuData = {
         { key: "signature", label: "签名" },
         { key: "faceDate", label: "票面日期" },
         { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },
         { key: "price", label: "购入价格" },
@@ -64,7 +65,7 @@ const macau_bnuData = {
                             krause: "90",
                             signature: "董事会：António José Félix de Carvalho，José João de Deus Duarte",
                             faceDate: "2020年5月18日",
-                            size: "138mm*69mm",
+                            size: "138mm * 69mm",
                             remark: "至今未知当时为什么要买一张这个并且送评。后来见到了无数张分数/号码比这个好看，但价格比这个要低的同版纸币（下面那张复品就是个例子）。也许就当买个教训？",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_bnu/AA109943-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_bnu/AA109943-2.jpg"
@@ -79,7 +80,7 @@ const macau_bnuData = {
                             krause: "90",
                             signature: "董事会：António José Félix de Carvalho，José João de Deus Duarte",
                             faceDate: "2020年5月18日",
-                            size: "138mm*69mm",
+                            size: "138mm * 69mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_bnu/22831461-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_bnu/22831461-2.jpg"

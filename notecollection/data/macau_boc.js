@@ -13,6 +13,7 @@ const macau_bocData = {
         { key: "signature", label: "签名" },
         { key: "faceDate", label: "票面日期" },
         { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },
         { key: "price", label: "购入价格" },
@@ -55,7 +56,7 @@ const macau_bocData = {
                             krause: "90",
                             signature: "澳门分行总经理：王振钧",
                             faceDate: "1995年10月16日",
-                            size: "138mm*69mm",
+                            size: "138mm * 69mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AK09086-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AK09086-2.jpg"
@@ -70,7 +71,7 @@ const macau_bocData = {
                             krause: "102",
                             signature: "澳门分行总经理：张鸿义",
                             faceDate: "2003年12月8日",
-                            size: "138mm*69mm",
+                            size: "138mm * 69mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/22358612-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/22358612-2.jpg"
@@ -90,7 +91,7 @@ const macau_bocData = {
                             krause: "103",
                             signature: "澳门分行总经理：张鸿义",
                             faceDate: "2003年12月8日",
-                            size: "mm*mm",
+                            size: "",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/22339799-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/22339799-2.jpg"
@@ -110,7 +111,7 @@ const macau_bocData = {
                             krause: "104",
                             signature: "澳门分行总经理：张鸿义",
                             faceDate: "2003年12月8日",
-                            size: "153mm*76.5mm",
+                            size: "153mm * 76.5mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/HB11154-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/HB11154-2.jpg"
@@ -144,7 +145,7 @@ const macau_bocData = {
                             krause: "108b.1",
                             signature: "澳门分行行长：叶一新",
                             faceDate: "2013年7月1日",
-                            size: "138mm*69mm",
+                            size: "138mm * 69mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/BA118169-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/BA118169-2.jpg"
@@ -165,7 +166,7 @@ const macau_bocData = {
                             krause: "109a",
                             signature: "澳门分行总经理：叶一新",
                             faceDate: "2008年8月8日",
-                            size: "140mm*69mm",
+                            size: "140mm * 69mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AR921648-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AR921648-2.jpg"
@@ -181,7 +182,7 @@ const macau_bocData = {
                             krause: "109b.1",
                             signature: "澳门分行行长：叶一新",
                             faceDate: "2013年7月1日",
-                            size: "140mm*69mm",
+                            size: "140mm * 69mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AJ008699-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AJ008699-2.jpg"
@@ -235,7 +236,7 @@ const macau_bocData = {
                             krause: "130",
                             signature: "澳门分行行长：李光",
                             faceDate: "2020年5月18日",
-                            size: "143mm*71.5mm",
+                            size: "143mm * 71.5mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AN090100-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AN090100-2.jpg"
@@ -255,7 +256,7 @@ const macau_bocData = {
                             krause: "131",
                             signature: "澳门分行行长：贾元兵",
                             faceDate: "2020年5月18日",
-                            size: "148mm*74mm",
+                            size: "148mm * 74mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AB235738-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/macau_boc/AB235738-2.jpg"

@@ -13,6 +13,7 @@ const republic_tmbData = {
         { key: "issueDate", label: "发行日期" },
         { key: "withdrawnDate", label: "停止流通日期" },
         { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },
         { key: "price", label: "购入价格" },

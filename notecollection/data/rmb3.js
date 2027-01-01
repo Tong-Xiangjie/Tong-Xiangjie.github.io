@@ -12,6 +12,7 @@ const rmb3Data = {
         { key: "withdrawnDate", label: "停止流通日期" },
         { key: "wmk", label: "水印" },
         { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },
         { key: "price", label: "购入价格" },
@@ -44,7 +45,7 @@ const rmb3Data = {
                     issueDate: "1962年4月20日",
                     depositOnlyDate: "",
                     withdrawnDate: "2000年7月1日",
-                    size: "114mm*52mm",
+                    size: "114mm * 52mm",
                     remark: "",
                     img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                     img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -71,7 +72,7 @@ const rmb3Data = {
                             issueDate: "1966年1月10日",
                             depositOnlyDate: "1967年12月",
                             withdrawnDate: "2000年7月1日",
-                            size: "105mm*50mm",
+                            size: "105mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -94,7 +95,7 @@ const rmb3Data = {
                             issueDate: "1966年10月1日",
                             depositOnlyDate: "1967年12月",
                             withdrawnDate: "2000年7月1日",
-                            size: "105mm*50mm",
+                            size: "105mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -117,7 +118,7 @@ const rmb3Data = {
                             issueDate: "1967年12月15日",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "105mm*50mm",
+                            size: "105mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -140,7 +141,7 @@ const rmb3Data = {
                             issueDate: "1967年12月15日",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "105mm*50mm",
+                            size: "105mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/007-6238600-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/007-6238600-2.jpg"
@@ -163,7 +164,7 @@ const rmb3Data = {
                             issueDate: "",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "105mm*50mm",
+                            size: "105mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/52-08686382-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/52-08686382-2.jpg"
@@ -186,7 +187,7 @@ const rmb3Data = {
                             issueDate: "",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "105mm*50mm",
+                            size: "105mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/97-86510421-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/97-86510421-2.jpg"
@@ -209,7 +210,7 @@ const rmb3Data = {
                             issueDate: "",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "105mm*50mm",
+                            size: "105mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/474-6018867-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/474-6018867-2.jpg"
@@ -232,7 +233,7 @@ const rmb3Data = {
                             issueDate: "",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "105mm*50mm",
+                            size: "105mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/38-86989663-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/38-86989663-2.jpg"
@@ -263,7 +264,7 @@ const rmb3Data = {
                             issueDate: "1964年4月15日",
                             depositOnlyDate: "1967年12月",
                             withdrawnDate: "2000年7月1日",
-                            size: "110mm*50mm",
+                            size: "110mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -286,7 +287,7 @@ const rmb3Data = {
                             issueDate: "1964年4月15日",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "110mm*50mm",
+                            size: "110mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -309,7 +310,7 @@ const rmb3Data = {
                             issueDate: "",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "110mm*50mm",
+                            size: "110mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/38-52000924-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/38-52000924-2.jpg"
@@ -340,7 +341,7 @@ const rmb3Data = {
                             issueDate: "1974年1月5日",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "115mm*50mm",
+                            size: "115mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/802-1621789-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/802-1621789-2.jpg"
@@ -363,7 +364,7 @@ const rmb3Data = {
                             issueDate: "1974年1月5日",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "115mm*50mm",
+                            size: "115mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -386,7 +387,7 @@ const rmb3Data = {
                             issueDate: "1974年1月5日",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "115mm*50mm",
+                            size: "115mm * 50mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/247-8111376-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/247-8111376-2.jpg"
@@ -403,7 +404,7 @@ const rmb3Data = {
                             issueDate: "1974年1月5日",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "115mm*50mm",
+                            size: "115mm * 50mm",
                             remark: "冠号变体：长码（类似于8002的幼线体）。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/592-1923455-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/592-1923455-2.jpg"
@@ -434,7 +435,7 @@ const rmb3Data = {
                             issueDate: "1969年10月20日",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "131mm*57mm",
+                            size: "131mm * 57mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -457,7 +458,7 @@ const rmb3Data = {
                             issueDate: "1969年10月20日",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "131mm*57mm",
+                            size: "131mm * 57mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -480,7 +481,7 @@ const rmb3Data = {
                             issueDate: "1969年10月20日",
                             depositOnlyDate: "",
                             withdrawnDate: "2000年7月1日",
-                            size: "131mm*57mm",
+                            size: "131mm * 57mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/69-34050009-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/69-34050009-2.jpg"
@@ -511,7 +512,7 @@ const rmb3Data = {
                             issueDate: "1964年4月15日",
                             depositOnlyDate: "1991年3月1日",
                             withdrawnDate: "2000年7月1日",
-                            size: "135mm*57mm",
+                            size: "135mm * 57mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -534,7 +535,7 @@ const rmb3Data = {
                             issueDate: "1964年4月15日",
                             depositOnlyDate: "1991年3月1日",
                             withdrawnDate: "2000年7月1日",
-                            size: "135mm*57mm",
+                            size: "135mm * 57mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -565,7 +566,7 @@ const rmb3Data = {
                             issueDate: "1969年10月20日",
                             depositOnlyDate: "1991年3月1日",
                             withdrawnDate: "2000年7月1日",
-                            size: "142mm*63mm",
+                            size: "142mm * 63mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -588,7 +589,7 @@ const rmb3Data = {
                             issueDate: "1969年10月20日",
                             depositOnlyDate: "1991年3月1日",
                             withdrawnDate: "2000年7月1日",
-                            size: "142mm*63mm",
+                            size: "142mm * 63mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -619,7 +620,7 @@ const rmb3Data = {
                             issueDate: "1966年1月10日",
                             depositOnlyDate: "1996年3月1日",
                             withdrawnDate: "2000年7月1日",
-                            size: "157mm*72mm",
+                            size: "157mm * 72mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"
@@ -642,7 +643,7 @@ const rmb3Data = {
                             issueDate: "1966年1月10日",
                             depositOnlyDate: "1996年3月1日",
                             withdrawnDate: "2000年7月1日",
-                            size: "157mm*72mm",
+                            size: "157mm * 72mm",
                             remark: "",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/rmb3/0-2.jpg"

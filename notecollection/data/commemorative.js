@@ -14,6 +14,7 @@ const commemorativeData = {
         { key: "issueDate", label: "发行日期" },
         { key: "issueQuantity", label: "发行量" },
         { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "wmk", label: "水印" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },
@@ -37,7 +38,8 @@ const commemorativeData = {
                     krause: "64",
                     issueDate: "1988年11月",
                     issueQuantity: "1.2万",
-                    size:"135mm*70mm",
+                    size:"135mm * 70mm",
+                    actualSize: "光学测量 134.96mm * 69.68mm",
                     remark: "我国纪念钞的鼻祖，发行量最少的一张", 
                     img1: "https://tong-xiangjie.github.io/notecollection/image/comm/KP04057-1.jpg", 
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/KP04057-2.jpg",
@@ -79,7 +81,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/A179021G-2.jpg",
                     denomination: "新台币50元",
                     wmk: "无水印/Without Watermark",
-                    size: "166mm*72mm"
+                    size: "166mm * 72mm"
                 },
                 { 
                     copyId: 27104081, 
@@ -97,7 +99,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/B957417F-2.jpg",
                     denomination: "新台币50元",
                     wmk: "无水印/Without Watermark",
-                    size: "166mm*72mm"
+                    size: "166mm * 72mm"
                 },
                 { 
                     copyId: 26992535, 
@@ -115,7 +117,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/M698194E-2.jpg",
                     denomination: "新台币50元",
                     wmk: "无水印/Without Watermark",
-                    size: "166mm*72mm"
+                    size: "166mm * 72mm"
                 }
             ] 
         },
@@ -139,7 +141,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J07529257-2.jpg",
                     denomination: "50元",
                     wmk: "天安门城楼/Tian'anmen",
-                    size: "165mm*80mm"
+                    size: "165mm * 80mm"
                 },{ 
                     copyId: 25399800, 
                     year: 1999,
@@ -156,7 +158,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J51665987-2.jpg",
                     denomination: "50元",
                     wmk: "天安门城楼/Tian'anmen",
-                    size: "165mm*80mm"
+                    size: "165mm * 80mm"
                 },{ 
                     copyId: "1843785-048", 
                     year: 1999,
@@ -173,7 +175,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J59588448-2.jpg",
                     denomination: "50元",
                     wmk: "天安门城楼/Tian'anmen",
-                    size: "165mm*80mm"
+                    size: "165mm * 80mm"
                 }
             ] 
         },
@@ -208,7 +210,8 @@ const commemorativeData = {
                     },
                     denomination: "100元",
                     wmk: "数字“2000”/2000",
-                    size: "165mm*80mm"
+                    size: "165mm * 80mm",
+                    actualSize: "光学测量 165.16mm * 80.23mm"
                 },
                 { 
                     copyId: "2333338-071", 
@@ -226,7 +229,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/I00181114-2.jpg",
                     denomination: "100元",
                     wmk: "数字“2000”/2000",
-                    size: "165mm*80mm"
+                    size: "165mm * 80mm"
                 }
             ] 
         },
@@ -250,7 +253,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J04266645-2.jpg",
                     denomination: "10元",
                     wmk: "国家体育场（鸟巢）/Stadium",
-                    size: "148.5mm*72mm"
+                    size: "148.5mm * 72mm"
                 }
             ] 
         },
@@ -274,7 +277,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/762965-2.jpg",
                     denomination: "港币20元",
                     wmk: "国家体育场（鸟巢）/Stadium",
-                    size: "143mm*71.5mm"
+                    size: "143mm * 71.5mm"
                 }
             ] 
         },
@@ -301,7 +304,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/MO239989-2.jpg",
                     denomination: "澳门币20元",
                     wmk: "国家体育场（鸟巢）/Stadium",
-                    size: "143mm*71.5mm"
+                    size: "143mm * 71.5mm"
                 }
             ] 
         },
@@ -330,7 +333,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/JP578968ZB-2.jpg",
                     denomination: "新台币100元",
                     wmk: "梅花 & 数字“100”/Flowers(Plum Blossom) & 100",
-                    size: "145mm*70mm"
+                    size: "145mm * 70mm"
                 },
                 { 
                     copyId: 27104085, 
@@ -348,7 +351,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/CC036193LV-2.jpg",
                     denomination: "新台币100元",
                     wmk: "梅花 & 数字“100”/Flowers(Plum Blossom) & 100",
-                    size: "145mm*70mm"
+                    size: "145mm * 70mm"
                 }
             ] 
         },
@@ -372,7 +375,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/357185-2.jpg",
                     denomination: "港币100元",
                     wmk: "紫荆花 & 数字“100”/Flower & 100",
-                    size: "153mm*76.5mm"
+                    size: "153mm * 76.5mm"
                 },{ 
                     copyId: "1846872-033", 
                     year: 2012,
@@ -389,7 +392,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/AA102567-2.jpg",
                     denomination: "港币100元",
                     wmk: "紫荆花 & 数字“100”/Flower & 100",
-                    size: "153mm*76.5mm"
+                    size: "153mm * 76.5mm"
                 }
             ] 
         },
@@ -416,7 +419,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/AA709609-2.jpg",
                     denomination: "澳门币100元",
                     wmk: "莲花/Lotus Blossom",
-                    size: "153mm*76.5mm"
+                    size: "153mm * 76.5mm"
                 }
             ] 
         },
@@ -457,7 +460,7 @@ const commemorativeData = {
                             "krause": "117",
                             "issueDate": "2014年10月8日",
                             "issueQuantity": "2000万对",
-                            "size":"138mm*69mm",
+                            "size":"138mm * 69mm",
                             "remark": "",
                             "img1": "https://tong-xiangjie.github.io/notecollection/image/comm/09610321-1.jpg",
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/09610321-2.jpg",
@@ -475,7 +478,7 @@ const commemorativeData = {
                             "krause": "87",
                             "issueDate": "2014年10月8日",
                             "issueQuantity": "2000万对",
-                            "size":"138mm*69mm",
+                            "size":"138mm * 69mm",
                             "remark": "",
                             "img1": "https://tong-xiangjie.github.io/notecollection/image/comm/06686321-1.jpg",
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/06686321-2.jpg",
@@ -501,7 +504,7 @@ const commemorativeData = {
                             "krause": "118",
                             "issueDate": "2015年月日",
                             "issueQuantity": "2000万对",
-                            "size":"138mm*69mm",
+                            "size":"138mm * 69mm",
                             "remark": "",
                             "img1": "https://tong-xiangjie.github.io/notecollection/image/comm/02265321-1.jpg",
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/02265321-2.jpg",
@@ -519,7 +522,7 @@ const commemorativeData = {
                             "krause": "88",
                             "issueDate": "2015年月日",
                             "issueQuantity": "2000万对",
-                            "size":"138mm*69mm",
+                            "size":"138mm * 69mm",
                             "remark": "",
                             "img1": "https://tong-xiangjie.github.io/notecollection/image/comm/11501321-1.jpg",
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/11501321-2.jpg",
@@ -545,7 +548,7 @@ const commemorativeData = {
                             "krause": "119",
                             "issueDate": "2016年5月9日",
                             "issueQuantity": "2000万对",
-                            "size":"138mm*69mm",
+                            "size":"138mm * 69mm",
                             "remark": "",
                             "img1": "https://tong-xiangjie.github.io/notecollection/image/comm/13298321-1.jpg",
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/13298321-2.jpg",
@@ -563,7 +566,7 @@ const commemorativeData = {
                             "krause": "88A",
                             "issueDate": "2016年5月9日",
                             "issueQuantity": "2000万对",
-                            "size":"138mm*69mm",
+                            "size":"138mm * 69mm",
                             "remark": "",
                             "img1": "https://tong-xiangjie.github.io/notecollection/image/comm/09608321-1.jpg",
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/09608321-2.jpg",
@@ -589,7 +592,7 @@ const commemorativeData = {
                             "krause": "120",
                             "issueDate": "2016年5月9日",
                             "issueQuantity": "2000万对",
-                            "size":"138mm*69mm",
+                            "size":"138mm * 69mm",
                             "remark": "",
                             "img1": "https://tong-xiangjie.github.io/notecollection/image/comm/11650321-1.jpg",
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/11650321-2.jpg",
@@ -606,7 +609,7 @@ const commemorativeData = {
                             "krause": "120",
                             "issueDate": "2016年5月9日",
                             "issueQuantity": "2000万对",
-                            "size":"138mm*69mm",
+                            "size":"138mm * 69mm",
                             "remark": "",
                             "img1": "https://tong-xiangjie.github.io/notecollection/image/comm/16011321-1.jpg",
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/16011321-2.jpg",
@@ -632,7 +635,7 @@ const commemorativeData = {
                             "krause": "121",
                             "issueDate": "2018年8月27日",
                             "issueQuantity": "2000万对",
-                            "size":"138mm*69mm",
+                            "size":"138mm * 69mm",
                             "remark": "",
                             "img1": "https://tong-xiangjie.github.io/notecollection/image/comm/11860321-1.jpg",
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/11860321-2.jpg",
@@ -650,7 +653,7 @@ const commemorativeData = {
                             "krause": "88C",
                             "issueDate": "2018年8月27日",
                             "issueQuantity": "2000万对",
-                            "size":"138mm*69mm",
+                            "size":"138mm * 69mm",
                             "remark": "",
                             "img1": "https://tong-xiangjie.github.io/notecollection/image/comm/00651321-1.jpg",
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/00651321-2.jpg",
@@ -722,7 +725,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J8301922333-2.jpg",
                     denomination: "100元",
                     wmk: "“东方红”卫星/Satellite",
-                    size: "155mm*77mm"
+                    size: "155mm * 77mm"
                 },
                 { 
                     copyId: 25340524, 
@@ -740,7 +743,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J5252197777-2.jpg",
                     denomination: "100元",
                     wmk: "“东方红”卫星/Satellite",
-                    size: "155mm*77mm"
+                    size: "155mm * 77mm"
                 },
                 { 
                     copyId: "1837881-028", 
@@ -758,7 +761,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J9069497791-2.jpg",
                     denomination: "100元",
                     wmk: "“东方红”卫星/Satellite",
-                    size: "155mm*77mm"
+                    size: "155mm * 77mm"
                 }
             ] 
         },
@@ -782,7 +785,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/AB140236-2.jpg",
                     denomination: "港币150元",
                     wmk: "狮子头/Lion's Head",
-                    size: "158mm*79mm"
+                    size: "158mm * 79mm"
                 }
             ] 
         },
@@ -806,7 +809,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/HY583251-2.jpg",
                     denomination: "港币100元",
                     wmk: "长城 & 数字“100”/Great Wall & 100",
-                    size: "153mm*76.5mm"
+                    size: "153mm * 76.5mm"
                 }
             ] 
         },
@@ -835,7 +838,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J000009987-2.jpg",
                     denomination: "50元",
                     wmk: "长城/Great Wall",
-                    size: "150mm*70mm"
+                    size: "150mm * 70mm"
                 },
                 { 
                     copyId: 26011871, 
@@ -853,7 +856,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J191756567-2.jpg",
                     denomination: "50元",
                     wmk: "长城/Great Wall",
-                    size: "150mm*70mm"
+                    size: "150mm * 70mm"
                 }
             ] 
         },
@@ -883,7 +886,7 @@ const commemorativeData = {
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/MA3518209-2.jpg",
                             denomination: "澳门元20元",
                             wmk: "莲花/Lotus Blossom",
-                            size: "143mm*71.5mm"
+                            size: "143mm * 71.5mm"
                         }
                     ]
                 },
@@ -906,7 +909,7 @@ const commemorativeData = {
                             "img2": "https://tong-xiangjie.github.io/notecollection/image/comm/MA0500209-2.jpg",
                             denomination: "澳门元20元",
                             wmk: "莲花/Lotus Blossom",
-                            size: "143mm*71.5mm"
+                            size: "143mm * 71.5mm"
                         }
                     ]
                 }
@@ -937,7 +940,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J180000183-2.jpg",
                     denomination: "20元",
                     wmk: "无水印/Without Watermark",
-                    size: "145mm*70mm"
+                    size: "145mm * 70mm"
                 }
             ] 
         },
@@ -966,7 +969,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J333686866-2.jpg",
                     denomination: "20元",
                     wmk: "冰墩墩/Panda Snowboarding(Panda, Panda & 20)",
-                    size: "145mm*70mm"
+                    size: "145mm * 70mm"
                 },
                 { 
                     copyId: 18505632, 
@@ -984,7 +987,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J208213254-2.jpg",
                     denomination: "20元",
                     wmk: "冰墩墩/Panda Snowboarding(Panda, Panda & 20)",
-                    size: "145mm*70mm"
+                    size: "145mm * 70mm"
                 },
                 { 
                     copyId: 18515928, 
@@ -1002,7 +1005,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J207861101-2.jpg",
                     denomination: "20元",
                     wmk: "冰墩墩/Panda Snowboarding(Panda, Panda & 20)",
-                    size: "145mm*70mm"
+                    size: "145mm * 70mm"
                 }
             ] 
         },
@@ -1026,7 +1029,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/545654-2.jpg",
                     denomination: "港币20元",
                     wmk: "雪花 & 数字“20”/Snowflake & 20",
-                    size: "143mm*71.5mm"
+                    size: "143mm * 71.5mm"
                 },
                 { 
                     copyId: 90077427, 
@@ -1044,7 +1047,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/AA537379-2.jpg",
                     denomination: "港币20元",
                     wmk: "雪花 & 数字“20”/Snowflake & 20",
-                    size: "143mm*71.5mm"
+                    size: "143mm * 71.5mm"
                 }
             ] 
         },
@@ -1071,7 +1074,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/BC0838287-2.jpg",
                     denomination: "澳门元20元",
                     wmk: "雪花 & 数字“20”/Snowflake & 20(Snowflake)",
-                    size: "143mm*71.5mm"
+                    size: "143mm * 71.5mm"
                 }
             ] 
         },
@@ -1100,7 +1103,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J005003567-2.jpg",
                     denomination: "20元",
                     wmk: "无水印/Without Watermark",
-                    size: "145mm*70mm"
+                    size: "145mm * 70mm"
                 },{ 
                     copyId: 25657826, 
                     year: 2024,
@@ -1117,7 +1120,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/25657826-2.jpg",
                     denomination: "20元",
                     wmk: "无水印/Without Watermark",
-                    size: "145mm*70mm"
+                    size: "145mm * 70mm"
                 }
             ] 
         },
@@ -1146,7 +1149,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J006206654-2.jpg",
                     denomination: "20元",
                     wmk: "无水印/Without Watermark",
-                    size: "145mm*70mm"
+                    size: "145mm * 70mm"
                 }
             ] 
         },
@@ -1175,7 +1178,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J005516765-2.jpg",
                     denomination: "20元",
                     wmk: "无水印/Without Watermark",
-                    size: "145mm*70mm"
+                    size: "145mm * 70mm"
                 },
                 { 
                     copyId: 26288329, 
@@ -1193,7 +1196,7 @@ const commemorativeData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/comm/J037241561-70-2.jpg",
                     denomination: "20元",
                     wmk: "无水印/Without Watermark",
-                    size: "145mm*70mm"
+                    size: "145mm * 70mm"
                 }
             ] 
         },

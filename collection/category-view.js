@@ -1846,6 +1846,41 @@ function closeOctoGallery(silent) {
     else fadeOutAndRemove(box, 200);
 }
 
+// 实际尺寸展示：数据里只存原始测量值（如“光学测量 125.74mm * 58.04mm”），
+// 这里统一按“长边 * 短边”排序，并与标准尺寸对比自动追加 标准/偏大/偏小尺寸。
+// 判定容差 ±0.3mm；两边都超差且方向相反时，以偏差更大的一边为准。
+const SIZE_TOLERANCE_MM = 0.3;
+
+function parseSizePair(text) {
+    const m = String(text || '').match(/(\d+(?:\.\d+)?)\s*(?:mm)?\s*[*×xX]\s*(\d+(?:\.\d+)?)\s*(?:mm)?/i);
+    if (!m) return null;
+    return { a: m[1], b: m[2] };
+}
+
+function formatActualSizeDisplay(actualSize, standardSize) {
+    const raw = String(actualSize || '').trim();
+    if (!raw) return '';
+    const methodMatch = raw.match(/^(光学测量|手工测量)/);
+    const method = methodMatch ? methodMatch[1] : '';
+    const pair = parseSizePair(raw);
+    if (!pair) return raw;
+    let { a, b } = pair;
+    if (Number(a) < Number(b)) [a, b] = [b, a];
+    const base = `${method ? method + ' ' : ''}${a}mm * ${b}mm`;
+    const std = parseSizePair(standardSize);
+    if (!std) return base;
+    let stdA = Number(std.a), stdB = Number(std.b);
+    if (stdA < stdB) [stdA, stdB] = [stdB, stdA];
+    const dLong = Number(a) - stdA;
+    const dShort = Number(b) - stdB;
+    const significant = [];
+    if (Math.abs(dLong) > SIZE_TOLERANCE_MM + 1e-6) significant.push(dLong);
+    if (Math.abs(dShort) > SIZE_TOLERANCE_MM + 1e-6) significant.push(dShort);
+    if (!significant.length) return `${base} 标准尺寸`;
+    const dominant = significant.reduce((x, y) => Math.abs(y) > Math.abs(x) ? y : x);
+    return `${base} ${dominant > 0 ? '偏大尺寸' : '偏小尺寸'}`;
+}
+
 function openCopyDetail(idx) {
     const info = copyDetailList[idx];
     if (!info) return;
@@ -1892,6 +1927,9 @@ function openCopyDetail(idx) {
         if (f.key === 'krause' || f.key === 'catalogNumber') {
             val = formatCatalogNumber(val);
             if (!val) continue;
+        }
+        if (f.key === 'actualSize') {
+            val = formatActualSizeDisplay(val, copy.size);
         }
         rows.push({ label: f.label || f.key, value: val });
     }

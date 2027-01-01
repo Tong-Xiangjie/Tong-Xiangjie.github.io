@@ -7,6 +7,8 @@ const lecbData = {
         { key: "version", label: "冠字号码" },
         { key: "bank", label: "发行方" },
         { key: "year", label: "发行年份" },
+        { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },
         { key: "price", label: "购入价格" },
@@ -34,6 +36,7 @@ const lecbData = {
                         {
                             copyId: 26992544,
                             year: 1959,
+                            actualSize: "光学测量 131.75mm * 81.21mm",
                             version: "ⅠⅡⅢ06173849",
                             bank: "四川省人民委员会",
                             condition: "ACG 62E",
@@ -76,6 +79,7 @@ const lecbData = {
                         {
                             copyId: 26992540,
                             year: 1960,
+                            actualSize: "光学测量 126.66mm * 79.32mm",
                             version: "1566062",
                             bank: "福建省人民委员会",
                             condition: "ACG 62E",
@@ -95,6 +99,7 @@ const lecbData = {
                         },{
                             copyId: 26992541,
                             year: 1960,
+                            actualSize: "光学测量 126.66mm * 79.31mm",
                             version: "1566063",
                             bank: "福建省人民委员会",
                             condition: "ACG 62E",
@@ -114,6 +119,7 @@ const lecbData = {
                         },{
                             copyId: 26992542,
                             year: 1960,
+                            actualSize: "光学测量 126.65mm * 79.32mm",
                             version: "1566064",
                             bank: "福建省人民委员会",
                             condition: "ACG 60E",
@@ -133,6 +139,7 @@ const lecbData = {
                         },{
                             copyId: 26992543,
                             year: 1960,
+                            actualSize: "光学测量 126.67mm * 79.36mm",
                             version: "1566065",
                             bank: "福建省人民委员会",
                             condition: "ACG 62E",

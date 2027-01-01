@@ -7,6 +7,8 @@ const taiwan5Data = {
         { key: "version", label: "冠字号码" },
         { key: "bank", label: "发行方" },
         { key: "year", label: "发行年份" },
+        { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "print", label: "印刷机构" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },

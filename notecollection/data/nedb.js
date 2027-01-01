@@ -7,6 +7,8 @@ const nedbData = {
         { key: "version", label: "冠字号码" },
         { key: "bank", label: "发行方" },
         { key: "year", label: "发行年份" },
+        { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },
         { key: "price", label: "购入价格" },
@@ -461,6 +463,7 @@ const nedbData = {
                         {
                             copyId: 22513788,
                             year: 1958,
+                            actualSize: "光学测量 132.51mm * 80.22mm",
                             version: "ⅩⅠⅩ7361948",
                             bank: "中华人民共和国财政部",
                             condition: "ACG 64E",
@@ -486,6 +489,7 @@ const nedbData = {
                         {
                             copyId: 22513867,
                             year: 1958,
+                            actualSize: "光学测量 136.65mm * 84.18mm",
                             version: "ⅡⅩⅩ3121188",
                             bank: "中华人民共和国财政部",
                             condition: "ACG 65E",

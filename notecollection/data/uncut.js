@@ -13,6 +13,7 @@ const uncutData = {
         { key: "issueDate", label: "发行日期" },
         { key: "issueQuantity", label: "发行量" },
         { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "watermark", label: "水印" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },
@@ -43,7 +44,7 @@ const uncutData = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/uncut/DQ67898397-2.jpg",
                             issueDate: "2001年1月8日",
                             issueQuantity: "10万",
-                            size: "276mm*138mm",
+                            size: "276mm * 138mm",
                             watermark: ""
                         }
                     ]
@@ -65,7 +66,7 @@ const uncutData = {
                             img2: "https://tong-xiangjie.github.io/notecollection/image/uncut/BH002468397-2.jpg",
                             issueDate: "2001年1月8日",
                             issueQuantity: "10万",
-                            size: "276mm*138mm",
+                            size: "276mm * 138mm",
                             watermark: ""
                         }
                     ]
@@ -113,7 +114,7 @@ const uncutData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/uncut/JQ47754456ZA-2.jpg",
                     issueDate: "2011年1月6日",
                     issueQuantity: "30万",
-                    size: "210mm*145mm",
+                    size: "210mm * 145mm",
                     watermark: "梅花 & 数字“100”/Flowers(Plum Blossom) & 100"
                 }
             ]
@@ -135,7 +136,7 @@ const uncutData = {
                     img2: "https://tong-xiangjie.github.io/notecollection/image/uncut/54565788-2.jpg",
                     issueDate: "2012年2月5日",
                     issueQuantity: "20万",
-                    size: "229.5mm*153mm",
+                    size: "229.5mm * 153mm",
                     watermark: "紫荆花 & 数字“100”/Flower & 100"
                 }
             ]

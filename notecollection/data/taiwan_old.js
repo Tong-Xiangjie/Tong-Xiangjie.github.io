@@ -7,6 +7,8 @@ const taiwanOldData = {
         { key: "version", label: "冠字号码" },
         { key: "bank", label: "发行方" },
         { key: "year", label: "发行年份" },
+        { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "print", label: "印刷机构" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },
@@ -22,6 +24,7 @@ const taiwanOldData = {
                 {
                     copyId: 27104086,
                     year: 1946,
+                    actualSize: "光学测量 129.54mm * 69.41mm",
                     version: "AU972508",
                     bank: "台湾银行",
                     condition: "ACG 66E",
@@ -46,6 +49,7 @@ const taiwanOldData = {
                 {
                     copyId: 27171408,
                     year: 1946,
+                    actualSize: "光学测量 134.48mm * 72.82mm",
                     version: "AE611028",
                     bank: "台湾银行",
                     condition: "ACG 64E",
@@ -69,6 +73,7 @@ const taiwanOldData = {
                 {
                     copyId: 27104087,
                     year: 1946,
+                    actualSize: "光学测量 140.55mm * 76.31mm",
                     version: "CA609471",
                     bank: "台湾银行",
                     condition: "ACG 66E",
@@ -93,6 +98,7 @@ const taiwanOldData = {
                 {
                     copyId: 27171409,
                     year: 1946,
+                    actualSize: "光学测量 155.14mm * 83.28mm",
                     version: "KZ238255",
                     bank: "台湾银行",
                     condition: "ACG 63E",

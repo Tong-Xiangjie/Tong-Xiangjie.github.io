@@ -8,6 +8,7 @@ const franceData = {
         { key: "bank", label: "发行方" },
         { key: "year", label: "发行年份" },
         { key: "size", label: "标准尺寸" },
+        { key: "actualSize", label: "实际尺寸" },
         { key: "watermark", label: "水印" },
         { key: "copyId", label: "评级证书编号" },
         { key: "condition", label: "评级分数" },
