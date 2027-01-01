@@ -592,6 +592,42 @@ const republic_cbcData = {
                             remark: "细号码版",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/CL802418-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/CL802418-2.jpg"
+                        },{
+                            copyId: 0,
+                            year: 1941,
+                            version: "GQ510373",
+                            bank: "中央银行",
+                            print: "德纳罗印钞公司/TDLR",
+                            signature1: "总经理（General Manager）：李觉（D.L. Lichia）",
+                            signature2: "协理（Asst. General Manager）：黄秀峰（Siufeng Huang）",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "143mm * 74mm",
+                            condition: "暂未评级",
+                            price: "44元",
+                            purchaseDate: "2027年1月1日",
+                            krause: "235a.2",
+                            remark: "粗号码版",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/00-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/00-2.jpg"
+                        },{
+                            copyId: 0,
+                            year: 1941,
+                            version: "GQ510374",
+                            bank: "中央银行",
+                            print: "德纳罗印钞公司/TDLR",
+                            signature1: "总经理（General Manager）：李觉（D.L. Lichia）",
+                            signature2: "协理（Asst. General Manager）：黄秀峰（Siufeng Huang）",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "143mm * 74mm",
+                            condition: "暂未评级",
+                            price: "44元",
+                            purchaseDate: "2027年1月1日",
+                            krause: "235a.2",
+                            remark: "粗号码版",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/00-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/00-2.jpg"
                         }
                     ]
                 }
