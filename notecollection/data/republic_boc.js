@@ -42,6 +42,7 @@ const republic_bocData = {
                             issueDate: "",
                             withdrawnDate: "",
                             size: "155mm * 78mm",
+                            actualSize: "手工测量 155.1mm * 79.3mm",
                             condition: "ACG 63E",
                             price: "56.5元",
                             purchaseDate: "2026年8月29日",

@@ -157,6 +157,7 @@ series: [
                             issueDate: "1914年10月1日",
                             withdrawnDate: "",
                             size: "150mm * 81mm",
+                            actualSize: "手工测量 151.0mm * 82.2mm",
                             condition: "PMG 64E",
                             price: "228元",
                             purchaseDate: "2026年11月7日",
