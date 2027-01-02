@@ -144,17 +144,26 @@ const TRIM_EDGE = /^[\s\u3000]+|[\s\u3000]+$/g;
 // ★ 这里必须与实现（category-view.js 的 `(v === undefined || v === null) ? '' : String(v).replace(TRIM_EDGE,'')`）
 //   完全同构，否则像 `{ weight: ' \u3000' }` 这种值会出现"期望有、实际没有"的假红。
 const trimEdgeOf = v => (v === undefined || v === null) ? '' : String(v).replace(TRIM_EDGE, '');
-const specPartsOf = c => {
+const specPartsOf = (c, isCoin = true) => {
   const parts = [];
   const cat = catalogDisplayOf(c.catalogNumber || c.krause || '');
   if (cat) parts.push(cat);
-  for (const v of [c.material, c.diameter, c.weight]) {
+  if (!isCoin) {
+    const s = trimEdgeOf(c.size);
+    if (s) parts.push(s);
+  }
+  const diaText = trimEdgeOf(c.diameter);
+  const thickText = trimEdgeOf(c.thickness);
+  let sizeText = diaText;
+  if (diaText && thickText) sizeText = diaText + ' * ' + thickText;
+  else if (!diaText && thickText) sizeText = thickText;
+  for (const v of [c.material, sizeText, c.weight, c.mint]) {
     const s = trimEdgeOf(v);
     if (s) parts.push(s);
   }
   return parts;
 };
-const line3Of = c => { const p = specPartsOf(c); return p.length ? p.join(SPEC_SEP) : null; };
+const line3Of = (c, isCoin = true) => { const p = specPartsOf(c, isCoin); return p.length ? p.join(SPEC_SEP) : null; };
 const chipOf = c => {
   const grade = c.condition || c.grade || '';
   const company = c.gradingCompany || '';
@@ -252,8 +261,8 @@ const pairsOf = (items, data) => items
 // ★ 数据没有第三行时返回 null —— **不要**退回 metas[0]：万一实现多挂了一个 meta
 //   （例如把 remark 当第三行、或凭空多一行），退回会让它看起来"有第三行"，把问题盖住。
 //   修好写法后，"第三行该不该有"由 kidCount 与 remark 计数共同把关（见 ② 节）。
-const specsTextOf = (it, c) => {
-  const want = line3Of(c);
+const specsTextOf = (it, c, isCoin = true) => {
+  const want = line3Of(c, isCoin);
   if (want === null) return null;
   const metas = it.metas || [];
   const hit = metas.find(m => m === want);
@@ -261,7 +270,7 @@ const specsTextOf = (it, c) => {
 };
 const specsClsOf = it => (it.kidCls && it.kidCls.includes('meta') ? 'meta' : '');
 const remarkOf = (it, c) => (c.remark ? String(c.remark) : null);
-const expectKidCount = c => 2 + (line3Of(c) === null ? 0 : 1) + (c.remark ? 1 : 0);
+const expectKidCount = (c, isCoin = true) => 2 + (line3Of(c, isCoin) === null ? 0 : 1) + (c.remark ? 1 : 0);
 
 // dataKey → 路由片段：直接用页面带回来的 routeMap（页面里算的）
 const routeOf = k => (routeMap || {})[k];
@@ -522,8 +531,8 @@ ok(noteCount > 0 && P5.items.length > 0, `⑤ 纸币分类内容页渲染出来�
 ok(P5pairs.length === P5.items.length && P5pairs.length > 0, `⑤ 页面条目都能按详情链接下标取到数据（${P5pairs.length}/${P5.items.length} 条）`);
 let nChip = 0, nRow = 0, nL3 = 0, nKid = 0, nMetas = 0;
 for (const { it, c } of P5pairs) {
-  const wantL3 = line3Of(c);
-  const l3 = specsTextOf(it, c);
+  const wantL3 = line3Of(c, false);
+  const l3 = specsTextOf(it, c, false);
   const wantMetas = [];
   if (wantL3 !== null) wantMetas.push(wantL3);
   if (c.remark) wantMetas.push(String(c.remark));
@@ -531,7 +540,7 @@ for (const { it, c } of P5pairs) {
   if (it.chipText === chipOf(c)) nChip++;
   if (it.row2 === row2Of(c, false)) nRow++;
   if (l3 === wantL3) nL3++;
-  if (it.kidCount === expectKidCount(c)) nKid++;
+  if (it.kidCount === expectKidCount(c, false)) nKid++;
   if (gotMetas.length === wantMetas.length && gotMetas.every((m, k) => m === wantMetas[k])) nMetas++;
 }
 const N5 = P5pairs.length;
@@ -543,7 +552,7 @@ ok(nMetas === N5, `★ ⑤ 纸币每条 .meta 行的条数与顺序都与数据�
 ok(!P5pairs.some(({ it }) => /材质[:：]/.test(it.whole)), '★ ⑤ 纸币条目里没有凭空冒出「材质：」这类硬币字段文案');
 ok(P5pairs.every(({ it }) => it.companyAsOwnEl === false), '★ ⑤ 纸币条目里没有多出独立的评级公司 meta 元素（没被硬币的逻辑误伤）');
 ok(P5pairs.every(({ it }) => !it.row2.startsWith(' ') && !it.row2.includes('  ')), '★ ⑤ 纸币第二行没有前导空格、没有连续空格');
-const noteChipStats = P5pairs.filter(({ it }) => it.chipText).length, noteSpecStats = P5pairs.filter(({ c }) => line3Of(c) !== null).length;
+const noteChipStats = P5pairs.filter(({ it }) => it.chipText).length, noteSpecStats = P5pairs.filter(({ c }) => line3Of(c, false) !== null).length;
 console.log(`  纸币本页统计：有色块 ${noteChipStats} 条、有第三行 ${noteSpecStats} 条`);
 ok(noteChipStats > 0 || noteSpecStats > 0, `⑤ 前置：纸币这一页确实有色块/第三行条目可比（色块 ${noteChipStats}、第三行 ${noteSpecStats}）`);
 

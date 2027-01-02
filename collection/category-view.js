@@ -565,6 +565,12 @@ function renderCopiesList(copies, detailFields, displayName, accV) {
         //   绝不填空字符串、undefined、null、0 或"未知"。
         const specParts = [];
         if (catalogDisplay) specParts.push(escapeHtml(catalogDisplay));
+        // 纸币：目录编号后面接标准尺寸（全角空格由 specParts.join(SPEC_SEP) 统一加），
+        // 没有标准尺寸就跳过；硬币仍走下面的材质/直径/重量那套，不重复显示。
+        if (!isCoinBoardLayout()) {
+            const stdSize = (c.size === undefined || c.size === null) ? '' : String(c.size).replace(TRIM_EDGE, '');
+            if (stdSize) specParts.push(escapeHtml(stdSize));
+        }
         const diaText = (c.diameter === undefined || c.diameter === null) ? '' : String(c.diameter).replace(TRIM_EDGE, '');
         const thickText = (c.thickness === undefined || c.thickness === null) ? '' : String(c.thickness).replace(TRIM_EDGE, '');
         let sizeText = diaText;
