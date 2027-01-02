@@ -134,6 +134,7 @@ const republic_crbcData = {
                             issueDate: "民国二十九年（1940年）",
                             withdrawnDate: "",
                             size: "165mm * 83mm",
+                            actualSize: "手工测量 166.9mm * 83.8mm",
                             condition: "ACG 63E",
                             price: "109元",
                             purchaseDate: "2026年8月14日",
