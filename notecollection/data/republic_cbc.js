@@ -955,7 +955,7 @@ const republic_cbcData = {
                             year: 1947,
                             version: "8-H 637076",
                             bank: "中央银行",
-                            print: "中央印制厂/CPF",
+                            print: "中华书局有限公司 / CHB",
                             signature1: "局长：梁平",
                             signature2: "副局长：田福璡",
                             issueDate: "",
