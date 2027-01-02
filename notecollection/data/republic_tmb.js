@@ -43,7 +43,7 @@ const republic_tmbData = {
                             price: "220元",
                             purchaseDate: "2027年1月2日",
                             krause: "J101A",
-                            remark: "首发冠为(1)，关门冠为(95)，每个冠号各发行100万张，共计约发行9500万张。",
+                            remark: "首发冠为(1)，关门冠为(95)，每个冠号各发行100万张，共计约发行9500万张。纸币上三次出现的蒙古文为“ᠨᠡᠭᠡᠨ ᠦᠰᠦ”（拉丁转写为negen üsü），意为“一角”。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_tmb/26862989-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_tmb/26862989-2.jpg",
                             imgExtra: {
