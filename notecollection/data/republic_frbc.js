@@ -34,7 +34,7 @@ const republic_frbcData = {
                             year: 1938,
                             version: "〈172〉",
                             bank: "中国联合准备银行",
-                            print: "凸版印刷株式会社·东京/LPCT",
+                            print: "凸版印刷株式会社·东京 / LPCT",
                             issueDate: "",
                             withdrawnDate: "",
                             size: "101mm * 56mm",
@@ -42,7 +42,7 @@ const republic_frbcData = {
                             price: "118元",
                             purchaseDate: "2027年1月1日",
                             krause: "J48a",
-                            remark: "民国二十七年版首发冠为〈1〉，关门冠为〈351〉，每个冠号各发行100万张。",
+                            remark: "民国二十七年版首发冠为〈1〉，关门冠为〈351〉，每个冠号各发行100万张，共计约发行3.51亿张。",
                             img1: "https://tong-xiangjie.github.io/notecollection/image/republic_frbc/23927237-1.jpg",
                             img2: "https://tong-xiangjie.github.io/notecollection/image/republic_frbc/23927237-2.jpg"
                         }

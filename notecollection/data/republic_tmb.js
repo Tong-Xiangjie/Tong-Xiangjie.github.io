@@ -21,8 +21,40 @@ const republic_tmbData = {
         { key: "krause", label: "纸币目录编号" }
     ],
 
-    // ★ 本分类暂无藏品。不要在这里放「啥都木有」这类占位文字 —— 那个字符串会被
-    //   当成真实系列名，渲染出一个可点击却点不开的系列头（详见 category-view.js
-    //   的空系列处理）。留空数组即可：渲染层会显示统一的空状态提示。
-    series: []
+    series: [
+        {
+            seriesName: "甲号券",
+            year: "1938 / 1940",
+            varieties: [
+                {
+                    varietyName: "1940年 1角 骆驼群",
+                    copies: [
+                        {
+                            copyId: 26862989,
+                            year: 1938,
+                            version: "(48)",
+                            bank: "蒙疆银行",
+                            print: "凸版印刷株式会社·东京 / LPCT",
+                            issueDate: "1938年5月",
+                            withdrawnDate: "",
+                            size: "104mm * 62mm",
+                            actualSize: "光学测量 104.17mm * 61.41mm",
+                            condition: "ACG 62E",
+                            price: "220元",
+                            purchaseDate: "2027年1月2日",
+                            krause: "J101A",
+                            remark: "首发冠为(1)，关门冠为(95)，每个冠号各发行100万张，共计约发行9500万张。",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_tmb/26862989-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_tmb/26862989-2.jpg",
+                            imgExtra: {
+                                sideLight: ["https://tong-xiangjie.github.io/notecollection/image/republic_tmb/26862989-3.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_tmb/26862989-4.jpg"],
+                                transmit:  ["https://tong-xiangjie.github.io/notecollection/image/republic_tmb/26862989-5.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_tmb/26862989-6.jpg"],
+                                uv:        ["https://tong-xiangjie.github.io/notecollection/image/republic_tmb/26862989-7.jpg", "https://tong-xiangjie.github.io/notecollection/image/republic_tmb/26862989-8.jpg"]
+                            },
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
 };

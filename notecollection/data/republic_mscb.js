@@ -21,7 +21,7 @@ const republic_mscbData = {
 
     series: [
         {
-            seriesName: "中华民国十二年（1923年） 铜元票",
+            seriesName: "中华民国十二年（1923年） 铜元券",
             year: "1923",
             varieties: [
                 {
