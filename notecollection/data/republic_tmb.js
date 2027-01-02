@@ -35,7 +35,7 @@ const republic_tmbData = {
                             version: "(48)",
                             bank: "蒙疆银行",
                             print: "凸版印刷株式会社·东京 / LPCT",
-                            issueDate: "1940年5月",
+                            issueDate: "1938年5月",
                             withdrawnDate: "",
                             size: "104mm * 62mm",
                             actualSize: "光学测量 104.17mm * 61.41mm",

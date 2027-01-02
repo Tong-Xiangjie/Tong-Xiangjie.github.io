@@ -944,6 +944,36 @@ const republic_cbcData = {
                 }
             ]
         },{
+            seriesName: "中华民国三十六年（1947年） 中华书局版 法币券",
+            year: "1947",
+            varieties: [
+                {
+                    varietyName: "1947年 10000元 小山水",
+                    copies: [
+                        {
+                            copyId: 26072284,
+                            year: 1947,
+                            version: "8-H 637076",
+                            bank: "中央银行",
+                            print: "中央印制厂/CPF",
+                            signature1: "局长：梁平",
+                            signature2: "副局长：田福璡",
+                            issueDate: "",
+                            withdrawnDate: "",
+                            size: "150mm * 68mm",
+                            actualSize: "手工测量 0mm * 0mm",
+                            condition: "ACG 60E",
+                            price: "238元",
+                            purchaseDate: "2027年1月2日",
+                            krause: "314",
+                            remark: "",
+                            img1: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/26072284-1.jpg",
+                            img2: "https://tong-xiangjie.github.io/notecollection/image/republic_cbc/26072284-2.jpg"
+                        }
+                    ]
+                }
+            ]
+        },{
             seriesName: "中华民国三十七年（1948年） 中央版 海关金单位兑换券（关金券）",
             year: "1948",
             varieties: [
