@@ -24,6 +24,7 @@ const taiwanOldData = {
                 {
                     copyId: 27104086,
                     year: 1946,
+                    size: "129mm * 70mm",
                     actualSize: "光学测量 129.54mm * 69.41mm",
                     version: "AU972508",
                     bank: "台湾银行",
@@ -49,6 +50,7 @@ const taiwanOldData = {
                 {
                     copyId: 27171408,
                     year: 1946,
+                    size: "135mm * 73mm",
                     actualSize: "光学测量 134.48mm * 72.82mm",
                     version: "AE611028",
                     bank: "台湾银行",
@@ -73,6 +75,7 @@ const taiwanOldData = {
                 {
                     copyId: 27104087,
                     year: 1946,
+                    size: "140mm * 77mm",
                     actualSize: "光学测量 140.55mm * 76.31mm",
                     version: "CA609471",
                     bank: "台湾银行",
@@ -98,6 +101,7 @@ const taiwanOldData = {
                 {
                     copyId: 27171409,
                     year: 1946,
+                    size: "153mm * 83mm",
                     actualSize: "光学测量 155.14mm * 83.28mm",
                     version: "KZ238255",
                     bank: "台湾银行",
