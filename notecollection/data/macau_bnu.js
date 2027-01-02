@@ -4,7 +4,7 @@ const macau_bnuData = {
     icon: null,
     desc: "Banco Nacional Ultramarino",
     readmes: [
-        { title: "中国纸币尺寸：澳门钞", content: "file:readmes/banknote_size_macau.html" }
+        { title: "中国纸币尺寸 | 澳门币（澳门元）", content: "file:readmes/banknote_size_macau.html" }
     ],
     detailFields: [
         { key: "version", label: "冠字号码" },

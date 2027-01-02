@@ -66,19 +66,6 @@ window.ARTICLE_COLLECTIONS = [
       'readmes/2nd_Series_RMB_Taiwan_Counterfeit_Money_zhihu.html',   // 台湾当局的人民币伪钞计划
       'readmes/republic_1914_5_yuan_fake_note_zhihu_lee.html',   // 民国三年版交通银行伍圆券精制版假钞分析
       'readmes/spb_fake_banknote.txt',   // 买到低仿假币，遗憾离场
-      'readmes/banknote_size_rmb.html',   // 中国纸币尺寸：人民币（第一至五套）
-      'readmes/banknote_size_commemorative.html',   // 中国纸币尺寸：纪念钞
-      'readmes/banknote_size_uncut.html',   // 中国纸币尺寸：连体钞
-      'readmes/banknote_size_hk.html',   // 中国纸币尺寸：香港钞
-      'readmes/banknote_size_macau.html',   // 中国纸币尺寸：澳门钞
-      'readmes/banknote_size_republic_central.html',   // 中国纸币尺寸：民国纸币·中央银行
-      'readmes/banknote_size_republic_boc.html',   // 中国纸币尺寸：民国纸币·中国银行
-      'readmes/banknote_size_republic_comm.html',   // 中国纸币尺寸：民国纸币·交通银行
-      'readmes/banknote_size_republic_abc.html',   // 中国纸币尺寸：民国纸币·中国农民银行
-      'readmes/banknote_size_republic_provincial.html',   // 中国纸币尺寸：民国纸币·地方省银行
-      'readmes/banknote_size_republic_local.html',   // 中国纸币尺寸：民国纸币·官银钱号与商业银行
-      'readmes/banknote_size_republic_soviet.html',   // 中国纸币尺寸：民国纸币·边区与解放区银行
-      'readmes/banknote_size_republic_puppet.html',   // 中国纸币尺寸：民国纸币·伪政权与日伪银行
     ]
   },
   {
@@ -110,6 +97,19 @@ window.ARTICLE_COLLECTIONS = [
       'readmes/republic_signatures_on_notes_editions_kpb.html',   // 民国纸币签名版别图鉴 | 广东省银行篇
       'readmes/republic_signatures_on_notes_editions_cibc.html',   // 民国纸币签名版别图鉴 | 震义银行篇
       'readmes/taiwan_index_of_taiwan_dollar.html',   // 台钞图录
+      'readmes/banknote_size_rmb.html',   // 中国纸币尺寸 | 人民币
+      'readmes/banknote_size_commemorative.html',   // 中国纸币尺寸 | 纪念钞
+      'readmes/banknote_size_uncut.html',   // 中国纸币尺寸 | 连体钞
+      'readmes/banknote_size_hk.html',   // 中国纸币尺寸 | 港币
+      'readmes/banknote_size_macau.html',   // 中国纸币尺寸 | 澳门币（澳门元）
+      'readmes/banknote_size_republic_central.html',   // 中国纸币尺寸 | 民国纸币 - 中央银行
+      'readmes/banknote_size_republic_boc.html',   // 中国纸币尺寸 | 民国纸币 - 中国银行
+      'readmes/banknote_size_republic_comm.html',   // 中国纸币尺寸 | 民国纸币 - 交通银行
+      'readmes/banknote_size_republic_abc.html',   // 中国纸币尺寸 | 民国纸币 - 中国农民银行
+      'readmes/banknote_size_republic_provincial.html',   // 中国纸币尺寸 | 民国纸币 - 地方省银行
+      'readmes/banknote_size_republic_local.html',   // 中国纸币尺寸 | 民国纸币 - 官银钱号与商业银行
+      'readmes/banknote_size_republic_soviet.html',   // 中国纸币尺寸 | 民国纸币 - 边区与解放区银行
+      'readmes/banknote_size_republic_puppet.html'   // 中国纸币尺寸 | 民国纸币 - 伪政权与日伪银行
     ]
   },
   {

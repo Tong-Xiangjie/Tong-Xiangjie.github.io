@@ -4,7 +4,7 @@ const hk_hsbcData = {
     icon: null,
     desc: "The Hong Kong and Shanghai Banking Corporation",
     readmes: [
-        { title: "中国纸币尺寸：香港钞", content: "file:readmes/banknote_size_hk.html" }
+        { title: "中国纸币尺寸 | 港币", content: "file:readmes/banknote_size_hk.html" }
     ],
     detailFields: [
         { key: "version", label: "冠字号码" },

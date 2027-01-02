@@ -4,7 +4,7 @@ const rmb5Data = {
     icon: null,
     desc: "Fifth Series of the Renminbi",
     readmes: [
-        { title: "中国纸币尺寸：人民币（第一至五套）", content: "file:readmes/banknote_size_rmb.html" }
+        { title: "中国纸币尺寸 | 人民币", content: "file:readmes/banknote_size_rmb.html" }
     ],
     detailFields: [
         { key: "version", label: "冠字号码" },

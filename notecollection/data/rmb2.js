@@ -24,7 +24,7 @@ const rmb2Data = {
         { title: "第二套人民币纸币暗记汇总", content: "file:readmes/2nd_Series_RMB_Secret_Marks_Summary.html" },
         { title: "台湾当局的人民币伪钞计划", content: "file:readmes/2nd_Series_RMB_Taiwan_Counterfeit_Money_zhihu.html" },
         { title: "新中国一、二、五分纸币发行时间及背景", content: "file:readmes/2nd_Series_RMB_time_of_release_of_the_fen_note.html" },
-        { title: "中国纸币尺寸：人民币（第一至五套）", content: "file:readmes/banknote_size_rmb.html" }
+        { title: "中国纸币尺寸 | 人民币", content: "file:readmes/banknote_size_rmb.html" }
     ],
     series: [
         // ==================== 1分系列 ====================

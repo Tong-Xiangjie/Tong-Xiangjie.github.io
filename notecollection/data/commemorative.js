@@ -3,7 +3,7 @@ const commemorativeData = {
     icon: null,
     desc: "Commemorative Banknotes",
     readmes: [
-        { title: "中国纸币尺寸：纪念钞", content: "file:readmes/banknote_size_commemorative.html" }
+        { title: "中国纸币尺寸 | 纪念钞", content: "file:readmes/banknote_size_commemorative.html" }
     ],
     // 详情页字段配置
     detailFields: [

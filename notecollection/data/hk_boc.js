@@ -4,7 +4,7 @@ const hk_bocData = {
     icon: null,
     desc: "Bank of China (Hong Kong Limited)",
     readmes: [
-        { title: "中国纸币尺寸：香港钞", content: "file:readmes/banknote_size_hk.html" }
+        { title: "中国纸币尺寸 | 港币", content: "file:readmes/banknote_size_hk.html" }
     ],
     // 港币板块的详情页字段配置
     detailFields: [

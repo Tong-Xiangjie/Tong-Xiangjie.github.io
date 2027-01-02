@@ -4,7 +4,7 @@ const uncutData = {
     icon: null,
     desc: "Uncut Sheet",
     readmes: [
-        { title: "中国纸币尺寸：连体钞", content: "file:readmes/banknote_size_uncut.html" }
+        { title: "中国纸币尺寸 | 连体钞", content: "file:readmes/banknote_size_uncut.html" }
     ],
     detailFields: [
         { key: "version", label: "冠字号码" },
