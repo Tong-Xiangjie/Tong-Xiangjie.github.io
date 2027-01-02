@@ -27,7 +27,7 @@ const republic_frbcData = {
             year: "1938 / 1940",
             varieties: [
                 {
-                    varietyName: "1938 / 1940年 1角",
+                    varietyName: "1938 / 1940年 1角 颐和园佛香阁与石舫",
                     copies: [
                         {
                             copyId: 23927237,
